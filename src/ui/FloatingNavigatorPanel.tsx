@@ -1,0 +1,98 @@
+import { Compass, X } from 'lucide-react';
+import { CellAddress, Score } from '../model/types';
+
+interface FloatingNavigatorPanelProps {
+  score: Score;
+  activeCell: CellAddress;
+  playingAddress: CellAddress | null;
+  zoomPercent: number;
+  onChangeZoom: (pct: number) => void;
+  onSelectAddress: (addr: CellAddress) => void;
+  onClose: () => void;
+}
+
+export function FloatingNavigatorPanel({
+  score,
+  activeCell,
+  playingAddress,
+  zoomPercent,
+  onChangeZoom,
+  onSelectAddress,
+  onClose,
+}: FloatingNavigatorPanelProps) {
+  return (
+    <div className="no-print fixed bottom-24 right-5 z-30 w-64 rounded-xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-xl text-xs overflow-hidden">
+      <div className="px-3 py-2 bg-[#F0EBE2] dark:bg-[#27221C] border-b border-[#DDD5C8] dark:border-[#3A342C] flex items-center justify-between">
+        <div className="flex items-center gap-1.5 font-semibold text-[#7A4A2B] dark:text-[#E2A875]">
+          <Compass className="w-3.5 h-3.5" />
+          <span>Peta Navigator</span>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup peta navigator"
+          className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      <div className="p-3 space-y-2.5 max-h-60 overflow-y-auto">
+        {score.bagian.map((sec, bi) => {
+          const gCount = sec.instrumen[0]?.gatra.length ?? 0;
+          return (
+            <div key={sec.id} className="space-y-1">
+              <div className="text-[11px] font-semibold truncate">{sec.label}</div>
+              <div className="flex flex-wrap gap-1">
+                {Array.from({ length: gCount }, (_, gi) => {
+                  const isCurrent =
+                    activeCell.bagianIdx === bi && activeCell.gatraIdx === gi;
+                  const isPlay =
+                    playingAddress?.bagianIdx === bi && playingAddress?.gatraIdx === gi;
+                  return (
+                    <button
+                      key={gi}
+                      type="button"
+                      onClick={() =>
+                        onSelectAddress({
+                          bagianIdx: bi,
+                          instrumenIdx: activeCell.instrumenIdx,
+                          gatraIdx: gi,
+                          selIdx: 0,
+                          barisTangan: 'kanan',
+                        })
+                      }
+                      className={`w-6 h-5 rounded text-[10px] font-mono-tabular border ${
+                        isPlay
+                          ? 'bg-[#2F6F4A] text-white border-[#2F6F4A]'
+                          : isCurrent
+                          ? 'bg-[#7A4A2B] text-white border-[#7A4A2B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                          : 'border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]'
+                      }`}
+                    >
+                      {gi + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="px-3 py-2 border-t border-[#DDD5C8] dark:border-[#3A342C] flex items-center gap-2">
+        <span className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">Zoom</span>
+        <input
+          type="range"
+          min={50}
+          max={200}
+          step={10}
+          value={zoomPercent}
+          onChange={(e) => onChangeZoom(Number(e.target.value))}
+          className="flex-1 accent-[#7A4A2B]"
+        />
+        <span className="font-mono-tabular text-[11px] w-9 text-right">{zoomPercent}%</span>
+      </div>
+    </div>
+  );
+}

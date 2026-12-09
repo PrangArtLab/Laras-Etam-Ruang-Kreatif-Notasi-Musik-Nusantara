@@ -1,11 +1,38 @@
-<div align="center">
+# Laras Etam — Ruang Kreatif Notasi Musik Nusantara
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Aplikasi web komposisi, penyuntingan, pemutaran audio, dan penerbitan partitur **Notasi Kepatihan Jawa** dan **Not Angka** yang mengikuti **Petunjuk Teknis Font Kridhamardawa**.
 
-  <h1>Built with AI Studio</h2>
+## Fitur Utama
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Input Notasi Kepatihan & Not Angka**: Dukungan input cepat berbasis posisi tombol fisik (`event.code`), sekuens `8→7` / `9→7`, simbol kolotomik (`N`, `P`, `=`, `-`, `G`, `S0`, `S9`, `SG`, `SJ`), plèsèdan CSS superskrip (`1–7`), tanda harga (`J`, `K`, `L`), kempyung/gembyung (`/`), 28 simbol kendhang, lirik cakepan vokal, posisi jari rebab, serta 4 lapisan polifoni (`Lapisan 1–4`).
+- **Tata Letak & Validasi Partitur**: Mode Halaman, Kontinu, Panorama, dan Ekstrak Per Instrumen, pemisah baris/halaman, kompresi istirahat panjang otomatis, riwayat perintah 200 langkah (`Undo`/`Redo` & lompat riwayat), serta validasi laras Sléndro/Pélog real-time.
+- **Audio Gamelan & Mixer 8-Kanal**: Penjadwal Web Audio (`25 ms / 100 ms` lookahead), peredam bilah & fade suwuk `200 ms`, kompresor/limiter `-1 dBFS`, reverb konvolusi pendopo, tabel penyetelan `cent` per laras/pathet, serta unggah sampel audio kustom.
+- **Ekspor Lengkap**: Cetak / PDF (`@page margin 15mm`), PNG per halaman, TXT Kridhamardawa & Unicode, JSON partitur, MIDI (opsional), dan WAV 16-bit PCM (`44,1 kHz` / `48 kHz`) via `OfflineAudioContext`.
+- **Akun Cloud Firestore & Mode Tamu**: Masuk dengan Google atau Email/Kata Sandi (wajib verifikasi email), sinkronisasi otomatis dengan deteksi konflik tab/perangkat, pemecahan chunk `>700 KB`, ekspor data pribadi JSON & hapus akun permanen sesuai prinsip UU No. 27 Tahun 2022.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Menjalankan Secara Lokal
 
-</div>
+```bash
+npm install
+npm run dev
+```
+
+Buka peramban di `http://localhost:3000`.
+
+## Memasang Font Resmi Kridhamardawa (`.ttf`)
+
+Berkas `.ttf` resmi **Kridhamardawa** tidak dibundel dalam repositori publik. Untuk merender glif asli di kanvas:
+
+1. Buka menu **Pengaturan** di aplikasi.
+2. Unggah berkas `Kridhamardawa-Regular.ttf` dan/atau `Kridhamardawa-Bold.ttf` asli (hindari berkas metadata macOS `._*` atau hasil konversi `.woff`).
+3. Berkas disimpan secara permanen di `IndexedDB` peramban Anda dan dapat diverifikasi melalui **Tentang & Privasi → Uji Karakter Font**.
+
+## Pengaturan Firebase
+
+1. Konfigurasi klien disimpan pada `/firebase-applet-config.json`.
+2. Pastikan metode masuk **Google** dan **Email/Password** diaktifkan pada **Firebase Console → Authentication → Sign-in method**.
+3. Tinjau ulang `/firestore.rules` dan jalankan `npm run lint:rules` untuk memastikan validasi keamanan Firestore terjaga.
+
+## Credit Wajib Font Kridhamardawa
+
+> Simbol notasi kepatihan dalam aplikasi ini menggunakan font Kridhamardawa versi 1.0, © 2020 KHP Kridhamardawa Karaton Ngayogyakarta Hadiningrat. Tata letak tombol dan nama simbol mengacu pada Petunjuk Teknis Font Kridhamardawa.

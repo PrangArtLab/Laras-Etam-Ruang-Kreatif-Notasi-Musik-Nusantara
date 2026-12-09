@@ -1,0 +1,117 @@
+export interface StoredFontRecord {
+  id: string;
+  name: string;
+  weight: '400' | '700';
+  sizeBytes: number;
+  uploadedAt: string;
+  buffer: ArrayBuffer;
+}
+
+const DB_NAME = 'laras_etam_fonts_db';
+const DB_VERSION = 1;
+const STORE_NAME = 'fonts';
+
+function openFontsDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB tidak tersedia pada lingkungan ini.'));
+      return;
+    }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error('Gagal membuka IndexedDB font.'));
+  });
+}
+
+export function validateFontArrayBuffer(
+  fileName: string,
+  buffer: ArrayBuffer
+): { ok: true } | { ok: false; error: string } {
+  const base = fileName.split('/').pop() ?? fileName;
+  if (base.startsWith('._')) {
+    return {
+      ok: false,
+      error: 'Berkas metadata macOS (._*) bukan berkas font asli. Pilih file .ttf asli.',
+    };
+  }
+  if (base.toLowerCase().endsWith('.woff') || base.toLowerCase().endsWith('.woff2')) {
+    return {
+      ok: false,
+      error: 'Gunakan berkas .ttf resmi Kridhamardawa, bukan .woff hasil konversi.',
+    };
+  }
+  if (buffer.byteLength < 1024) {
+    return { ok: false, error: 'Ukuran berkas font terlalu kecil atau rusak.' };
+  }
+  const bytes = new Uint8Array(buffer.slice(0, 4));
+  const tag = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+  const isTrueType =
+    (bytes[0] === 0x00 && bytes[1] === 0x01 && bytes[2] === 0x00 && bytes[3] === 0x00) ||
+    tag === 'true' ||
+    tag === 'OTTO';
+
+  if (!isTrueType) {
+    return {
+      ok: false,
+      error: 'Format header TTF/OTF tidak dikenali. Pastikan Anda mengunggah Kridhamardawa .ttf resmi.',
+    };
+  }
+  return { ok: true };
+}
+
+export async function registerFontBufferInBrowser(
+  buffer: ArrayBuffer,
+  weight: '400' | '700'
+): Promise<void> {
+  if (typeof FontFace === 'undefined' || typeof document === 'undefined') return;
+  const face = new FontFace('Kridhamardawa', buffer, {
+    weight,
+    style: 'normal',
+    display: 'swap',
+  });
+  await face.load();
+  document.fonts.add(face);
+}
+
+export async function loadSavedFontsFromDb(): Promise<StoredFontRecord[]> {
+  try {
+    const db = await openFontsDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.getAll();
+      req.onsuccess = () => resolve((req.result as StoredFontRecord[]) ?? []);
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function saveFontToDb(record: StoredFontRecord): Promise<void> {
+  const db = await openFontsDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.put(record);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error ?? new Error('Gagal menyimpan font ke IndexedDB.'));
+  });
+}
+
+export async function deleteFontFromDb(id: string): Promise<void> {
+  const db = await openFontsDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error ?? new Error('Gagal menghapus font dari IndexedDB.'));
+  });
+}

@@ -1,0 +1,353 @@
+import { useRef, useState } from 'react';
+import { CheckCircle2, Trash2, Upload } from 'lucide-react';
+import {
+  DeskTexture,
+  EditorPreferences,
+  Laras,
+  NotationMode,
+  Pathet,
+  Score,
+} from '../model/types';
+import {
+  deleteFontFromDb,
+  loadSavedFontsFromDb,
+  registerFontBufferInBrowser,
+  saveFontToDb,
+  StoredFontRecord,
+  validateFontArrayBuffer,
+} from '../notasi/fontLoader';
+import { genId } from '../model/migration';
+
+interface SettingsViewProps {
+  prefs: EditorPreferences;
+  score: Score;
+  installedFonts: StoredFontRecord[];
+  useNativeFont: boolean;
+  onUpdatePrefs: (patch: Partial<EditorPreferences>) => void;
+  onUpdateScoreLayout: (patch: Partial<Score>) => void;
+  onToggleNativeFont: (enabled: boolean) => void;
+  onFontsChanged: (fonts: StoredFontRecord[], enableNative: boolean) => void;
+}
+
+export function SettingsView({
+  prefs,
+  score,
+  installedFonts,
+  useNativeFont,
+  onUpdatePrefs,
+  onUpdateScoreLayout,
+  onToggleNativeFont,
+  onFontsChanged,
+}: SettingsViewProps) {
+  const [fontWeightChoice, setFontWeightChoice] = useState<'400' | '700'>('400');
+  const [fontStatus, setFontStatus] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleUploadFont = async (file: File) => {
+    setFontStatus(null);
+    const buffer = await file.arrayBuffer();
+    const valid = validateFontArrayBuffer(file.name, buffer);
+    if (!valid.ok) {
+      setFontStatus({ type: 'err', msg: valid.error });
+      return;
+    }
+    try {
+      await registerFontBufferInBrowser(buffer.slice(0), fontWeightChoice);
+      const record: StoredFontRecord = {
+        id: genId('font'),
+        name: file.name,
+        weight: fontWeightChoice,
+        sizeBytes: buffer.byteLength,
+        uploadedAt: new Date().toISOString(),
+        buffer,
+      };
+      await saveFontToDb(record);
+      const updated = await loadSavedFontsFromDb();
+      onFontsChanged(updated, true);
+      setFontStatus({
+        type: 'ok',
+        msg: `Font "${file.name}" (${fontWeightChoice === '700' ? 'Bold' : 'Regular'}) berhasil dipasang ke IndexedDB.`,
+      });
+    } catch (err) {
+      setFontStatus({
+        type: 'err',
+        msg: err instanceof Error ? err.message : 'Gagal memuat font Kridhamardawa.',
+      });
+    }
+  };
+
+  return (
+    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-[#181512] dark:text-[#F3EFE8]">
+          Pengaturan &amp; Font Kridhamardawa
+        </h1>
+        <p className="text-[#5F584F] dark:text-[#AEA598]">
+          Sesuaikan tampilan editor, perilaku bawaan partitur baru, serta unggah berkas font resmi
+          Kridhamardawa (.ttf).
+        </p>
+      </div>
+
+      {/* Seksi Font Kridhamardawa Lokal */}
+      <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-bold">Font Asli Kridhamardawa (.ttf)</h2>
+            <p className="text-[#5F584F] dark:text-[#AEA598]">
+              Disimpan lokal di IndexedDB peramban — tanpa mengunggah ke server dan menjaga keutuhan
+              tabel ligatur OpenType (liga/clig/dlig/ss02).
+            </p>
+          </div>
+          {installedFonts.length > 0 && (
+            <label className="inline-flex items-center gap-2 font-semibold shrink-0 min-h-[38px]">
+              <input
+                type="checkbox"
+                checked={useNativeFont}
+                onChange={(e) => onToggleNativeFont(e.target.checked)}
+              />
+              <span>Aktifkan Font Native</span>
+            </label>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={fontWeightChoice}
+            onChange={(e) => setFontWeightChoice(e.target.value as '400' | '700')}
+            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+          >
+            <option value="400">Regular (Weight 400)</option>
+            <option value="700">Bold (Weight 700)</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Unggah File .ttf Kridhamardawa</span>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".ttf,.otf"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleUploadFont(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+
+        {fontStatus && (
+          <div
+            className={`rounded-xl px-3.5 py-2.5 ${
+              fontStatus.type === 'err'
+                ? 'bg-[#A3271B]/10 text-[#A3271B] dark:text-[#F08A80]'
+                : 'bg-[#2F6F4A]/10 text-[#2F6F4A] dark:text-[#7CC79A]'
+            }`}
+          >
+            {fontStatus.msg}
+          </div>
+        )}
+
+        {installedFonts.length > 0 && (
+          <div className="space-y-1.5">
+            {installedFonts.map((f) => (
+              <div
+                key={f.id}
+                className="flex items-center justify-between rounded-xl bg-[#EFECE6] dark:bg-[#25211D] px-3.5 py-2.5"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-[#2F6F4A] dark:text-[#7CC79A] shrink-0" />
+                  <span className="font-semibold truncate">{f.name}</span>
+                  <span className="text-[11px] text-[#5F584F] dark:text-[#AEA598] shrink-0">
+                    Weight {f.weight} · {(f.sizeBytes / 1024).toFixed(0)} KB
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void (async () => {
+                      await deleteFontFromDb(f.id);
+                      const next = await loadSavedFontsFromDb();
+                      onFontsChanged(next, next.length > 0 ? useNativeFont : false);
+                    })();
+                  }}
+                  aria-label={`Hapus font ${f.name}`}
+                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[#A3271B] dark:text-[#F08A80] hover:bg-[#A3271B]/10"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Preferensi Umum & Editor */}
+      <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Tema Tampilan</span>
+          <select
+            value={prefs.tema}
+            onChange={(e) => onUpdatePrefs({ tema: e.target.value as 'light' | 'dark' })}
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+          >
+            <option value="light">Terang (Studio Modern Netral)</option>
+            <option value="dark">Gelap (Studio Malam)</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Perilaku Saat Mulai</span>
+          <select
+            value={prefs.saatMulai}
+            onChange={(e) =>
+              onUpdatePrefs({
+                saatMulai: e.target.value as EditorPreferences['saatMulai'],
+              })
+            }
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+          >
+            <option value="beranda">Selalu Tampilkan Beranda</option>
+            <option value="partiturTerakhir">Buka Partitur Terakhir</option>
+            <option value="partiturKosong">Buat Partitur Kosong Baru</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Notasi Bawaan</span>
+          <select
+            value={prefs.notasiDefault}
+            onChange={(e) => onUpdatePrefs({ notasiDefault: e.target.value as NotationMode })}
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+          >
+            <option value="kepatihan">Notasi Kepatihan</option>
+            <option value="angka">Not Angka</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Laras &amp; Pathet Bawaan</span>
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={prefs.larasDefault}
+              onChange={(e) => onUpdatePrefs({ larasDefault: e.target.value as Laras })}
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            >
+              <option value="pelog">Pélog</option>
+              <option value="slendro">Sléndro</option>
+            </select>
+            <select
+              value={prefs.pathetDefault}
+              onChange={(e) => onUpdatePrefs({ pathetDefault: e.target.value as Pathet })}
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            >
+              <option value="nem">Nĕm</option>
+              <option value="sanga">Sångå</option>
+              <option value="manyura">Manyurå</option>
+              <option value="lima">Limå</option>
+              <option value="barang">Barang</option>
+            </select>
+          </div>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Mode Input Durasi</span>
+          <select
+            value={prefs.modeInputDurasi}
+            onChange={(e) =>
+              onUpdatePrefs({
+                modeInputDurasi: e.target.value as EditorPreferences['modeInputDurasi'],
+              })
+            }
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+          >
+            <option value="durasiSebelumNada">Durasi sebelum nada (J/K/L lalu nada)</option>
+            <option value="nadaSebelumDurasi">Nada sebelum durasi</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Tekstur Meja Kanvas</span>
+          <select
+            value={prefs.deskTexture ?? 'klasik'}
+            onChange={(e) => onUpdatePrefs({ deskTexture: e.target.value as DeskTexture })}
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+          >
+            <option value="klasik">Klasik</option>
+            <option value="kertas">Kertas Hangat</option>
+            <option value="kayu">Kayu Jati</option>
+            <option value="gelap">Gelap</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Kertas Partitur Aktif ({score.kertas})</span>
+          <select
+            value={score.kertas}
+            onChange={(e) =>
+              onUpdateScoreLayout({ kertas: e.target.value as Score['kertas'] })
+            }
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+          >
+            <option value="A4">A4</option>
+            <option value="F4">F4</option>
+            <option value="Letter">Letter</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Kualitas Audio</span>
+          <select
+            value={prefs.kualitasAudio}
+            onChange={(e) =>
+              onUpdatePrefs({ kualitasAudio: e.target.value as EditorPreferences['kualitasAudio'] })
+            }
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+          >
+            <option value="standar">Standar</option>
+            <option value="tinggi">Tinggi (48 kHz + Reverb)</option>
+          </select>
+        </label>
+
+        <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[#E2DDD4] dark:border-[#322D27]">
+          <label className="flex items-center gap-2.5 min-h-[38px]">
+            <input
+              type="checkbox"
+              checked={prefs.aktifkanSs01}
+              onChange={(e) => onUpdatePrefs({ aktifkanSs01: e.target.checked })}
+            />
+            <span>Aktifkan ss01 (simbol kolotomik tanpa angka nada)</span>
+          </label>
+          <label className="flex items-center gap-2.5 min-h-[38px]">
+            <input
+              type="checkbox"
+              checked={prefs.pengingatLarasBaris}
+              onChange={(e) => onUpdatePrefs({ pengingatLarasBaris: e.target.checked })}
+            />
+            <span>Pengingat laras di setiap baris cetak</span>
+          </label>
+          <label className="flex items-center gap-2.5 min-h-[38px]">
+            <input
+              type="checkbox"
+              checked={prefs.istirahatPanjangOtomatis}
+              onChange={(e) => onUpdatePrefs({ istirahatPanjangOtomatis: e.target.checked })}
+            />
+            <span>Istirahat panjang otomatis (Multi-Bar Rest)</span>
+          </label>
+          <label className="flex items-center gap-2.5 min-h-[38px]">
+            <input
+              type="checkbox"
+              checked={prefs.tampilkanStatusBar}
+              onChange={(e) => onUpdatePrefs({ tampilkanStatusBar: e.target.checked })}
+            />
+            <span>Tampilkan Bilah Status bawah</span>
+          </label>
+        </div>
+      </section>
+    </main>
+  );
+}

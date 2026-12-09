@@ -1,0 +1,269 @@
+import {
+  Clock,
+  Keyboard,
+  PanelLeft,
+  PanelRight,
+  Pause,
+  Play,
+  Repeat,
+  Sliders,
+  Square,
+  Volume2,
+} from 'lucide-react';
+import { CellAddress, Score } from '../model/types';
+import { formatTimeSignatureLabel, resolveEffectiveTimeSignature } from '../model/timeSignature';
+import { LoopMode } from '../playback/scheduler';
+
+interface BottomTransportBarProps {
+  score: Score;
+  tempo: number;
+  isPlaying: boolean;
+  isPaused: boolean;
+  loopMode: LoopMode;
+  countIn: boolean;
+  metronome: boolean;
+  masterVolume: number;
+  peakDb: number;
+  isClipping: boolean;
+  playingAddress: CellAddress | null;
+  activeCell: CellAddress;
+  showVirtualKeyboard?: boolean;
+  onChangeTempo: (bpm: number) => void;
+  onTogglePlay: () => void;
+  onStop: () => void;
+  onChangeLoopMode: (mode: LoopMode) => void;
+  onToggleCountIn: () => void;
+  onToggleMetronome: () => void;
+  onChangeMasterVolume: (vol: number) => void;
+  onOpenMixer: () => void;
+  onOpenBirama?: () => void;
+  onOpenMobilePalette?: () => void;
+  onOpenMobileInspector?: () => void;
+  onToggleVirtualKeyboard?: () => void;
+}
+
+export function BottomTransportBar({
+  score,
+  tempo,
+  isPlaying,
+  isPaused,
+  loopMode,
+  countIn,
+  metronome,
+  masterVolume,
+  peakDb,
+  isClipping,
+  playingAddress,
+  activeCell,
+  showVirtualKeyboard,
+  onChangeTempo,
+  onTogglePlay,
+  onStop,
+  onChangeLoopMode,
+  onToggleCountIn,
+  onToggleMetronome,
+  onChangeMasterVolume,
+  onOpenMixer,
+  onOpenBirama,
+  onOpenMobilePalette,
+  onOpenMobileInspector,
+  onToggleVirtualKeyboard,
+}: BottomTransportBarProps) {
+  const posAddr = playingAddress ?? activeCell;
+  const meterPct = Math.max(0, Math.min(100, ((peakDb + 60) / 60) * 100));
+  const effBirama = formatTimeSignatureLabel(resolveEffectiveTimeSignature(score));
+
+  return (
+    <div className="no-print pb-safe px-safe bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur border-t border-[#E2DDD4] dark:border-[#322D27] shrink-0">
+      <div className="min-h-[58px] px-3 md:px-5 py-1.5 flex items-center justify-between gap-2.5 overflow-x-auto text-xs">
+        {/* Kontrol Putar Utama + Tombol Panel Sentuh (<lg) */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-label={isPlaying ? 'Jeda pemutaran' : 'Putar partitur'}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90 whitespace-nowrap"
+          >
+            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            <span>{isPlaying ? 'Jeda' : isPaused ? 'Lanjut' : 'Putar'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onStop}
+            aria-label="Hentikan pemutaran"
+            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#E2DDD4] dark:border-[#322D27] hover:border-[#7A4A2B]"
+          >
+            <Square className="w-4 h-4" />
+          </button>
+
+          {/* Akses cepat panel geser & tuts sentuh untuk iPhone / Android / iPad (<1024px) */}
+          {onOpenMobilePalette && (
+            <button
+              type="button"
+              onClick={onOpenMobilePalette}
+              aria-label="Buka Palet Notasi"
+              className="lg:hidden inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] font-medium whitespace-nowrap"
+            >
+              <PanelLeft className="w-4 h-4 text-[#7A4A2B] dark:text-[#E2A875]" />
+              <span className="hidden xs:inline sm:inline">Palet</span>
+            </button>
+          )}
+
+          {onToggleVirtualKeyboard && (
+            <button
+              type="button"
+              onClick={onToggleVirtualKeyboard}
+              aria-label="Buka Papan Nada Sentuh"
+              className={`lg:hidden inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-xl border font-medium whitespace-nowrap ${
+                showVirtualKeyboard
+                  ? 'bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] border-[#7A4A2B] dark:border-[#E2A875]'
+                  : 'border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]'
+              }`}
+            >
+              <Keyboard className="w-4 h-4" />
+              <span>Tuts</span>
+            </button>
+          )}
+
+          {onOpenMobileInspector && (
+            <button
+              type="button"
+              onClick={onOpenMobileInspector}
+              aria-label="Buka Inspektor"
+              className="lg:hidden inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] font-medium whitespace-nowrap"
+            >
+              <PanelRight className="w-4 h-4 text-[#7A4A2B] dark:text-[#E2A875]" />
+              <span className="hidden sm:inline">Inspektor</span>
+            </button>
+          )}
+
+          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#EFECE6] dark:bg-[#25211D] font-mono-tabular">
+            <span>B{posAddr.bagianIdx + 1}</span>
+            <span>·</span>
+            <span>G{posAddr.gatraIdx + 1}</span>
+            <span>·</span>
+            <span>K{posAddr.selIdx + 1}</span>
+          </div>
+        </div>
+
+        {/* Pengatur Tempo, Birama, Ulang, Hitung Awal, Metronom */}
+        <div className="flex items-center gap-2 shrink-0">
+          {onOpenBirama && (
+            <button
+              type="button"
+              onClick={onOpenBirama}
+              title="Atur Tanda Birama Manual"
+              className="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] hover:border-[#7A4A2B] font-mono-tabular whitespace-nowrap"
+            >
+              <Clock className="w-3.5 h-3.5 text-[#7A4A2B] dark:text-[#E2A875]" />
+              <span>{effBirama}</span>
+            </button>
+          )}
+
+          <label className="inline-flex items-center gap-1.5">
+            <span className="hidden sm:inline text-[11px] text-[#5F584F] dark:text-[#AEA598]">
+              Tempo:
+            </span>
+            <input
+              type="number"
+              min={25}
+              max={240}
+              value={tempo}
+              onChange={(e) =>
+                onChangeTempo(Math.max(25, Math.min(240, Number(e.target.value) || 68)))
+              }
+              aria-label="Tempo BPM"
+              className="w-14 min-h-[38px] px-2 py-1 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] font-mono-tabular text-center"
+            />
+            <span className="text-[11px] text-[#5F584F] dark:text-[#AEA598]">BPM</span>
+          </label>
+
+          <label className="hidden md:inline-flex items-center gap-1">
+            <Repeat className="w-3.5 h-3.5 text-[#5F584F] dark:text-[#AEA598]" />
+            <select
+              value={loopMode}
+              onChange={(e) => onChangeLoopMode(e.target.value as LoopMode)}
+              aria-label="Mode Pengulangan"
+              className="min-h-[38px] px-2 py-1 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] text-[11px]"
+            >
+              <option value="none">Sekali Jalan</option>
+              <option value="score">Ulangi Partitur</option>
+              <option value="section">Ulangi Bagian</option>
+              <option value="gongan">Ulangi Gongan</option>
+              <option value="selection">Ulangi Seleksi</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            onClick={onToggleCountIn}
+            className={`hidden sm:inline-flex items-center min-h-[38px] px-2.5 py-1 rounded-xl border text-[11px] whitespace-nowrap ${
+              countIn
+                ? 'bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] border-[#7A4A2B] dark:border-[#E2A875] font-semibold'
+                : 'border-[#E2DDD4] dark:border-[#322D27]'
+            }`}
+          >
+            Hitung Awal
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleMetronome}
+            className={`inline-flex items-center min-h-[38px] px-2.5 py-1 rounded-xl border text-[11px] whitespace-nowrap ${
+              metronome
+                ? 'bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] border-[#7A4A2B] dark:border-[#E2A875] font-semibold'
+                : 'border-[#E2DDD4] dark:border-[#322D27]'
+            }`}
+          >
+            Ketuk
+          </button>
+        </div>
+
+        {/* Volume Master, Peak Meter, Mixer */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden lg:flex items-center gap-1.5">
+            <Volume2 className="w-3.5 h-3.5 text-[#5F584F] dark:text-[#AEA598]" />
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.02}
+              value={masterVolume}
+              onChange={(e) => onChangeMasterVolume(Number(e.target.value))}
+              aria-label="Volume utama"
+              className="w-20 accent-[#7A4A2B]"
+            />
+            <div
+              title={`Peak level: ${peakDb.toFixed(1)} dBFS`}
+              className="w-16 h-2 rounded-full bg-[#EFECE6] dark:bg-[#25211D] overflow-hidden border border-[#E2DDD4] dark:border-[#322D27]"
+            >
+              <div
+                className={`h-full transition-all duration-75 ${
+                  isClipping ? 'bg-[#A3271B]' : 'bg-[#2F6F4A]'
+                }`}
+                style={{ width: `${meterPct}%` }}
+              />
+            </div>
+            <span
+              className={`font-mono-tabular text-[10px] w-11 ${
+                isClipping ? 'text-[#A3271B] font-bold' : 'text-[#5F584F] dark:text-[#AEA598]'
+              }`}
+            >
+              {peakDb > -59 ? `${peakDb.toFixed(0)}dB` : '-∞'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenMixer}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] hover:border-[#7A4A2B] font-medium whitespace-nowrap"
+          >
+            <Sliders className="w-3.5 h-3.5" />
+            <span>Mixer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

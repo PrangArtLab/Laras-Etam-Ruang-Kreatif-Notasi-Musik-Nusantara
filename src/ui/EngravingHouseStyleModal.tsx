@@ -1,0 +1,209 @@
+import { useState } from 'react';
+import { RotateCcw, Sliders, X } from 'lucide-react';
+import { EditorPreferences, EngravingRules, Score } from '../model/types';
+import { createDefaultEngravingRules } from '../model/migration';
+
+interface EngravingHouseStyleModalProps {
+  score: Score;
+  prefs: EditorPreferences;
+  onUpdateScore: (patch: Partial<Score>, label?: string) => void;
+  onUpdatePrefs: (patch: Partial<EditorPreferences>) => void;
+  onNotify: (type: 'info' | 'warning' | 'error', message: string) => void;
+  onClose: () => void;
+}
+
+export function EngravingHouseStyleModal({
+  score,
+  prefs,
+  onUpdateScore,
+  onUpdatePrefs,
+  onNotify,
+  onClose,
+}: EngravingHouseStyleModalProps) {
+  const [rules, setRules] = useState<EngravingRules>(() => ({
+    ...createDefaultEngravingRules(),
+    ...(score.aturanUkiran ?? {}),
+  }));
+  const [gatraPerBaris, setGatraPerBaris] = useState(score.gatraPerBaris);
+
+  const handleSave = () => {
+    onUpdateScore(
+      {
+        aturanUkiran: rules,
+        gatraPerBaris: Math.max(2, Math.min(8, gatraPerBaris || 4)),
+      },
+      'Perbarui aturan ukiran & house style'
+    );
+    onNotify('info', 'Aturan ukiran dan gaya cetak partitur berhasil diterapkan.');
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Aturan Ukiran dan House Style"
+      className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-xl rounded-2xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+        <div className="flex items-center justify-between border-b border-[#DDD5C8] dark:border-[#3A342C] pb-3">
+          <h2 className="font-display text-lg font-bold flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-[#7A4A2B] dark:text-[#E2A875]" />
+            <span>Aturan Ukiran (Engraving Rules) &amp; Gaya Rumah</span>
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Tutup aturan ukiran">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="space-y-1 block">
+            <span>Gatra per Baris</span>
+            <input
+              type="number"
+              min={2}
+              max={8}
+              value={gatraPerBaris}
+              onChange={(e) => setGatraPerBaris(Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+            />
+          </label>
+
+          <label className="space-y-1 block">
+            <span>Tinggi Garis Lirik / Teks</span>
+            <select
+              value={rules.lineHeightMode}
+              onChange={(e) =>
+                setRules({ ...rules, lineHeightMode: e.target.value as EngravingRules['lineHeightMode'] })
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+            >
+              <option value="otomatis">Otomatis</option>
+              <option value="0.7">Rapat (0.7)</option>
+              <option value="0.8">Sedang (0.8)</option>
+              <option value="1.0">Lega (1.0)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 block">
+            <span>Jarak Antar Baris (px)</span>
+            <input
+              type="number"
+              min={6}
+              max={40}
+              value={rules.jarakAntarBarisPx}
+              onChange={(e) =>
+                setRules({ ...rules, jarakAntarBarisPx: Number(e.target.value) || 14 })
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+            />
+          </label>
+
+          <label className="space-y-1 block">
+            <span>Jarak Antar Sistem (px)</span>
+            <input
+              type="number"
+              min={10}
+              max={60}
+              value={rules.jarakAntarSistemPx}
+              onChange={(e) =>
+                setRules({ ...rules, jarakAntarSistemPx: Number(e.target.value) || 22 })
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+            />
+          </label>
+
+          <label className="space-y-1 block">
+            <span>Jenis Huruf Judul Cetak</span>
+            <select
+              value={rules.fontJudul}
+              onChange={(e) =>
+                setRules({ ...rules, fontJudul: e.target.value as 'serif' | 'sans' })
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+            >
+              <option value="serif">Klasik Serif (Cormorant Garamond)</option>
+              <option value="sans">Modern Sans (Plus Jakarta Sans)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 block">
+            <span>Jarak Minimum Simbol (px)</span>
+            <input
+              type="number"
+              min={2}
+              max={20}
+              value={rules.jarakMinSimbolPx}
+              onChange={(e) =>
+                setRules({ ...rules, jarakMinSimbolPx: Number(e.target.value) || 6 })
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#DDD5C8] dark:border-[#3A342C]">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={rules.tampilkanNomorGatra}
+              onChange={(e) => setRules({ ...rules, tampilkanNomorGatra: e.target.checked })}
+            />
+            <span>Tampilkan Nomor Gatra</span>
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={rules.resetNomorGatraPerBagian}
+              onChange={(e) => setRules({ ...rules, resetNomorGatraPerBagian: e.target.checked })}
+            />
+            <span>Ulang Nomor Gatra Tiap Bagian</span>
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={rules.cetakHitamPutih}
+              onChange={(e) => setRules({ ...rules, cetakHitamPutih: e.target.checked })}
+            />
+            <span>Cetak Hitam-Putih Tajam</span>
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={prefs.aktifkanSs01}
+              onChange={(e) => onUpdatePrefs({ aktifkanSs01: e.target.checked })}
+            />
+            <span>Kolotomik ss01 (Tanpa Angka)</span>
+          </label>
+        </div>
+
+        <div className="flex items-center justify-between pt-2 border-t border-[#DDD5C8] dark:border-[#3A342C]">
+          <button
+            type="button"
+            onClick={() => setRules(createDefaultEngravingRules())}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C]"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset Bawaan</span>
+          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C]"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="px-4 py-1.5 rounded-lg bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            >
+              Terapkan Gaya
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
