@@ -103,3 +103,43 @@ export async function logoutUser(): Promise<void> {
   const auth = getFirebaseAuth();
   await signOut(auth);
 }
+
+export function formatFirebaseAuthError(
+  error: unknown,
+  fallback = 'Operasi autentikasi gagal.'
+): string {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const codeMatch = raw.match(/\((auth\/[a-z0-9-]+)\)/i);
+  const code = (
+    (error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code) : '') ||
+    codeMatch?.[1] ||
+    ''
+  ).toLowerCase();
+
+  switch (code) {
+    case 'auth/operation-not-allowed':
+      return 'Metode masuk Email/Password belum diaktifkan di proyek Firebase ini. Aktifkan di Firebase Console → Authentication → Sign-in method.';
+    case 'auth/unauthorized-domain':
+      return 'Domain situs ini belum diizinkan di Firebase Authentication. Tambahkan domain Anda di Firebase Console → Authentication → Settings → Authorized domains.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Email atau kata sandi tidak sesuai.';
+    case 'auth/email-already-in-use':
+      return 'Alamat email ini sudah terdaftar. Silakan masuk atau gunakan Lupa Sandi.';
+    case 'auth/weak-password':
+      return 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.';
+    case 'auth/invalid-email':
+      return 'Format alamat email tidak valid.';
+    case 'auth/popup-closed-by-user':
+      return 'Jendela masuk Google ditutup sebelum proses selesai.';
+    case 'auth/popup-blocked':
+      return 'Popup login diblokir peramban. Izinkan popup untuk situs ini lalu coba lagi.';
+    case 'auth/too-many-requests':
+      return 'Terlalu banyak percobaan. Tunggu beberapa saat sebelum mencoba lagi.';
+    case 'auth/network-request-failed':
+      return 'Koneksi jaringan ke server Firebase gagal. Periksa koneksi internet Anda.';
+    default:
+      return raw || fallback;
+  }
+}

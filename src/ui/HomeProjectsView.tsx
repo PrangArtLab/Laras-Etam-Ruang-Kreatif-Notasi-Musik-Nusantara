@@ -173,13 +173,11 @@ export function HomeProjectsView({
         </div>
 
         <div className="shrink-0 flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E2DDD4] dark:border-[#322D27]">
-          <div className="bg-white px-3 py-2 rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] shadow-xs">
-            <img
-              src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
-              alt="Logo Laras Etam"
-              className="h-16 sm:h-24 w-auto object-contain"
-            />
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
+            alt="Logo Laras Etam"
+            className="h-20 sm:h-28 w-auto object-contain drop-shadow-[0_4px_12px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]"
+          />
           {!isCloudUser && (
             <button
               type="button"
@@ -381,13 +379,11 @@ export function HomeProjectsView({
       {/* Kredit Sistem & Powered by PrangArt Lab */}
       <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-          <div className="bg-[#F8F6F2] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] shrink-0">
-            <img
-              src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
-              alt="Logo PrangArt Lab"
-              className="h-12 w-auto object-contain"
-            />
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
+            alt="Logo PrangArt Lab"
+            className="h-14 w-auto object-contain shrink-0 dark:invert drop-shadow-[0_2px_6px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+          />
           <div className="space-y-1">
             <div className="text-xs font-semibold text-[#7A4A2B] dark:text-[#E2A875]">
               Powered by PrangArt Lab

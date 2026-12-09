@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import {
   changeUserPassword,
+  formatFirebaseAuthError,
   logoutUser,
-  reauthenticateCurrentUser,
   refreshAuthUser,
   registerWithEmail,
   resendVerificationEmail,
@@ -68,7 +68,7 @@ export function AccountView({
     } catch (err) {
       setStatusMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal masuk dengan Google.',
+        text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google.'),
       });
     } finally {
       setBusy(false);
@@ -100,7 +100,7 @@ export function AccountView({
     } catch (err) {
       setStatusMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Operasi autentikasi gagal.',
+        text: formatFirebaseAuthError(err, 'Operasi autentikasi gagal.'),
       });
     } finally {
       setBusy(false);
@@ -440,13 +440,12 @@ export function AccountView({
               void (async () => {
                 setBusy(true);
                 try {
-                  await reauthenticateCurrentUser(user, deletePass || undefined);
-                  await deleteAccountAndAllData(user);
+                  await deleteAccountAndAllData(user, deletePass || undefined);
                   onAccountDeleted();
                 } catch (err) {
                   setStatusMsg({
                     type: 'err',
-                    text: err instanceof Error ? err.message : 'Gagal menghapus akun.',
+                    text: formatFirebaseAuthError(err, 'Gagal menghapus akun.'),
                   });
                 } finally {
                   setBusy(false);

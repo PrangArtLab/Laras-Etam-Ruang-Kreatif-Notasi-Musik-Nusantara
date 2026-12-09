@@ -148,9 +148,9 @@ export function TopBar({
             title="Beranda Laras Etam"
           >
             <img
-              src={`${import.meta.env.BASE_URL}icon.svg`}
+              src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
               alt="Logo Laras Etam"
-              className="w-8 h-8 object-contain rounded-lg"
+              className="h-8 w-auto object-contain drop-shadow-[0_1px_4px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
             />
             <div className="hidden md:flex flex-col items-start leading-none">
               <span className="font-display font-bold text-base tracking-wide text-[#7A4A2B] dark:text-[#E2A875]">

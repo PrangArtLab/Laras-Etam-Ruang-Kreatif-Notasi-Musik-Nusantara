@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { User } from 'firebase/auth';
 import { ArrowRight, Cloud, Info, Moon, ShieldCheck, Sun } from 'lucide-react';
 import {
+  formatFirebaseAuthError,
   registerWithEmail,
   sendResetPassword,
   signInWithEmail,
@@ -38,7 +39,7 @@ export function AuthGateView({
     } catch (err) {
       setStatusMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Gagal masuk dengan Google.',
+        text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google.'),
       });
     } finally {
       setBusy(false);
@@ -70,7 +71,7 @@ export function AuthGateView({
     } catch (err) {
       setStatusMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Operasi autentikasi gagal.',
+        text: formatFirebaseAuthError(err, 'Operasi autentikasi gagal.'),
       });
     } finally {
       setBusy(false);
@@ -83,9 +84,9 @@ export function AuthGateView({
       <header className="h-14 px-4 sm:px-6 border-b border-[#E2DDD4] dark:border-[#322D27] bg-white/90 dark:bg-[#1A1815]/90 backdrop-blur flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src={`${import.meta.env.BASE_URL}icon.svg`}
+            src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
             alt="Logo Laras Etam"
-            className="w-8 h-8 rounded-lg object-contain shrink-0"
+            className="h-9 w-auto object-contain shrink-0 drop-shadow-[0_1px_4px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
           />
           <div className="flex flex-col leading-none">
             <span className="font-display font-bold text-base tracking-wide text-[#7A4A2B] dark:text-[#E2A875]">
@@ -129,13 +130,11 @@ export function AuthGateView({
             </div>
 
             <div className="flex justify-center lg:justify-start">
-              <div className="bg-white px-4 py-2.5 rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] inline-flex items-center justify-center shadow-xs">
-                <img
-                  src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
-                  alt="Logo Laras Etam"
-                  className="h-20 sm:h-24 w-auto object-contain"
-                />
-              </div>
+              <img
+                src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
+                alt="Logo Laras Etam"
+                className="h-24 sm:h-28 w-auto object-contain drop-shadow-[0_4px_12px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]"
+              />
             </div>
 
             <div className="space-y-2.5">
@@ -150,13 +149,11 @@ export function AuthGateView({
 
             {/* Powered by PrangArt Lab */}
             <div className="pt-2 flex flex-col sm:flex-row items-center lg:items-center justify-center lg:justify-start gap-3">
-              <div className="bg-[#F8F6F2] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] inline-flex items-center justify-center shadow-xs">
-                <img
-                  src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
-                  alt="Logo PrangArt Lab"
-                  className="h-12 w-auto object-contain"
-                />
-              </div>
+              <img
+                src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
+                alt="Logo PrangArt Lab"
+                className="h-14 w-auto object-contain dark:invert drop-shadow-[0_2px_6px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+              />
               <div className="text-xs text-[#5F584F] dark:text-[#AEA598] leading-snug text-center sm:text-left">
                 <div className="font-semibold text-[#181512] dark:text-[#F3EFE8]">
                   Powered by PrangArt Lab

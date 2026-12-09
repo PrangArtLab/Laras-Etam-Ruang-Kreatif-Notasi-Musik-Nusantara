@@ -5,13 +5,11 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
   return (
     <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
       <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-        <div className="bg-white px-3 py-2 rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] shrink-0">
-          <img
-            src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
-            alt="Logo Laras Etam"
-            className="h-16 sm:h-20 w-auto object-contain"
-          />
-        </div>
+        <img
+          src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
+          alt="Logo Laras Etam"
+          className="h-20 sm:h-24 w-auto object-contain shrink-0 drop-shadow-[0_4px_12px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]"
+        />
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#181512] dark:text-[#F3EFE8]">
             Laras Etam — Ruang Kreatif Notasi Musik Nusantara
@@ -26,13 +24,11 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
 
       {/* Powered by PrangArt Lab */}
       <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
-        <div className="bg-[#F8F6F2] px-4 py-3 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] shrink-0 flex items-center justify-center">
-          <img
-            src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
-            alt="Logo PrangArt Lab"
-            className="h-16 sm:h-20 w-auto object-contain"
-          />
-        </div>
+        <img
+          src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
+          alt="Logo PrangArt Lab"
+          className="h-16 sm:h-20 w-auto object-contain shrink-0 dark:invert drop-shadow-[0_2px_6px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+        />
         <div className="space-y-1.5 text-center sm:text-left">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A6B1F] dark:text-[#E8C170]">
             Pengembang &amp; Penyelenggara Studio

@@ -2023,9 +2023,9 @@ export default function App() {
     return (
       <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F8F6F2] dark:bg-[#11100E] text-[#181512] dark:text-[#F3EFE8] px-4">
         <img
-          src={`${import.meta.env.BASE_URL}icon.svg`}
+          src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
           alt="Laras Etam"
-          className="w-12 h-12 rounded-xl object-contain animate-pulse"
+          className="h-16 w-auto object-contain animate-pulse drop-shadow-[0_4px_10px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]"
         />
         <p className="text-xs font-medium text-[#5F584F] dark:text-[#AEA598]">
           Memuat sesi studio Laras Etam...
@@ -2041,9 +2041,9 @@ export default function App() {
           <header className="h-14 px-4 sm:px-6 border-b border-[#E2DDD4] dark:border-[#322D27] bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5">
               <img
-                src={`${import.meta.env.BASE_URL}icon.svg`}
+                src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
                 alt="Laras Etam"
-                className="w-8 h-8 rounded-lg object-contain"
+                className="h-8 w-auto object-contain drop-shadow-[0_1px_4px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
               />
               <span className="font-display font-bold text-base text-[#7A4A2B] dark:text-[#E2A875]">
                 Laras Etam — Tentang &amp; Kredit
