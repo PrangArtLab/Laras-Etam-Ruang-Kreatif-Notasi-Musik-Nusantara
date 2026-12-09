@@ -8,9 +8,7 @@ import {viteSingleFile} from 'vite-plugin-singlefile';
 
 export default defineConfig(() => {
   const isOfflineSingleFile = process.env.VITE_OFFLINE_SINGLEFILE === '1';
-  const basePath = isOfflineSingleFile
-    ? './'
-    : process.env.VITE_BASE_PATH || '/';
+  const basePath = './';
 
   return {
     base: basePath,
