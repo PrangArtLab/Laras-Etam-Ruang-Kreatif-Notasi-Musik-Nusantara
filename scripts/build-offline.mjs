@@ -23,7 +23,7 @@ function main() {
     process.platform === 'win32' ? 'vite.cmd' : 'vite'
   );
 
-  execFileSync(viteBin, ['build', '--outDir', '.tmp-offline-dist', '--emptyOutDir'], {
+  execFileSync(viteBin, ['build', '--outDir', '.tmp-offline-dist', '--emptyOutDir', '--bypass-lock'], {
     cwd: ROOT_DIR,
     stdio: 'inherit',
     env: {
