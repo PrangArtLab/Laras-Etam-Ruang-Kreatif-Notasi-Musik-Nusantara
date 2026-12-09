@@ -1,12 +1,12 @@
 {
-  "projectId": "laras-etam",
-  "appId": "1:994628369277:web:92cdc01341226ce3d2ea14",
-  "apiKey": "AIzaSyAPf9pXzDXTA38q-ven-XtTMlb-mlt1zwE",
-  "authDomain": "laras-etam.firebaseapp.com",
-  "firestoreDatabaseId": "(default)",
-  "storageBucket": "laras-etam.firebasestorage.app",
-  "messagingSenderId": "994628369277",
+  "projectId": "gen-lang-client-0643077219",
+  "appId": "1:678330096008:web:55188eecb4b34627c7023d",
+  "apiKey": "AIzaSyCqGd7sPFatK28weIMC5VS5FBdafWjFPiA",
+  "authDomain": "gen-lang-client-0643077219.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-larasetamruangkr-be795231-5e90-424c-b1d1-1eb9692e1ee3",
+  "storageBucket": "gen-lang-client-0643077219.firebasestorage.app",
+  "messagingSenderId": "678330096008",
   "measurementId": "",
-  "oAuthClientId": "",
+  "oAuthClientId": "678330096008-108p1ucl6res9nmt8ui2grfbdn90k4bo.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
