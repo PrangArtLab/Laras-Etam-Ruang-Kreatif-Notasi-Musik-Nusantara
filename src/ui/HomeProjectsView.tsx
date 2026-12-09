@@ -10,7 +10,6 @@ import {
   Music2,
   Plus,
   Search,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { Laras, NotationMode, Score } from '../model/types';
@@ -85,24 +84,24 @@ export function HomeProjectsView({
   return (
     <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-6xl w-full mx-auto space-y-8 px-safe">
       {/* Hero Banner */}
-      <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 sm:p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] shadow-[0_1px_3px_rgba(15,23,42,0.05),0_8px_24px_rgba(15,23,42,0.03)] dark:shadow-none p-5 sm:p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-3.5 max-w-2xl">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#7A4A2B] dark:text-[#E2A875] tracking-wide uppercase">
-            <Sparkles className="w-4 h-4 shrink-0" />
-            <span>Studio Penulisan Notasi Karawitan Jawa</span>
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#B45309] dark:text-[#E2A875] tracking-wide uppercase">
+            <Music2 className="w-4 h-4 shrink-0" />
+            <span>Studio Kreatif Notasi Musik Nusantara</span>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#181512] dark:text-[#F3EFE8]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F3EFE8]">
             Laras Etam — Ruang Kreatif Notasi Musik Nusantara
           </h1>
-          <p className="text-sm text-[#5F584F] dark:text-[#AEA598] leading-relaxed">
-            Susun, validasi, dengarkan dengan laras Sléndro/Pélog terkalibrasi, dan cetak partitur
-            Notasi Kepatihan Kridhamardawa maupun Not Angka dari desktop maupun perangkat sentuh.
+          <p className="text-sm text-[#526075] dark:text-[#AEA598] leading-relaxed">
+            Susun, sunting, dengarkan pemutaran audio multi-instrumen, dan cetak partitur notasi
+            musik Nusantara maupun modern secara rapi dari desktop hingga perangkat sentuh.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <button
               type="button"
               onClick={onOpenQuickStart}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 transition-opacity"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 transition-opacity"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Buat Partitur Baru</span>
@@ -110,7 +109,7 @@ export function HomeProjectsView({
             <button
               type="button"
               onClick={onOpenLocalFileSystem}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] text-xs font-medium hover:border-[#7A4A2B] dark:hover:border-[#E2A875] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875] transition-colors"
             >
               <FolderOpen className="w-4 h-4 shrink-0" />
               <span>Buka File</span>
@@ -118,7 +117,7 @@ export function HomeProjectsView({
             <button
               type="button"
               onClick={() => jsonInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] text-xs font-medium hover:border-[#7A4A2B] dark:hover:border-[#E2A875] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875] transition-colors"
             >
               <FilePlus2 className="w-4 h-4 shrink-0" />
               <span>Impor JSON</span>
@@ -126,7 +125,7 @@ export function HomeProjectsView({
             <button
               type="button"
               onClick={() => midiInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] text-xs font-medium hover:border-[#7A4A2B] dark:hover:border-[#E2A875] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875] transition-colors"
             >
               <Music2 className="w-4 h-4 shrink-0" />
               <span>Impor MIDI</span>
@@ -134,7 +133,7 @@ export function HomeProjectsView({
             <button
               type="button"
               onClick={onOpenClipboardImport}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] text-xs font-medium hover:border-[#7A4A2B] dark:hover:border-[#E2A875] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875] transition-colors"
             >
               <ClipboardPaste className="w-4 h-4 shrink-0" />
               <span>Tempel Teks Not</span>
@@ -142,7 +141,7 @@ export function HomeProjectsView({
             <button
               type="button"
               onClick={onOpenDownloadCenter}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] text-xs font-medium hover:border-[#7A4A2B] dark:hover:border-[#E2A875] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875] transition-colors"
             >
               <Download className="w-4 h-4 shrink-0" />
               <span>Unduh Versi Offline</span>
@@ -172,7 +171,7 @@ export function HomeProjectsView({
           />
         </div>
 
-        <div className="shrink-0 flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E2DDD4] dark:border-[#322D27]">
+        <div className="shrink-0 flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E2E6EE] dark:border-[#322D27]">
           <img
             src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
             alt="Logo Laras Etam"
@@ -182,7 +181,7 @@ export function HomeProjectsView({
             <button
               type="button"
               onClick={onGoToAccount}
-              className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#7A4A2B]/35 dark:border-[#E2A875]/35 text-[11px] font-medium text-[#7A4A2B] dark:text-[#E2A875] hover:bg-[#7A4A2B]/10 transition-colors"
+              className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#18181B]/35 dark:border-[#E2A875]/35 text-[11px] font-medium text-[#18181B] dark:text-[#E2A875] hover:bg-[#18181B]/10 transition-colors"
             >
               Verifikasi Email untuk Sync Cloud
             </button>
@@ -193,26 +192,26 @@ export function HomeProjectsView({
       {/* Daftar Proyek Tersimpan */}
       <section className="space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#181512] dark:text-[#F3EFE8]">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
             Proyek Partitur Anda ({projects.length})
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2 text-xs">
             <div className="relative sm:col-span-2 lg:w-56">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#5F584F] dark:text-[#AEA598]" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#526075] dark:text-[#AEA598]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari judul gending..."
-                className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] focus:outline-none focus:border-[#7A4A2B] dark:focus:border-[#E2A875]"
+                className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] focus:outline-none focus:border-[#18181B] dark:focus:border-[#E2A875]"
               />
             </div>
             <select
               value={filterNotasi}
               onChange={(e) => setFilterNotasi(e.target.value as 'semua' | NotationMode)}
               aria-label="Filter jenis notasi"
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815]"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]"
             >
               <option value="semua">Semua Notasi</option>
               <option value="kepatihan">Kepatihan</option>
@@ -223,7 +222,7 @@ export function HomeProjectsView({
               value={filterLaras}
               onChange={(e) => setFilterLaras(e.target.value as 'semua' | Laras)}
               aria-label="Filter laras"
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815]"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]"
             >
               <option value="semua">Semua Laras</option>
               <option value="pelog">Pélog</option>
@@ -233,7 +232,7 @@ export function HomeProjectsView({
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'diperbarui' | 'judul')}
               aria-label="Urutkan partitur"
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] sm:col-span-2 lg:col-span-1"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] sm:col-span-2 lg:col-span-1"
             >
               <option value="diperbarui">Terbaru Diubah</option>
               <option value="judul">Urut Judul A–Z</option>
@@ -247,28 +246,28 @@ export function HomeProjectsView({
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-32 rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-4 animate-pulse"
+                className="h-32 rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-4 animate-pulse"
               />
             ))}
           </div>
         ) : loadError ? (
-          <div className="rounded-2xl border border-[#A3271B]/40 bg-white dark:bg-[#1A1815] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 text-xs text-[#A3271B] dark:text-[#F08A80]">
+          <div className="rounded-2xl border border-[#DC2626]/40 bg-white dark:bg-[#1A1815] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3 text-xs text-[#DC2626] dark:text-[#F08A80]">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <span>Gagal memuat daftar proyek cloud: {loadError}</span>
             </div>
             <button
               type="button"
               onClick={onRetryLoad}
-              className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold shrink-0"
+              className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold shrink-0"
             >
               Coba Lagi
             </button>
           </div>
         ) : filteredProjects.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#E2DDD4] dark:border-[#322D27] bg-white/70 dark:bg-[#1A1815]/70 p-8 text-center space-y-2">
+          <div className="rounded-2xl border border-dashed border-[#E2E6EE] dark:border-[#322D27] bg-white/70 dark:bg-[#1A1815]/70 p-8 text-center space-y-2">
             <p className="text-sm font-medium">Belum ada partitur yang cocok.</p>
-            <p className="text-xs text-[#5F584F] dark:text-[#AEA598]">
+            <p className="text-xs text-[#526075] dark:text-[#AEA598]">
               Pilih salah satu templat di bawah atau tekan &ldquo;Buat Partitur Baru&rdquo; untuk
               mulai menulis.
             </p>
@@ -286,28 +285,28 @@ export function HomeProjectsView({
                   key={score.id}
                   className={`rounded-2xl border bg-white dark:bg-[#1A1815] p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-colors ${
                     isCurrent
-                      ? 'border-[#7A4A2B] dark:border-[#E2A875]'
-                      : 'border-[#E2DDD4] dark:border-[#322D27] hover:border-[#7A4A2B] dark:hover:border-[#E2A875]'
+                      ? 'border-[#18181B] dark:border-[#E2A875]'
+                      : 'border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875]'
                   }`}
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-display font-bold text-lg leading-snug truncate text-[#181512] dark:text-[#F3EFE8]">
+                      <h3 className="font-display font-bold text-lg leading-snug truncate text-[#0F172A] dark:text-[#F3EFE8]">
                         {score.judul || 'Gending Tanpa Judul'}
                       </h3>
                       <span
                         title={isCloudUser ? 'Tersinkron di Cloud' : 'Tersimpan Lokal'}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5F584F] dark:text-[#AEA598] shrink-0 pt-0.5"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[#526075] dark:text-[#AEA598] shrink-0 pt-0.5"
                       >
                         {isCloudUser ? (
-                          <Cloud className="w-3.5 h-3.5 text-[#7A4A2B] dark:text-[#E2A875]" />
+                          <Cloud className="w-3.5 h-3.5 text-[#18181B] dark:text-[#E2A875]" />
                         ) : (
                           <HardDrive className="w-3.5 h-3.5" />
                         )}
                         <span>{isCloudUser ? 'Cloud' : 'Lokal'}</span>
                       </span>
                     </div>
-                    <p className="text-xs text-[#5F584F] dark:text-[#AEA598] font-mono-tabular">
+                    <p className="text-xs text-[#526075] dark:text-[#AEA598] font-mono-tabular">
                       {score.notasi === 'kepatihan'
                         ? 'Kepatihan'
                         : score.notasi === 'ganda'
@@ -318,8 +317,8 @@ export function HomeProjectsView({
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-[#E2DDD4]/70 dark:border-[#322D27]/70">
-                    <span className="text-[11px] font-mono-tabular text-[#5F584F] dark:text-[#AEA598]">
+                  <div className="flex items-center justify-between pt-3 border-t border-[#E2E6EE]/70 dark:border-[#322D27]/70">
+                    <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#AEA598]">
                       {new Date(score.diperbarui).toLocaleDateString('id-ID')}
                     </span>
                     <div className="flex items-center gap-2">
@@ -327,14 +326,14 @@ export function HomeProjectsView({
                         type="button"
                         onClick={() => onDeleteProject(score.id)}
                         aria-label={`Hapus ${score.judul}`}
-                        className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl border border-[#E2DDD4] dark:border-[#322D27] text-[#A3271B] dark:text-[#F08A80] hover:bg-[#A3271B]/10 transition-colors"
+                        className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl border border-[#E2E6EE] dark:border-[#322D27] text-[#DC2626] dark:text-[#F08A80] hover:bg-[#DC2626]/10 transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onOpenScore(score)}
-                        className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 transition-opacity"
+                        className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 transition-opacity"
                       >
                         {isCurrent ? 'Lanjutkan' : 'Buka'}
                       </button>
@@ -349,7 +348,7 @@ export function HomeProjectsView({
 
       {/* Templat & Repertoar Bawaan */}
       <section className="space-y-3">
-        <h2 className="font-display text-xl sm:text-2xl font-bold text-[#181512] dark:text-[#F3EFE8]">
+        <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
           Templat &amp; Contoh Repertoar
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -363,12 +362,12 @@ export function HomeProjectsView({
                 sc.diperbarui = new Date().toISOString();
                 onCreateFromPreset(sc);
               }}
-              className="text-left rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-4 sm:p-5 hover:border-[#7A4A2B] dark:hover:border-[#E2A875] transition-colors space-y-1.5 min-h-[88px]"
+              className="text-left rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-4 sm:p-5 hover:border-[#18181B] dark:hover:border-[#E2A875] transition-colors space-y-1.5 min-h-[88px]"
             >
-              <div className="font-semibold text-sm text-[#181512] dark:text-[#F3EFE8]">
+              <div className="font-semibold text-sm text-[#0F172A] dark:text-[#F3EFE8]">
                 {preset.nama}
               </div>
-              <p className="text-xs text-[#5F584F] dark:text-[#AEA598] leading-relaxed">
+              <p className="text-xs text-[#526075] dark:text-[#AEA598] leading-relaxed">
                 {preset.deskripsi}
               </p>
             </button>
@@ -376,22 +375,27 @@ export function HomeProjectsView({
         </div>
       </section>
 
-      {/* Kredit Sistem & Powered by PrangArt Lab */}
-      <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+      {/* Kredit Sistem & Dikembangkan oleh PrangArt Lab + Tajau Cultural Archives */}
+      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 flex flex-col items-center sm:items-start gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <img
             src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
             alt="Logo PrangArt Lab"
-            className="h-14 w-auto object-contain shrink-0 dark:invert drop-shadow-[0_2px_6px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+            className="h-12 sm:h-14 w-auto object-contain dark:invert drop-shadow-[0_2px_6px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
           />
-          <div className="space-y-1">
-            <div className="text-xs font-semibold text-[#7A4A2B] dark:text-[#E2A875]">
-              Powered by PrangArt Lab
-            </div>
-            <p className="text-xs text-[#5F584F] dark:text-[#AEA598] leading-relaxed">
-              {KRIDHAMARDAWA_CREDIT}
-            </p>
+          <img
+            src={`${import.meta.env.BASE_URL}images/tajau-logo.png`}
+            alt="Logo Tajau Cultural Archives"
+            className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_2px_6px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
+          />
+        </div>
+        <div className="space-y-1 text-center sm:text-left">
+          <div className="text-xs font-semibold text-[#18181B] dark:text-[#E2A875]">
+            Dikembangkan oleh PrangArt Lab + Tajau Cultural Archives
           </div>
+          <p className="text-xs text-[#526075] dark:text-[#AEA598] leading-relaxed">
+            {KRIDHAMARDAWA_CREDIT}
+          </p>
         </div>
       </section>
     </main>

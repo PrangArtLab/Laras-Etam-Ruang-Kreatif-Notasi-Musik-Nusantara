@@ -21,9 +21,9 @@ export function FloatingNavigatorPanel({
   onClose,
 }: FloatingNavigatorPanelProps) {
   return (
-    <div className="no-print fixed bottom-24 right-5 z-30 w-64 rounded-xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-xl text-xs overflow-hidden">
-      <div className="px-3 py-2 bg-[#F0EBE2] dark:bg-[#27221C] border-b border-[#DDD5C8] dark:border-[#3A342C] flex items-center justify-between">
-        <div className="flex items-center gap-1.5 font-semibold text-[#7A4A2B] dark:text-[#E2A875]">
+    <div className="no-print fixed bottom-24 right-5 z-30 w-64 rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-xl text-xs overflow-hidden">
+      <div className="px-3 py-2 bg-[#EEF1F6] dark:bg-[#27221C] border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between">
+        <div className="flex items-center gap-1.5 font-semibold text-[#18181B] dark:text-[#E2A875]">
           <Compass className="w-3.5 h-3.5" />
           <span>Peta Navigator</span>
         </div>
@@ -64,10 +64,10 @@ export function FloatingNavigatorPanel({
                       }
                       className={`w-6 h-5 rounded text-[10px] font-mono-tabular border ${
                         isPlay
-                          ? 'bg-[#2F6F4A] text-white border-[#2F6F4A]'
+                          ? 'bg-[#15803D] text-white border-[#15803D]'
                           : isCurrent
-                          ? 'bg-[#7A4A2B] text-white border-[#7A4A2B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                          : 'border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]'
+                          ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                          : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
                       }`}
                     >
                       {gi + 1}
@@ -80,8 +80,8 @@ export function FloatingNavigatorPanel({
         })}
       </div>
 
-      <div className="px-3 py-2 border-t border-[#DDD5C8] dark:border-[#3A342C] flex items-center gap-2">
-        <span className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">Zoom</span>
+      <div className="px-3 py-2 border-t border-[#E2E6EE] dark:border-[#3A342C] flex items-center gap-2">
+        <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">Zoom</span>
         <input
           type="range"
           min={50}
@@ -89,7 +89,7 @@ export function FloatingNavigatorPanel({
           step={10}
           value={zoomPercent}
           onChange={(e) => onChangeZoom(Number(e.target.value))}
-          className="flex-1 accent-[#7A4A2B]"
+          className="flex-1 accent-[#18181B]"
         />
         <span className="font-mono-tabular text-[11px] w-9 text-right">{zoomPercent}%</span>
       </div>

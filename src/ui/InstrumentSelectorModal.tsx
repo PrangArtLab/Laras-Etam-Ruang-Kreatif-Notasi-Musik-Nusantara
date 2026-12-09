@@ -42,15 +42,15 @@ export function InstrumentSelectorModal({
       aria-label="Katalog Instrumen Nusantara dan Konvensional"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-4xl max-h-[86vh] flex flex-col rounded-2xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#DDD5C8] dark:border-[#3A342C] flex items-center justify-between gap-3">
+      <div className="w-full max-w-4xl max-h-[86vh] flex flex-col rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Music2 className="w-4 h-4 text-[#7A4A2B] dark:text-[#E2A875]" />
+            <Music2 className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
             <div>
               <h2 className="font-display text-lg font-bold">
                 Tambah Instrumen Nusantara &amp; Konvensional ({INSTRUMENT_CATALOG.length})
               </h2>
-              <p className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">
+              <p className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
                 Pilih instrumen gamelan Jawa, Bali, Sunda, Betawi, Kutai, atau instrumen umum
                 lengkap dengan pemetaan General MIDI.
               </p>
@@ -60,22 +60,22 @@ export function InstrumentSelectorModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup pemilih instrumen"
-            className="p-1 rounded hover:bg-[#F0EBE2] dark:hover:bg-[#27221C]"
+            className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="px-5 py-3 border-b border-[#DDD5C8] dark:border-[#3A342C] space-y-2.5">
+        <div className="px-5 py-3 border-b border-[#E2E6EE] dark:border-[#3A342C] space-y-2.5">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6257]" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#526075]" />
             <input
               type="text"
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari nama instrumen, wilayah tradisi, atau suara MIDI..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             />
           </div>
 
@@ -85,8 +85,8 @@ export function InstrumentSelectorModal({
               onClick={() => setGroup('Semua')}
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium border ${
                 group === 'Semua'
-                  ? 'bg-[#7A4A2B] text-white border-[#7A4A2B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                  : 'border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]'
+                  ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                  : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
               }`}
             >
               Semua ({INSTRUMENT_CATALOG.length})
@@ -98,8 +98,8 @@ export function InstrumentSelectorModal({
                 onClick={() => setGroup(g)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium border ${
                   group === g
-                    ? 'bg-[#7A4A2B] text-white border-[#7A4A2B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                    : 'border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]'
+                    ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                    : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
                 }`}
               >
                 {g}
@@ -118,19 +118,19 @@ export function InstrumentSelectorModal({
                   onSelectInstrument(entry.id);
                   onClose();
                 }}
-                className="text-left rounded-xl border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE]/70 dark:bg-[#27221C]/70 hover:border-[#7A4A2B] dark:hover:border-[#E2A875] p-3 space-y-1 transition-colors"
+                className="text-left rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA]/70 dark:bg-[#27221C]/70 hover:border-[#18181B] dark:hover:border-[#E2A875] p-3 space-y-1 transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="font-semibold text-[#1F1B16] dark:text-[#F3EFE8]">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
                     {entry.label}
                   </span>
                   {entry.twoHands && (
-                    <span className="text-[10px] font-mono-tabular text-[#7A4A2B] dark:text-[#E2A875] shrink-0">
+                    <span className="text-[10px] font-mono-tabular text-[#18181B] dark:text-[#E2A875] shrink-0">
                       2 baris
                     </span>
                   )}
                 </div>
-                <div className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C] flex items-center justify-between gap-2">
+                <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] flex items-center justify-between gap-2">
                   <span>{entry.group}</span>
                   <span className="font-mono-tabular">
                     {entry.isPercussion
@@ -142,7 +142,7 @@ export function InstrumentSelectorModal({
             ))}
           </div>
           {filtered.length === 0 && (
-            <div className="py-10 text-center text-[#6B6257] dark:text-[#B5AB9C]">
+            <div className="py-10 text-center text-[#526075] dark:text-[#B5AB9C]">
               Tidak ada instrumen yang cocok dengan kata kunci &ldquo;{query}&rdquo;.
             </div>
           )}

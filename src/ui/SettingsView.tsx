@@ -79,21 +79,21 @@ export function SettingsView({
   return (
     <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#181512] dark:text-[#F3EFE8]">
+        <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
           Pengaturan &amp; Font Kridhamardawa
         </h1>
-        <p className="text-[#5F584F] dark:text-[#AEA598]">
+        <p className="text-[#526075] dark:text-[#AEA598]">
           Sesuaikan tampilan editor, perilaku bawaan partitur baru, serta unggah berkas font resmi
           Kridhamardawa (.ttf).
         </p>
       </div>
 
       {/* Seksi Font Kridhamardawa Lokal */}
-      <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-4">
+      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-lg font-bold">Font Asli Kridhamardawa (.ttf)</h2>
-            <p className="text-[#5F584F] dark:text-[#AEA598]">
+            <p className="text-[#526075] dark:text-[#AEA598]">
               Disimpan lokal di IndexedDB peramban — tanpa mengunggah ke server dan menjaga keutuhan
               tabel ligatur OpenType (liga/clig/dlig/ss02).
             </p>
@@ -114,7 +114,7 @@ export function SettingsView({
           <select
             value={fontWeightChoice}
             onChange={(e) => setFontWeightChoice(e.target.value as '400' | '700')}
-            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
             <option value="400">Regular (Weight 400)</option>
             <option value="700">Bold (Weight 700)</option>
@@ -122,7 +122,7 @@ export function SettingsView({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90"
           >
             <Upload className="w-4 h-4" />
             <span>Unggah File .ttf Kridhamardawa</span>
@@ -144,8 +144,8 @@ export function SettingsView({
           <div
             className={`rounded-xl px-3.5 py-2.5 ${
               fontStatus.type === 'err'
-                ? 'bg-[#A3271B]/10 text-[#A3271B] dark:text-[#F08A80]'
-                : 'bg-[#2F6F4A]/10 text-[#2F6F4A] dark:text-[#7CC79A]'
+                ? 'bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
+                : 'bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
             }`}
           >
             {fontStatus.msg}
@@ -157,12 +157,12 @@ export function SettingsView({
             {installedFonts.map((f) => (
               <div
                 key={f.id}
-                className="flex items-center justify-between rounded-xl bg-[#EFECE6] dark:bg-[#25211D] px-3.5 py-2.5"
+                className="flex items-center justify-between rounded-xl bg-[#EEF1F6] dark:bg-[#25211D] px-3.5 py-2.5"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <CheckCircle2 className="w-4 h-4 text-[#2F6F4A] dark:text-[#7CC79A] shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
                   <span className="font-semibold truncate">{f.name}</span>
-                  <span className="text-[11px] text-[#5F584F] dark:text-[#AEA598] shrink-0">
+                  <span className="text-[11px] text-[#526075] dark:text-[#AEA598] shrink-0">
                     Weight {f.weight} · {(f.sizeBytes / 1024).toFixed(0)} KB
                   </span>
                 </div>
@@ -176,7 +176,7 @@ export function SettingsView({
                     })();
                   }}
                   aria-label={`Hapus font ${f.name}`}
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[#A3271B] dark:text-[#F08A80] hover:bg-[#A3271B]/10"
+                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[#DC2626] dark:text-[#F08A80] hover:bg-[#DC2626]/10"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -187,13 +187,13 @@ export function SettingsView({
       </section>
 
       {/* Preferensi Umum & Editor */}
-      <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
         <label className="space-y-1.5 block">
           <span className="font-medium">Tema Tampilan</span>
           <select
             value={prefs.tema}
             onChange={(e) => onUpdatePrefs({ tema: e.target.value as 'light' | 'dark' })}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
             <option value="light">Terang (Studio Modern Netral)</option>
             <option value="dark">Gelap (Studio Malam)</option>
@@ -209,7 +209,7 @@ export function SettingsView({
                 saatMulai: e.target.value as EditorPreferences['saatMulai'],
               })
             }
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
             <option value="beranda">Selalu Tampilkan Beranda</option>
             <option value="partiturTerakhir">Buka Partitur Terakhir</option>
@@ -222,7 +222,7 @@ export function SettingsView({
           <select
             value={prefs.notasiDefault}
             onChange={(e) => onUpdatePrefs({ notasiDefault: e.target.value as NotationMode })}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
             <option value="kepatihan">Notasi Kepatihan</option>
             <option value="angka">Not Angka</option>
@@ -235,7 +235,7 @@ export function SettingsView({
             <select
               value={prefs.larasDefault}
               onChange={(e) => onUpdatePrefs({ larasDefault: e.target.value as Laras })}
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
             >
               <option value="pelog">Pélog</option>
               <option value="slendro">Sléndro</option>
@@ -243,7 +243,7 @@ export function SettingsView({
             <select
               value={prefs.pathetDefault}
               onChange={(e) => onUpdatePrefs({ pathetDefault: e.target.value as Pathet })}
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
             >
               <option value="nem">Nĕm</option>
               <option value="sanga">Sångå</option>
@@ -263,7 +263,7 @@ export function SettingsView({
                 modeInputDurasi: e.target.value as EditorPreferences['modeInputDurasi'],
               })
             }
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
             <option value="durasiSebelumNada">Durasi sebelum nada (J/K/L lalu nada)</option>
             <option value="nadaSebelumDurasi">Nada sebelum durasi</option>
@@ -275,7 +275,7 @@ export function SettingsView({
           <select
             value={prefs.deskTexture ?? 'klasik'}
             onChange={(e) => onUpdatePrefs({ deskTexture: e.target.value as DeskTexture })}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
             <option value="klasik">Klasik</option>
             <option value="kertas">Kertas Hangat</option>
@@ -291,7 +291,7 @@ export function SettingsView({
             onChange={(e) =>
               onUpdateScoreLayout({ kertas: e.target.value as Score['kertas'] })
             }
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
             <option value="A4">A4</option>
             <option value="F4">F4</option>
@@ -306,14 +306,14 @@ export function SettingsView({
             onChange={(e) =>
               onUpdatePrefs({ kualitasAudio: e.target.value as EditorPreferences['kualitasAudio'] })
             }
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
             <option value="standar">Standar</option>
             <option value="tinggi">Tinggi (48 kHz + Reverb)</option>
           </select>
         </label>
 
-        <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[#E2DDD4] dark:border-[#322D27]">
+        <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[#E2E6EE] dark:border-[#322D27]">
           <label className="flex items-center gap-2.5 min-h-[38px]">
             <input
               type="checkbox"

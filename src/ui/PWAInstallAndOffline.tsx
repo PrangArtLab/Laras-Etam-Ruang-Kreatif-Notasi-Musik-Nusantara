@@ -35,7 +35,7 @@ export function PWAInstallButton({
 
   if (installed) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-[#2F6F4A] dark:text-[#7CC79A] font-medium">
+      <span className="inline-flex items-center gap-1.5 text-xs text-[#15803D] dark:text-[#7CC79A] font-medium">
         Aplikasi sudah terpasang di perangkat ini
       </span>
     );
@@ -59,7 +59,7 @@ export function PWAInstallButton({
       }}
       className={
         className ||
-        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] text-xs font-semibold hover:opacity-90 whitespace-nowrap shrink-0'
+        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] text-xs font-semibold hover:opacity-90 whitespace-nowrap shrink-0'
       }
     >
       <Download className="w-3.5 h-3.5" />
@@ -90,7 +90,7 @@ export function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="no-print fixed bottom-10 left-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#8A5A00]/50 bg-white dark:bg-[#1E1A16] px-3 py-1.5 text-[11px] text-[#8A5A00] dark:text-[#F0C070] shadow-md"
+      className="no-print fixed bottom-10 left-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#B45309]/50 bg-white dark:bg-[#1E1A16] px-3 py-1.5 text-[11px] text-[#B45309] dark:text-[#F0C070] shadow-md"
     >
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
       <span>Mode luring aktif — partitur tersimpan aman di perangkat.</span>

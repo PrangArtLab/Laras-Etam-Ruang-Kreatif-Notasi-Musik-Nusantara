@@ -35,7 +35,7 @@ export function FontTestView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Kembali</span>
@@ -50,14 +50,14 @@ export function FontTestView({
         </label>
       </div>
 
-      <div className="rounded-xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 space-y-4">
+      <div className="rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="font-display text-xl font-bold">Uji Karakter &amp; Ligatur Kridhamardawa</h1>
           <span
             className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
               nativeFontLoaded && useNativeFont
-                ? 'bg-[#2F6F4A]/15 text-[#2F6F4A] dark:text-[#7CC79A]'
-                : 'bg-[#8A5A00]/15 text-[#8A5A00] dark:text-[#F0C070]'
+                ? 'bg-[#15803D]/15 text-[#15803D] dark:text-[#7CC79A]'
+                : 'bg-[#B45309]/15 text-[#B45309] dark:text-[#F0C070]'
             }`}
           >
             {nativeFontLoaded && useNativeFont
@@ -70,9 +70,9 @@ export function FontTestView({
           {samples.map((s) => (
             <div
               key={s.judul}
-              className="rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] p-3 space-y-1.5"
+              className="rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] p-3 space-y-1.5"
             >
-              <div className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">{s.judul}</div>
+              <div className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">{s.judul}</div>
               <div className="font-mono-tabular text-[11px] opacity-75">Input: {s.raw}</div>
               <div
                 className={`text-2xl py-1 ${fontClass} ${
@@ -85,8 +85,8 @@ export function FontTestView({
           ))}
 
           {/* Contoh Plesedan CSS Superskrip */}
-          <div className="rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] p-3 space-y-1.5">
-            <div className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">
+          <div className="rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] p-3 space-y-1.5">
+            <div className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
               Plèsèdan (.plesedan-sup)
             </div>
             <div className="font-mono-tabular text-[11px] opacity-75">nQ6 → Kenong 6 plèsèdan 1</div>

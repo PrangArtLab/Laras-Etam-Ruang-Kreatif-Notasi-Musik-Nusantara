@@ -199,7 +199,7 @@ function TokenRender({
   supressIndividualUnderline?: boolean;
 }) {
   if (!token) {
-    return <span className="text-[#B5AB9C] dark:text-[#6B6257] select-none">·</span>;
+    return <span className="text-[#94A3B8] dark:text-[#6B6257] select-none">·</span>;
   }
 
   const resolvedCustomGlyph = token.customGlyph
@@ -211,7 +211,7 @@ function TokenRender({
     return (
       <span
         className={`relative inline-flex items-center justify-center leading-none ${
-          token.ditandaiMerah ? 'text-[#A3271B] dark:text-[#F08A80]' : ''
+          token.ditandaiMerah ? 'text-[#DC2626] dark:text-[#F08A80]' : ''
         }`}
         title={resolvedCustomGlyph?.nama ?? token.kode ?? 'Simbol Kustom'}
       >
@@ -240,11 +240,11 @@ function TokenRender({
     return (
       <span
         className={`relative inline-flex flex-col items-center leading-none ${
-          token.ditandaiMerah ? 'text-[#A3271B] dark:text-[#F08A80] font-bold' : ''
+          token.ditandaiMerah ? 'text-[#DC2626] dark:text-[#F08A80] font-bold' : ''
         }`}
       >
         {kolLabels.length > 0 && (
-          <span className="text-[9px] font-mono-tabular text-[#7A4A2B] dark:text-[#E2A875] -mb-0.5">
+          <span className="text-[9px] font-mono-tabular text-[#18181B] dark:text-[#E2A875] -mb-0.5">
             {kolLabels.join('')}
           </span>
         )}
@@ -261,7 +261,7 @@ function TokenRender({
           {token.kromatik && (
             <svg
               viewBox="0 0 24 24"
-              className="absolute inset-0 w-full h-full pointer-events-none text-[#1F1B16] dark:text-[#F3EFE8]"
+              className="absolute inset-0 w-full h-full pointer-events-none text-[#0F172A] dark:text-[#F3EFE8]"
               aria-hidden="true"
             >
               {token.kromatik === 'naik' ? (
@@ -297,7 +297,7 @@ function TokenRender({
       hasHarga ? 'kridhamardawa-liga' : '',
       hasKempyung ? 'kridhamardawa-ss02' : '',
       enableSs01 ? 'kridhamardawa-ss01' : '',
-      token.ditandaiMerah ? 'text-[#A3271B] dark:text-[#F08A80]' : '',
+      token.ditandaiMerah ? 'text-[#DC2626] dark:text-[#F08A80]' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -335,12 +335,12 @@ function TokenRender({
   return (
     <span
       className={`relative inline-flex flex-col items-center justify-center leading-none ${
-        token.ditandaiMerah ? 'text-[#A3271B] dark:text-[#F08A80] font-bold' : ''
+        token.ditandaiMerah ? 'text-[#DC2626] dark:text-[#F08A80] font-bold' : ''
       }`}
       data-raw-token={raw}
     >
       {kolMarks.length > 0 && (
-        <span className="text-[10px] font-semibold text-[#7A4A2B] dark:text-[#E2A875] -mb-0.5">
+        <span className="text-[10px] font-semibold text-[#18181B] dark:text-[#E2A875] -mb-0.5">
           {kolMarks.map((m) => KOLOTOMIK_BADGES[m]).join('')}
           {token.plesedan ? (
             <span className="plesedan-sup">{token.plesedan}</span>
@@ -454,7 +454,7 @@ function AngkaContinuousBeamBar({
     <svg
       viewBox={`0 0 ${totalW} 13`}
       preserveAspectRatio="none"
-      className="w-full h-[11px] mb-0.5 text-[#1F1B16] dark:text-[#F3EFE8] pointer-events-none"
+      className="w-full h-[11px] mb-0.5 text-[#0F172A] dark:text-[#F3EFE8] pointer-events-none"
       aria-hidden="true"
     >
       {lines.map((ln) => (
@@ -517,12 +517,12 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
 
   const deskBgClass =
     deskTexture === 'kayu'
-      ? 'bg-[#EAE0D0] dark:bg-[#17130F]'
+      ? 'bg-[#EEF1F6] dark:bg-[#17130F]'
       : deskTexture === 'kertas'
-      ? 'bg-[#F5F2EB] dark:bg-[#141210]'
+      ? 'bg-[#F5F7FA] dark:bg-[#141210]'
       : deskTexture === 'gelap'
       ? 'bg-[#211D19] dark:bg-[#0D0C0A]'
-      : 'bg-[#ECE7DF] dark:bg-[#11100E]';
+      : 'bg-[#EEF1F6] dark:bg-[#11100E]';
 
   const explicitSet = useMemo(
     () =>
@@ -623,7 +623,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
       className={`flex-1 overflow-auto p-2.5 sm:p-4 md:p-8 ${deskBgClass} print:bg-white print:p-0`}
     >
       <div
-        className={`mx-auto ${sheetWidthClass} bg-white dark:bg-[#1A1815] border border-[#E2DDD4] dark:border-[#322D27] shadow-sm rounded-xl sm:rounded-md p-4 sm:p-6 md:p-10 print-sheet ${
+        className={`mx-auto ${sheetWidthClass} bg-white dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] shadow-sm rounded-xl sm:rounded-md p-4 sm:p-6 md:p-10 print-sheet ${
           score.aturanUkiran?.cetakHitamPutih !== false ? 'print-bw' : ''
         }`}
         style={{
@@ -633,7 +633,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
       >
         {/* Header Partitur */}
         {score.tampilkanHeaderCetak !== false && (
-          <header className="border-b border-[#E2DDD4] dark:border-[#322D27] pb-4 mb-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
+          <header className="border-b border-[#E2E6EE] dark:border-[#322D27] pb-4 mb-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
             <div className="min-w-0">
               <button
                 type="button"
@@ -647,17 +647,17 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                     score.aturanUkiran?.fontJudul === 'sans'
                       ? 'font-sans'
                       : 'font-display'
-                  } text-2xl md:text-3xl font-bold tracking-tight text-[#1F1B16] dark:text-[#F3EFE8] group-hover:text-[#7A4A2B] dark:group-hover:text-[#E2A875] transition-colors`}
+                  } text-2xl md:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F3EFE8] group-hover:text-[#18181B] dark:group-hover:text-[#E2A875] transition-colors`}
                 >
                   {score.judul || 'Partitur Tanpa Judul'}
                 </h1>
               </button>
               {score.subjudul && (
-                <p className="text-sm text-[#6B6257] dark:text-[#B5AB9C] mt-0.5">
+                <p className="text-sm text-[#526075] dark:text-[#B5AB9C] mt-0.5">
                   {score.subjudul}
                 </p>
               )}
-              <div className="mt-1 text-xs text-[#6B6257] dark:text-[#B5AB9C] flex flex-wrap gap-x-3 gap-y-1">
+              <div className="mt-1 text-xs text-[#526075] dark:text-[#B5AB9C] flex flex-wrap gap-x-3 gap-y-1">
                 {score.pengarang && <span>Pengarang: {score.pengarang}</span>}
                 {score.sumber && <span>Sumber: {score.sumber}</span>}
                 {scoreSistem !== 'diatonis_umum' && score.bentukGendhing?.nama && (
@@ -676,12 +676,12 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                   type="button"
                   onClick={() => onOpenBiramaModal('score')}
                   title="Atur tanda birama & pengelompokan ketukan"
-                  className="px-2.5 py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] text-center transition-colors"
+                  className="px-2.5 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-center transition-colors"
                 >
-                  <div className="text-[10px] uppercase tracking-wider text-[#6B6257] dark:text-[#B5AB9C]">
+                  <div className="text-[10px] uppercase tracking-wider text-[#526075] dark:text-[#B5AB9C]">
                     Birama
                   </div>
-                  <div className="font-mono-tabular font-bold text-sm text-[#1F1B16] dark:text-[#F3EFE8]">
+                  <div className="font-mono-tabular font-bold text-sm text-[#0F172A] dark:text-[#F3EFE8]">
                     {formatTimeSignatureLabel(scoreTimeSig)}
                   </div>
                 </button>
@@ -691,10 +691,10 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                 type="button"
                 onClick={onOpenHeaderModal}
                 disabled={readOnly}
-                className="text-right text-xs px-3 py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] transition-colors"
+                className="text-right text-xs px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] transition-colors"
               >
                 {showPathetHeader ? (
-                  <div className="font-semibold uppercase tracking-wide text-[#7A4A2B] dark:text-[#E2A875]">
+                  <div className="font-semibold uppercase tracking-wide text-[#18181B] dark:text-[#E2A875]">
                     {scoreSistem === 'diatonis_umum'
                       ? 'Diatonis Umum (12-TET)'
                       : scoreSistem === 'kustom'
@@ -702,11 +702,11 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                       : `Laras ${score.laras === 'slendro' ? 'Sléndro' : 'Pélog'} • Pathet ${score.pathet}`}
                   </div>
                 ) : (
-                  <div className="font-semibold uppercase tracking-wide text-[#7A4A2B] dark:text-[#E2A875]">
+                  <div className="font-semibold uppercase tracking-wide text-[#18181B] dark:text-[#E2A875]">
                     {score.notasi === 'angka' ? 'Not Angka' : 'Partitur Musik'}
                   </div>
                 )}
-                <div className="font-mono-tabular text-[11px] text-[#6B6257] dark:text-[#B5AB9C] mt-0.5">
+                <div className="font-mono-tabular text-[11px] text-[#526075] dark:text-[#B5AB9C] mt-0.5">
                   1 = {score.nadaDasar} · {formatTimeSignatureLabel(scoreTimeSig)} · ♩= {score.tempo} BPM
                   {scoreSistem !== 'diatonis_umum' && score.irama ? ` · Irama ${score.irama}` : ''}
                 </div>
@@ -758,10 +758,10 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                 }`}
               >
                 {/* Header Bagian (Rehearsal Mark) */}
-                <div className="flex items-center justify-between gap-2 mb-3 pb-1 border-b border-[#F0EBE2] dark:border-[#27221C]">
+                <div className="flex items-center justify-between gap-2 mb-3 pb-1 border-b border-[#EEF1F6] dark:border-[#27221C]">
                   <div className="flex items-center gap-2 flex-wrap">
                     {readOnly ? (
-                      <span className="px-2 py-0.5 rounded bg-[#F0EBE2] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#7A4A2B] dark:text-[#E2A875]">
+                      <span className="px-2 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#18181B] dark:text-[#E2A875]">
                         {bag.label}
                       </span>
                     ) : (
@@ -770,26 +770,26 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                         value={bag.label}
                         onChange={(e) => onUpdateSectionLabel(bi, e.target.value)}
                         aria-label={`Nama bagian ${bi + 1}`}
-                        className="px-2 py-0.5 rounded bg-[#F0EBE2] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#7A4A2B] dark:text-[#E2A875] border border-transparent focus:border-[#7A4A2B] focus:outline-none w-36"
+                        className="px-2 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#18181B] dark:text-[#E2A875] border border-transparent focus:border-[#18181B] focus:outline-none w-36"
                       />
                     )}
                     {bag.biramaOverride && (
                       <button
                         type="button"
                         onClick={() => !readOnly && onOpenBiramaModal?.('section', bi)}
-                        className="px-1.5 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] text-[11px] font-mono-tabular font-semibold text-[#7A4A2B] dark:text-[#E2A875]"
+                        className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[11px] font-mono-tabular font-semibold text-[#18181B] dark:text-[#E2A875]"
                         title="Override birama bagian"
                       >
                         Birama {formatTimeSignatureLabel(bagTimeSig)}
                       </button>
                     )}
                     {bag.irama && (
-                      <span className="text-[11px] font-mono-tabular text-[#6B6257] dark:text-[#B5AB9C]">
+                      <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
                         Irama {bag.irama}
                       </span>
                     )}
                     {showPathetHeader && (bag.laras || bag.pathet || bag.sistemNada) && (
-                      <span className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">
+                      <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
                         ({bagSistem === 'diatonis_umum' ? 'Diatonis' : `${bag.laras ?? score.laras} ${bag.pathet ?? score.pathet}`})
                       </span>
                     )}
@@ -799,7 +799,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenBiramaModal('section', bi)}
-                        className="px-1.5 py-0.5 rounded text-[10px] text-[#6B6257] dark:text-[#B5AB9C] hover:text-[#7A4A2B] hover:bg-[#F0EBE2] dark:hover:bg-[#27221C]"
+                        className="px-1.5 py-0.5 rounded text-[10px] text-[#526075] dark:text-[#B5AB9C] hover:text-[#18181B] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
                         title="Atur birama khusus untuk bagian ini"
                       >
                         Birama Bagian
@@ -810,7 +810,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                         type="button"
                         onClick={() => onRemoveSection(bi)}
                         aria-label={`Hapus bagian ${bag.label}`}
-                        className="p-1 rounded text-[#6B6257] hover:text-[#A3271B] hover:bg-[#A3271B]/10"
+                        className="p-1 rounded text-[#526075] hover:text-[#DC2626] hover:bg-[#DC2626]/10"
                         title="Hapus bagian ini"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -858,7 +858,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <div className="flex items-center gap-2">
                             {readOnly ? (
-                              <span className="text-xs font-semibold text-[#6B6257] dark:text-[#B5AB9C]">
+                              <span className="text-xs font-semibold text-[#526075] dark:text-[#B5AB9C]">
                                 {ins.label}
                               </span>
                             ) : (
@@ -869,11 +869,11 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                   onUpdateInstrumentLabel(bi, ii, e.target.value)
                                 }
                                 aria-label={`Label instrumen ${ins.label}`}
-                                className="text-xs font-semibold text-[#6B6257] dark:text-[#B5AB9C] bg-transparent border-b border-transparent focus:border-[#7A4A2B] focus:outline-none w-44"
+                                className="text-xs font-semibold text-[#526075] dark:text-[#B5AB9C] bg-transparent border-b border-transparent focus:border-[#18181B] focus:outline-none w-44"
                               />
                             )}
                             {pengingatLarasBaris && showPathetHeader && (
-                              <span className="text-[10px] text-[#9A6B1F] dark:text-[#E8C170]">
+                              <span className="text-[10px] text-[#B45309] dark:text-[#E8C170]">
                                 [
                                 {bagSistem === 'diatonis_umum'
                                   ? `1=${score.nadaDasar}`
@@ -887,7 +887,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onAddGatra(bi, ii)}
-                                className="px-2 py-0.5 text-[11px] rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] inline-flex items-center gap-1"
+                                className="px-2 py-0.5 text-[11px] rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] inline-flex items-center gap-1"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>Gatra</span>
@@ -897,7 +897,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                   type="button"
                                   onClick={() => onRemoveInstrument(bi, ii)}
                                   aria-label={`Hapus instrumen ${ins.label}`}
-                                  className="p-1 rounded text-[#6B6257] hover:text-[#A3271B]"
+                                  className="p-1 rounded text-[#526075] hover:text-[#DC2626]"
                                 >
                                   <Trash2 className="w-3 h-3" />
                                 </button>
@@ -974,7 +974,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                 }`}
                               >
                                 {score.aturanUkiran?.tampilkanNomorGatra !== false && (
-                                  <div className="w-6 shrink-0 pt-2 text-[10px] font-mono-tabular text-[#6B6257] dark:text-[#B5AB9C] text-right select-none">
+                                  <div className="w-6 shrink-0 pt-2 text-[10px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] text-right select-none">
                                     {firstNum}
                                   </div>
                                 )}
@@ -995,7 +995,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                               barisTangan: 'kanan',
                                             })
                                           }
-                                          className="min-w-[140px] px-4 py-2 rounded border border-dashed border-[#DDD5C8] dark:border-[#3A342C] flex items-center justify-center gap-2 text-xs text-[#6B6257] dark:text-[#B5AB9C] hover:border-[#7A4A2B]"
+                                          className="min-w-[140px] px-4 py-2 rounded border border-dashed border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-center gap-2 text-xs text-[#526075] dark:text-[#B5AB9C] hover:border-[#18181B]"
                                           title="Istirahat panjang terkompresi — klik untuk menyunting"
                                         >
                                           <span className="h-[3px] w-8 bg-current rounded-full" />
@@ -1071,13 +1071,13 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         onUpdateCellAkor(addr, e.target.value)
                                                       }
                                                       aria-label={`Simbol akor gatra ${gtr.nomor} ketukan ${si + 1}`}
-                                                      className="w-10 text-center text-[10px] font-bold tracking-tight text-[#7A4A2B] dark:text-[#E2A875] bg-transparent border-b border-transparent hover:border-[#DDD5C8] focus:border-[#7A4A2B] focus:outline-none placeholder:text-[#B5AB9C]/60"
+                                                      className="w-10 text-center text-[10px] font-bold tracking-tight text-[#18181B] dark:text-[#E2A875] bg-transparent border-b border-transparent hover:border-[#E2E6EE] focus:border-[#18181B] focus:outline-none placeholder:text-[#94A3B8]/60"
                                                     />
                                                   )}
 
                                                 {/* Teks sistem / staf di atas */}
                                                 {(cell.teksSistem || cell.teksStaf) && (
-                                                  <div className="text-[10px] font-semibold text-[#7A4A2B] dark:text-[#E2A875] mb-0.5 truncate max-w-[64px]">
+                                                  <div className="text-[10px] font-semibold text-[#18181B] dark:text-[#E2A875] mb-0.5 truncate max-w-[64px]">
                                                     {cell.teksSistem || cell.teksStaf}
                                                   </div>
                                                 )}
@@ -1087,12 +1087,12 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                   onClick={(e) => onSelectCell(addr, e.shiftKey)}
                                                   className={`relative w-10 min-h-[38px] rounded flex flex-col items-center justify-center transition-colors focus:outline-none ${
                                                     playing
-                                                      ? 'bg-[#9A6B1F]/25 ring-2 ring-[#9A6B1F]'
+                                                      ? 'bg-[#B45309]/25 ring-2 ring-[#B45309]'
                                                       : active
-                                                      ? 'bg-[#7A4A2B]/15 ring-2 ring-[#7A4A2B] dark:ring-[#E2A875]'
+                                                      ? 'bg-[#18181B]/15 ring-2 ring-[#18181B] dark:ring-[#E2A875]'
                                                       : selected
-                                                      ? 'bg-[#7A4A2B]/10 ring-1 ring-[#7A4A2B]/50'
-                                                      : 'hover:bg-[#F0EBE2] dark:hover:bg-[#27221C]'
+                                                      ? 'bg-[#18181B]/10 ring-1 ring-[#18181B]/50'
+                                                      : 'hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]'
                                                   }`}
                                                   aria-label={`${ins.label} Gatra ${gtr.nomor} Ketukan ${si + 1}`}
                                                 >
@@ -1180,7 +1180,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       }
                                                     }}
                                                     aria-label={`Cakepan gatra ${gtr.nomor} ketukan ${si + 1}`}
-                                                    className="mt-0.5 w-11 text-center text-[11px] text-[#1F1B16] dark:text-[#F3EFE8] bg-transparent border-b border-transparent focus:border-[#7A4A2B] focus:outline-none"
+                                                    className="mt-0.5 w-11 text-center text-[11px] text-[#0F172A] dark:text-[#F3EFE8] bg-transparent border-b border-transparent focus:border-[#18181B] focus:outline-none"
                                                   />
                                                 )}
 
@@ -1196,7 +1196,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       )
                                                     }
                                                     aria-label={`Posisi jari rebab gatra ${gtr.nomor} ketukan ${si + 1}`}
-                                                    className="no-print mt-0.5 text-[10px] bg-transparent text-[#6B6257] dark:text-[#B5AB9C] focus:outline-none"
+                                                    className="no-print mt-0.5 text-[10px] bg-transparent text-[#526075] dark:text-[#B5AB9C] focus:outline-none"
                                                   >
                                                     <option value="">-</option>
                                                     <option value="a">a</option>
@@ -1217,14 +1217,14 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                         key={gtr.id}
                                         className={`group relative rounded px-2 py-1.5 border ${
                                           badBeat
-                                            ? 'border-[#8A5A00]/60 bg-[#8A5A00]/5'
-                                            : 'border-[#E6DFD3] dark:border-[#3A342C]'
+                                            ? 'border-[#B45309]/60 bg-[#B45309]/5'
+                                            : 'border-[#EEF1F6] dark:border-[#3A342C]'
                                         }`}
                                       >
                                         {(showHandles ||
                                           gtr.biramaOverride ||
                                           effTimeSig.mode === 'bebas') && (
-                                          <div className="no-print flex items-center justify-between gap-1 text-[9px] font-mono-tabular text-[#6B6257] dark:text-[#B5AB9C] mb-1">
+                                          <div className="no-print flex items-center justify-between gap-1 text-[9px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] mb-1">
                                             <div className="flex items-center gap-1">
                                               <span>#{gtr.nomor}</span>
                                               {gtr.biramaOverride && (
@@ -1233,7 +1233,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                   onClick={() =>
                                                     !readOnly && onOpenBiramaModal?.('gatra', bi, gi)
                                                   }
-                                                  className="px-1 rounded bg-[#7A4A2B]/15 text-[#7A4A2B] dark:text-[#E2A875] font-bold"
+                                                  className="px-1 rounded bg-[#18181B]/15 text-[#18181B] dark:text-[#E2A875] font-bold"
                                                   title="Override birama birama gatra ini"
                                                 >
                                                   {formatTimeSignatureLabel(effTimeSig)}
@@ -1251,7 +1251,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         onClick={() => onRemoveCellInGatra(bi, ii, gi)}
                                                         disabled={gtr.sel.length <= 1}
                                                         title="Kurangi 1 ketukan pada gatra"
-                                                        className="px-1 rounded hover:bg-[#F0EBE2] disabled:opacity-30"
+                                                        className="px-1 rounded hover:bg-[#EEF1F6] disabled:opacity-30"
                                                       >
                                                         <Minus className="w-2.5 h-2.5" />
                                                       </button>
@@ -1260,7 +1260,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         onClick={() => onAddCellInGatra(bi, ii, gi)}
                                                         disabled={gtr.sel.length >= 16}
                                                         title="Tambah 1 ketukan pada gatra"
-                                                        className="px-1 rounded hover:bg-[#F0EBE2] disabled:opacity-30"
+                                                        className="px-1 rounded hover:bg-[#EEF1F6] disabled:opacity-30"
                                                       >
                                                         <Plus className="w-2.5 h-2.5" />
                                                       </button>
@@ -1274,8 +1274,8 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       title="Pemisah baris"
                                                       className={`px-1 rounded ${
                                                         gtr.systemBreak
-                                                          ? 'bg-[#7A4A2B] text-white'
-                                                          : 'hover:bg-[#F0EBE2]'
+                                                          ? 'bg-[#18181B] text-white'
+                                                          : 'hover:bg-[#EEF1F6]'
                                                       }`}
                                                     >
                                                       <CornerDownLeft className="w-2.5 h-2.5" />
@@ -1286,8 +1286,8 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       title="Pemisah halaman"
                                                       className={`px-1 rounded ${
                                                         gtr.pageBreak
-                                                          ? 'bg-[#7A4A2B] text-white'
-                                                          : 'hover:bg-[#F0EBE2]'
+                                                          ? 'bg-[#18181B] text-white'
+                                                          : 'hover:bg-[#EEF1F6]'
                                                       }`}
                                                     >
                                                       <Scissors className="w-2.5 h-2.5" />
@@ -1296,7 +1296,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       type="button"
                                                       onClick={() => onDuplicateGatra(bi, ii, gi)}
                                                       title="Duplikat gatra"
-                                                      className="px-1 rounded hover:bg-[#F0EBE2]"
+                                                      className="px-1 rounded hover:bg-[#EEF1F6]"
                                                     >
                                                       <Copy className="w-2.5 h-2.5" />
                                                     </button>
@@ -1305,7 +1305,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         type="button"
                                                         onClick={() => onRemoveGatra(bi, ii, gi)}
                                                         title="Hapus gatra"
-                                                        className="px-1 rounded hover:text-[#A3271B]"
+                                                        className="px-1 rounded hover:text-[#DC2626]"
                                                       >
                                                         <Trash2 className="w-2.5 h-2.5" />
                                                       </button>
@@ -1321,7 +1321,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
 
                                         {twoRow && gtr.selKiri && (
                                           <>
-                                            <div className="my-1 border-t border-[#7A4A2B]/40 dark:border-[#E2A875]/40" />
+                                            <div className="my-1 border-t border-[#18181B]/40 dark:border-[#E2A875]/40" />
                                             {renderCellRow(gtr.selKiri, 'kiri')}
                                             {!readOnly && (
                                               <input
@@ -1331,7 +1331,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                 onChange={(e) =>
                                                   onUpdateNamaTabuhan(bi, ii, gi, e.target.value)
                                                 }
-                                                className="mt-1 w-full text-[10px] italic text-[#6B6257] dark:text-[#B5AB9C] bg-transparent focus:outline-none border-t border-transparent focus:border-[#7A4A2B]"
+                                                className="mt-1 w-full text-[10px] italic text-[#526075] dark:text-[#B5AB9C] bg-transparent focus:outline-none border-t border-transparent focus:border-[#18181B]"
                                               />
                                             )}
                                           </>
@@ -1355,11 +1355,11 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
 
         {/* Tombol Tambah Bagian di bawah lembar */}
         {!readOnly && (
-          <div className="no-print mt-8 pt-4 border-t border-dashed border-[#DDD5C8] dark:border-[#3A342C] flex justify-center">
+          <div className="no-print mt-8 pt-4 border-t border-dashed border-[#E2E6EE] dark:border-[#3A342C] flex justify-center">
             <button
               type="button"
               onClick={() => onAddSection()}
-              className="px-3 py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] text-xs font-medium hover:border-[#7A4A2B] inline-flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
             >
               <FilePlus2 className="w-3.5 h-3.5" />
               <span>Tambah Bagian Baru</span>

@@ -108,8 +108,8 @@ export function QuickStartModal({
       aria-label="Mulai Cepat Partitur Baru"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#DDD5C8] dark:border-[#3A342C] flex items-center justify-between">
+      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">Mulai Cepat — Buat atau Buka Partitur</h2>
           <button type="button" onClick={onClose} aria-label="Tutup mulai cepat">
             <X className="w-4 h-4" />
@@ -119,7 +119,7 @@ export function QuickStartModal({
         <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Kolom Kiri: Buat Kustom + Impor */}
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#DDD5C8] dark:border-[#3A342C] p-4 space-y-3">
+            <div className="rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] p-4 space-y-3">
               <h3 className="font-semibold text-sm">Partitur Kustom Baru</h3>
               <label className="block space-y-1">
                 <span>Judul</span>
@@ -127,7 +127,7 @@ export function QuickStartModal({
                   type="text"
                   value={judul}
                   onChange={(e) => setJudul(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                  className="w-full px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 />
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -136,7 +136,7 @@ export function QuickStartModal({
                   <select
                     value={notasi}
                     onChange={(e) => setNotasi(e.target.value as NotationMode)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="kepatihan">Kepatihan</option>
                     <option value="angka">Not Angka</option>
@@ -147,7 +147,7 @@ export function QuickStartModal({
                   <select
                     value={laras}
                     onChange={(e) => setLaras(e.target.value as Laras)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="pelog">Pélog</option>
                     <option value="slendro">Sléndro</option>
@@ -158,7 +158,7 @@ export function QuickStartModal({
                   <select
                     value={pathet}
                     onChange={(e) => setPathet(e.target.value as Pathet)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="nem">Nĕm</option>
                     <option value="sanga">Sångå</option>
@@ -175,14 +175,14 @@ export function QuickStartModal({
                     max={64}
                     value={gatraCount}
                     onChange={(e) => setGatraCount(Number(e.target.value))}
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   />
                 </label>
               </div>
               <button
                 type="button"
                 onClick={handleCreateCustom}
-                className="w-full py-2 rounded-lg bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+                className="w-full py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
               >
                 Buat &amp; Mulai Menulis
               </button>
@@ -195,7 +195,7 @@ export function QuickStartModal({
                   onClose();
                   onOpenLocalFile();
                 }}
-                className="p-2.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <FolderOpen className="w-4 h-4" />
                 <span>Buka Komputer</span>
@@ -203,7 +203,7 @@ export function QuickStartModal({
               <button
                 type="button"
                 onClick={() => jsonRef.current?.click()}
-                className="p-2.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <FilePlus2 className="w-4 h-4" />
                 <span>Impor JSON</span>
@@ -211,7 +211,7 @@ export function QuickStartModal({
               <button
                 type="button"
                 onClick={() => midiRef.current?.click()}
-                className="p-2.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <Music2 className="w-4 h-4" />
                 <span>Impor MIDI</span>
@@ -222,7 +222,7 @@ export function QuickStartModal({
                   onClose();
                   onOpenClipboardImport();
                 }}
-                className="p-2.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <ClipboardPaste className="w-4 h-4" />
                 <span>Tempel Teks</span>
@@ -233,7 +233,7 @@ export function QuickStartModal({
                   onClose();
                   onOpenWorksheetCreator();
                 }}
-                className="p-2.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <GraduationCap className="w-4 h-4" />
                 <span>Lembar Latihan</span>
@@ -244,7 +244,7 @@ export function QuickStartModal({
                   onClose();
                   onOpenDownloadCenter();
                 }}
-                className="p-2.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <Download className="w-4 h-4" />
                 <span>Unduh Offline</span>
@@ -296,10 +296,10 @@ export function QuickStartModal({
                       onCreateScore(sc);
                       onClose();
                     }}
-                    className="w-full text-left rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] p-2.5"
+                    className="w-full text-left rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] p-2.5"
                   >
                     <div className="font-semibold">{p.nama}</div>
-                    <div className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C] truncate">
+                    <div className="text-[11px] text-[#526075] dark:text-[#B5AB9C] truncate">
                       {p.deskripsi}
                     </div>
                   </button>
@@ -319,10 +319,10 @@ export function QuickStartModal({
                         onOpenScore(score);
                         onClose();
                       }}
-                      className="w-full text-left rounded-lg bg-[#F0EBE2] dark:bg-[#27221C] hover:ring-1 hover:ring-[#7A4A2B] px-3 py-2 flex items-center justify-between"
+                      className="w-full text-left rounded-lg bg-[#EEF1F6] dark:bg-[#27221C] hover:ring-1 hover:ring-[#18181B] px-3 py-2 flex items-center justify-between"
                     >
                       <span className="font-medium truncate">{score.judul}</span>
-                      <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C] shrink-0">
+                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] shrink-0">
                         {score.laras}
                       </span>
                     </button>

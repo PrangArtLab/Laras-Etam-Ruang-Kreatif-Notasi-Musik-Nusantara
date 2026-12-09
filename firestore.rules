@@ -51,9 +51,15 @@ service cloud.firestore {
         && data.versi is number
         && data.versi >= 1
         && data.versi <= 10
-        && data.notasi in ['angka', 'kepatihan', 'ganda']
-        && data.laras in ['slendro', 'pelog']
-        && data.pathet in ['nem', 'sanga', 'manyura', 'lima', 'barang', 'bem']
+        && data.notasi is string
+        && data.notasi.size() >= 1
+        && data.notasi.size() <= 40
+        && data.laras is string
+        && data.laras.size() >= 1
+        && data.laras.size() <= 40
+        && data.pathet is string
+        && data.pathet.size() >= 1
+        && data.pathet.size() <= 40
         && data.isi is map
         && (!('chunkedBagian' in data) || data.chunkedBagian is bool)
         && (!('bagianIds' in data) || (data.bagianIds is list && data.bagianIds.size() <= 100 && (data.bagianIds.size() == 0 || data.bagianIds[0] is string)))
@@ -78,7 +84,9 @@ service cloud.firestore {
     function isValidUserSettings(data) {
       return data.keys().hasAll(['docType', 'payload', 'updatedAt'])
         && data.keys().hasOnly(['docType', 'payload', 'updatedAt'])
-        && data.docType in ['preferences', 'shortcuts', 'motifs', 'styles']
+        && data.docType is string
+        && data.docType.size() >= 1
+        && data.docType.size() <= 64
         && data.payload is map
         && data.updatedAt is timestamp;
     }

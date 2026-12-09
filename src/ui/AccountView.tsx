@@ -110,10 +110,10 @@ export function AccountView({
   if (!user) {
     return (
       <main className="flex-1 overflow-y-auto px-4 py-10 flex items-start justify-center">
-        <div className="w-full max-w-[380px] rounded-2xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-6 shadow-sm space-y-5">
+        <div className="w-full max-w-[380px] rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-6 shadow-sm space-y-5">
           <div className="text-center space-y-1">
             <h1 className="font-display text-2xl font-bold">Akun Laras Etam</h1>
-            <p className="text-xs text-[#6B6257] dark:text-[#B5AB9C]">
+            <p className="text-xs text-[#526075] dark:text-[#B5AB9C]">
               Masuk untuk mencadangkan partitur, motif, dan perangkat embat ke cloud.
             </p>
           </div>
@@ -122,19 +122,19 @@ export function AccountView({
             type="button"
             disabled={busy}
             onClick={() => void handleGoogleSignIn()}
-            className="w-full py-2.5 px-4 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-2.5 px-4 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            <Cloud className="w-4 h-4 text-[#7A4A2B] dark:text-[#E2A875]" />
+            <Cloud className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
             <span>Masuk dengan Google</span>
           </button>
 
-          <div className="flex items-center gap-2 text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">
-            <div className="flex-1 h-px bg-[#DDD5C8] dark:bg-[#3A342C]" />
+          <div className="flex items-center gap-2 text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+            <div className="flex-1 h-px bg-[#E2E6EE] dark:bg-[#3A342C]" />
             <span>atau gunakan email</span>
-            <div className="flex-1 h-px bg-[#DDD5C8] dark:bg-[#3A342C]" />
+            <div className="flex-1 h-px bg-[#E2E6EE] dark:bg-[#3A342C]" />
           </div>
 
-          <div className="flex rounded-lg bg-[#F0EBE2] dark:bg-[#27221C] p-1 text-xs">
+          <div className="flex rounded-lg bg-[#EEF1F6] dark:bg-[#27221C] p-1 text-xs">
             {(
               [
                 ['masuk', 'Masuk'],
@@ -168,7 +168,7 @@ export function AccountView({
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Nama Anda"
-                  className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 />
               </label>
             )}
@@ -180,7 +180,7 @@ export function AccountView({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@contoh.id"
-                className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               />
             </label>
             {authTab !== 'reset' && (
@@ -193,7 +193,7 @@ export function AccountView({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimal 8 karakter"
-                  className="w-full px-3 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 />
               </label>
             )}
@@ -201,8 +201,8 @@ export function AccountView({
               <div
                 className={`rounded-lg px-3 py-2 text-[11px] ${
                   statusMsg.type === 'err'
-                    ? 'bg-[#A3271B]/10 text-[#A3271B] dark:text-[#F08A80]'
-                    : 'bg-[#2F6F4A]/10 text-[#2F6F4A] dark:text-[#7CC79A]'
+                    ? 'bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
+                    : 'bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
                 }`}
               >
                 {statusMsg.text}
@@ -211,7 +211,7 @@ export function AccountView({
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 rounded-lg bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold hover:opacity-90 disabled:opacity-50"
+              className="w-full py-2.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold hover:opacity-90 disabled:opacity-50"
             >
               {busy
                 ? 'Memproses...'
@@ -231,17 +231,17 @@ export function AccountView({
     <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-3xl w-full mx-auto space-y-6 text-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#181512] dark:text-[#F3EFE8]">
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
             Profil &amp; Akun Cloud
           </h1>
-          <p className="text-[#5F584F] dark:text-[#AEA598]">
+          <p className="text-[#526075] dark:text-[#AEA598]">
             {user.displayName || 'Pengguna Laras Etam'} · {user.email}
           </p>
         </div>
         <button
           type="button"
           onClick={() => void logoutUser()}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] hover:border-[#A3271B] text-[#A3271B] dark:text-[#F08A80] font-semibold"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#DC2626] text-[#DC2626] dark:text-[#F08A80] font-semibold"
         >
           <LogOut className="w-4 h-4" />
           <span>Keluar</span>
@@ -250,8 +250,8 @@ export function AccountView({
 
       {/* Status Verifikasi Email */}
       {!user.emailVerified ? (
-        <div className="rounded-xl border border-[#8A5A00]/50 bg-[#8A5A00]/10 p-4 space-y-2.5">
-          <div className="flex items-center gap-2 font-semibold text-[#8A5A00] dark:text-[#F0C070]">
+        <div className="rounded-xl border border-[#B45309]/50 bg-[#B45309]/10 p-4 space-y-2.5">
+          <div className="flex items-center gap-2 font-semibold text-[#B45309] dark:text-[#F0C070]">
             <Mail className="w-4 h-4" />
             <span>Email Belum Diverifikasi</span>
           </div>
@@ -268,7 +268,7 @@ export function AccountView({
                   setStatusMsg({ type: 'ok', text: 'Email verifikasi dikirim ulang.' });
                 })();
               }}
-              className="px-3 py-1.5 rounded-lg bg-[#8A5A00] text-white font-semibold"
+              className="px-3 py-1.5 rounded-lg bg-[#B45309] text-white font-semibold"
             >
               Kirim Ulang Verifikasi
             </button>
@@ -285,7 +285,7 @@ export function AccountView({
                   }
                 })();
               }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#8A5A00] font-semibold"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#B45309] font-semibold"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Muat Ulang Status</span>
@@ -293,8 +293,8 @@ export function AccountView({
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-[#2F6F4A]/40 bg-[#2F6F4A]/10 p-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-[#2F6F4A] dark:text-[#7CC79A] font-semibold">
+        <div className="rounded-xl border border-[#15803D]/40 bg-[#15803D]/10 p-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-[#15803D] dark:text-[#7CC79A] font-semibold">
             <CheckCircle2 className="w-4 h-4" />
             <span>Akun Terverifikasi — {cloudProjectCount} partitur tersinkron di Cloud</span>
           </div>
@@ -302,7 +302,7 @@ export function AccountView({
             <button
               type="button"
               onClick={() => void onImportGuestProjectsToCloud()}
-              className="px-3 py-1.5 rounded-lg bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold shrink-0"
             >
               Impor {guestProjectCount} Proyek Tamu ke Cloud
             </button>
@@ -314,8 +314,8 @@ export function AccountView({
         <div
           className={`rounded-lg px-3 py-2 ${
             statusMsg.type === 'err'
-              ? 'bg-[#A3271B]/10 text-[#A3271B] dark:text-[#F08A80]'
-              : 'bg-[#2F6F4A]/10 text-[#2F6F4A] dark:text-[#7CC79A]'
+              ? 'bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
+              : 'bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
           }`}
         >
           {statusMsg.text}
@@ -323,9 +323,9 @@ export function AccountView({
       )}
 
       {/* Portabilitas Data UU PDP */}
-      <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
+      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
         <h2 className="font-semibold text-sm">Ekspor Seluruh Data Akun (UU PDP)</h2>
-        <p className="text-[#5F584F] dark:text-[#AEA598]">
+        <p className="text-[#526075] dark:text-[#AEA598]">
           Unduh salinan JSON seluruh partitur cloud, pengaturan, dan profil perangkat embat Anda.
         </p>
         <button
@@ -352,7 +352,7 @@ export function AccountView({
               }
             })();
           }}
-          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D] hover:border-[#7A4A2B] dark:hover:border-[#E2A875] font-semibold"
+          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold"
         >
           <Download className="w-4 h-4" />
           <span>Unduh Arsip Akun (.json)</span>
@@ -361,7 +361,7 @@ export function AccountView({
 
       {/* Ubah Kata Sandi (khusus akun email/password) */}
       {usesPassword && (
-        <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
+        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
           <h2 className="font-semibold text-sm flex items-center gap-1.5">
             <KeyRound className="w-4 h-4" />
             <span>Ubah Kata Sandi</span>
@@ -372,14 +372,14 @@ export function AccountView({
               value={currPass}
               onChange={(e) => setCurrPass(e.target.value)}
               placeholder="Kata sandi saat ini"
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
             />
             <input
               type="password"
               value={newPass}
               onChange={(e) => setNewPass(e.target.value)}
               placeholder="Kata sandi baru (min. 8 karakter)"
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
             />
           </div>
           <button
@@ -399,7 +399,7 @@ export function AccountView({
                 }
               })();
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold"
           >
             Simpan Kata Sandi Baru
           </button>
@@ -407,12 +407,12 @@ export function AccountView({
       )}
 
       {/* Hapus Akun Permanen */}
-      <section className="rounded-2xl border border-[#A3271B]/40 bg-white dark:bg-[#1A1815] p-5 space-y-3">
-        <div className="flex items-center gap-2 font-semibold text-sm text-[#A3271B] dark:text-[#F08A80]">
+      <section className="rounded-2xl border border-[#DC2626]/40 bg-white dark:bg-[#1A1815] p-5 space-y-3">
+        <div className="flex items-center gap-2 font-semibold text-sm text-[#DC2626] dark:text-[#F08A80]">
           <AlertTriangle className="w-4 h-4" />
           <span>Hapus Akun &amp; Semua Data Permanen</span>
         </div>
-        <p className="text-[#5F584F] dark:text-[#AEA598]">
+        <p className="text-[#526075] dark:text-[#AEA598]">
           Tindakan ini menghapus permanen seluruh partitur cloud dan profil akun Anda. Ketik{' '}
           <strong>HAPUS</strong> untuk mengonfirmasi.
         </p>
@@ -422,7 +422,7 @@ export function AccountView({
             value={deleteWord}
             onChange={(e) => setDeleteWord(e.target.value)}
             placeholder='Ketik "HAPUS"'
-            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           />
           {usesPassword && (
             <input
@@ -430,7 +430,7 @@ export function AccountView({
               value={deletePass}
               onChange={(e) => setDeletePass(e.target.value)}
               placeholder="Kata sandi akun"
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] bg-[#F8F6F2] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
             />
           )}
           <button
@@ -452,7 +452,7 @@ export function AccountView({
                 }
               })();
             }}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#A3271B] text-white font-semibold disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#DC2626] text-white font-semibold disabled:opacity-40"
           >
             <Trash2 className="w-4 h-4" />
             <span>Hapus Permanen</span>

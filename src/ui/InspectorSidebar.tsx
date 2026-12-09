@@ -178,25 +178,25 @@ export function InspectorSidebar({
   return (
     <aside
       className={`no-print ${
-        isDrawer ? 'w-full h-full' : 'w-72 border-l border-[#E2DDD4] dark:border-[#322D27]'
+        isDrawer ? 'w-full h-full' : 'w-72 border-l border-[#E2E6EE] dark:border-[#322D27]'
       } bg-white dark:bg-[#1A1815] flex flex-col overflow-hidden shrink-0 text-xs`}
     >
-      <div className="px-3.5 py-2.5 border-b border-[#E2DDD4] dark:border-[#322D27] flex items-center justify-between">
-        <span className="font-semibold text-[11px] uppercase tracking-wider text-[#5F584F] dark:text-[#AEA598]">
+      <div className="px-3.5 py-2.5 border-b border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-between">
+        <span className="font-semibold text-[11px] uppercase tracking-wider text-[#526075] dark:text-[#AEA598]">
           Inspektor &amp; Alat
         </span>
         <button
           type="button"
           onClick={onClose}
           aria-label="Tutup inspektor"
-          className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-[#EFECE6] dark:hover:bg-[#25211D]"
+          className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Tab Navigasi Inspektor */}
-      <div className="px-2 py-1.5 border-b border-[#DDD5C8] dark:border-[#3A342C] flex flex-wrap gap-1">
+      <div className="px-2 py-1.5 border-b border-[#E2E6EE] dark:border-[#3A342C] flex flex-wrap gap-1">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -204,8 +204,8 @@ export function InspectorSidebar({
             onClick={() => setTab(t.id)}
             className={`px-2 py-1 rounded text-[11px] whitespace-nowrap ${
               tab === t.id
-                ? 'bg-[#7A4A2B] text-white dark:bg-[#E2A875] dark:text-[#15120F] font-semibold'
-                : 'text-[#6B6257] dark:text-[#B5AB9C] hover:bg-[#F0EBE2] dark:hover:bg-[#27221C]'
+                ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#15120F] font-semibold'
+                : 'text-[#526075] dark:text-[#B5AB9C] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]'
             }`}
           >
             {t.label}
@@ -216,20 +216,20 @@ export function InspectorSidebar({
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {tab === 'elemen' && (
           <>
-            <div className="rounded-lg bg-[#F0EBE2] dark:bg-[#27221C] p-2.5 space-y-1">
+            <div className="rounded-lg bg-[#EEF1F6] dark:bg-[#27221C] p-2.5 space-y-1">
               <div className="font-semibold text-[11px]">
                 Sel Aktif: Bagian {activeCell.bagianIdx + 1} • Gatra {activeCell.gatraIdx + 1} • Ketukan{' '}
                 {activeCell.selIdx + 1}
               </div>
-              <div className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">
+              <div className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
                 Lapisan L{activeLayer} • Seleksi: {selectionCount} sel
               </div>
             </div>
 
             {onUpdateCellAkor && currentCell && (
-              <div className="space-y-1 border-b border-[#DDD5C8] dark:border-[#3A342C] pb-3">
+              <div className="space-y-1 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-semibold text-[#6B6257] dark:text-[#B5AB9C]">
+                  <span className="text-[10px] font-semibold text-[#526075] dark:text-[#B5AB9C]">
                     Simbol Akor Sel (C, Am7, F/G)
                   </span>
                   <input
@@ -237,20 +237,20 @@ export function InspectorSidebar({
                     value={currentCell.simbolAkor ?? ''}
                     onChange={(e) => onUpdateCellAkor(activeCell, e.target.value)}
                     placeholder="Contoh: C, Dm7, G7..."
-                    className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C] font-semibold"
+                    className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-semibold"
                   />
                 </label>
               </div>
             )}
 
             {currentToken && (
-              <div className="space-y-2 border-b border-[#DDD5C8] dark:border-[#3A342C] pb-3">
+              <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
                 <span className="font-semibold text-[11px] block">Properti Token</span>
 
                 {currentToken.tipe === 'nada' && (
                   <div className="grid grid-cols-2 gap-2">
                     <label className="space-y-1 block">
-                      <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                         Kromatik
                       </span>
                       <select
@@ -263,7 +263,7 @@ export function InspectorSidebar({
                                 : (e.target.value as 'naik' | 'turun'),
                           })
                         }
-                        className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                       >
                         <option value="none">Normal</option>
                         <option value="naik">/ Naik (+½)</option>
@@ -271,7 +271,7 @@ export function InspectorSidebar({
                       </select>
                     </label>
                     <label className="space-y-1 block">
-                      <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                         Tuplet
                       </span>
                       <select
@@ -284,7 +284,7 @@ export function InspectorSidebar({
                                 : (Number(e.target.value) as 3 | 5 | 6),
                           })
                         }
-                        className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                       >
                         <option value="none">Baku</option>
                         <option value="3">Triplet (3)</option>
@@ -296,14 +296,14 @@ export function InspectorSidebar({
                 )}
 
                 {currentToken.customGlyph && (
-                  <div className="rounded border border-[#DDD5C8] dark:border-[#3A342C] p-2 flex items-center justify-between gap-2 bg-[#F7F4EE] dark:bg-[#27221C]">
+                  <div className="rounded border border-[#E2E6EE] dark:border-[#3A342C] p-2 flex items-center justify-between gap-2 bg-[#F5F7FA] dark:bg-[#27221C]">
                     <span className="text-[11px] truncate">
                       Ornamen: {activeCustomGlyph?.nama ?? currentToken.customGlyph.glyphId}
                     </span>
                     <button
                       type="button"
                       onClick={() => onUpdateSelectedNoteProps({ customGlyph: undefined })}
-                      className="text-[10px] text-[#A3271B] underline shrink-0"
+                      className="text-[10px] text-[#DC2626] underline shrink-0"
                     >
                       Lepas
                     </button>
@@ -311,7 +311,7 @@ export function InspectorSidebar({
                 )}
 
                 <label className="space-y-1 block">
-                  <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                  <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                     Posisi Kolotomik
                   </span>
                   <select
@@ -321,7 +321,7 @@ export function InspectorSidebar({
                         kolotomikPosisi: (e.target.value || undefined) as Token['kolotomikPosisi'],
                       })
                     }
-                    className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="">Bawaan (Atas)</option>
                     <option value="atas">Di Atas Nada</option>
@@ -331,7 +331,7 @@ export function InspectorSidebar({
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                  <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                     Catatan Elemen
                   </span>
                   <input
@@ -341,7 +341,7 @@ export function InspectorSidebar({
                       onUpdateSelectedNoteProps({ catatan: e.target.value || undefined })
                     }
                     placeholder="Catatan singkat..."
-                    className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   />
                 </label>
 
@@ -359,34 +359,34 @@ export function InspectorSidebar({
             )}
 
             {/* Geser Posisi Halus (Nudge) & Transformasi */}
-            <div className="space-y-2 border-b border-[#DDD5C8] dark:border-[#3A342C] pb-3">
+            <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
               <span className="font-semibold text-[11px] block">Posisi &amp; Transformasi Seleksi</span>
               <div className="grid grid-cols-4 gap-1">
                 <button
                   type="button"
                   onClick={() => onNudgeSelection(-2, 0)}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   ← 2px
                 </button>
                 <button
                   type="button"
                   onClick={() => onNudgeSelection(2, 0)}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   2px →
                 </button>
                 <button
                   type="button"
                   onClick={() => onNudgeSelection(0, -2)}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   ↑ 2px
                 </button>
                 <button
                   type="button"
                   onClick={() => onNudgeSelection(0, 2)}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   ↓ 2px
                 </button>
@@ -395,21 +395,21 @@ export function InspectorSidebar({
                 <button
                   type="button"
                   onClick={() => onTransformSelection('retrograde')}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   Retrograde
                 </button>
                 <button
                   type="button"
                   onClick={() => onTransformSelection('invert')}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   Inversi
                 </button>
                 <button
                   type="button"
                   onClick={onSwapLayers12}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   <Layers className="w-3 h-3 inline mr-1" />
                   Tukar L1↔L2
@@ -417,7 +417,7 @@ export function InspectorSidebar({
                 <button
                   type="button"
                   onClick={onRespaceReset}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   Reset Posisi
                 </button>
@@ -431,14 +431,14 @@ export function InspectorSidebar({
                 <button
                   type="button"
                   onClick={() => onSelectSimilar('derajat')}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   Nada Sama
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectSimilar('kolotomik')}
-                  className="py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                 >
                   Kolotomik Sama
                 </button>
@@ -462,16 +462,16 @@ export function InspectorSidebar({
         {tab === 'partitur' && (
           <div className="space-y-2.5">
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">Judul Gending</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Judul Gending</span>
               <input
                 type="text"
                 value={score.judul}
                 onChange={(e) => onUpdateScore({ judul: e.target.value }, 'Ubah judul')}
-                className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">Subjudul</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Subjudul</span>
               <input
                 type="text"
                 value={score.subjudul ?? ''}
@@ -479,20 +479,20 @@ export function InspectorSidebar({
                   onUpdateScore({ subjudul: e.target.value || undefined }, 'Ubah subjudul')
                 }
                 placeholder="Keterangan singkat..."
-                className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">Sumber / Naskah</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Sumber / Naskah</span>
               <input
                 type="text"
                 value={score.sumber ?? ''}
                 onChange={(e) => onUpdateScore({ sumber: e.target.value }, 'Ubah sumber')}
-                className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">Sistem Nada</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Sistem Nada</span>
               <select
                 value={getEffectiveSistemNada(score)}
                 onChange={(e) => {
@@ -502,7 +502,7 @@ export function InspectorSidebar({
                     onRequestChangeLaras(next);
                   }
                 }}
-                className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               >
                 <option value="slendro">Laras Sléndro</option>
                 <option value="pelog">Laras Pélog</option>
@@ -511,7 +511,7 @@ export function InspectorSidebar({
               </select>
             </label>
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">Bĕntùk Gending</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Bĕntùk Gending</span>
               <select
                 value={score.bentukGendhing.nama ?? 'Ladrang'}
                 onChange={(e) => {
@@ -530,7 +530,7 @@ export function InspectorSidebar({
                   const cfg = presetMap[nama] ?? score.bentukGendhing;
                   onUpdateScore({ bentukGendhing: { nama, ...cfg } }, 'Ubah bentuk gendhing');
                 }}
-                className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               >
                 <option value="Lancaran">Lancaran</option>
                 <option value="Ketawang">Kĕtawang</option>
@@ -541,23 +541,23 @@ export function InspectorSidebar({
               </select>
             </label>
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">Laras Induk</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Laras Induk</span>
               <select
                 value={score.laras}
                 onChange={(e) => onRequestChangeLaras(e.target.value as Laras)}
-                className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               >
                 <option value="slendro">Sléndro</option>
                 <option value="pelog">Pélog</option>
               </select>
             </label>
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">Pengarang / Penyusun</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Pengarang / Penyusun</span>
               <input
                 type="text"
                 value={score.pengarang ?? ''}
                 onChange={(e) => onUpdateScore({ pengarang: e.target.value }, 'Ubah pengarang')}
-                className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               />
             </label>
 
@@ -565,7 +565,7 @@ export function InspectorSidebar({
               <button
                 type="button"
                 onClick={() => onOpenBiramaModal('score')}
-                className="w-full py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] font-semibold"
+                className="w-full py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
               >
                 Birama Manual ({formatTimeSignatureLabel(resolveEffectiveTimeSignature(score))})
               </button>
@@ -612,18 +612,18 @@ export function InspectorSidebar({
               </label>
             </div>
 
-            <div className="pt-2 border-t border-[#DDD5C8] dark:border-[#3A342C] space-y-1.5">
+            <div className="pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C] space-y-1.5">
               <button
                 type="button"
                 onClick={onAutofillKolotomik}
-                className="w-full py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] font-medium"
+                className="w-full py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-medium"
               >
                 Isi Kolotomik Sesuai Bĕntùk
               </button>
               <button
                 type="button"
                 onClick={onRelocateSelaKolotomik}
-                className="w-full py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] font-medium"
+                className="w-full py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-medium"
               >
                 Pindahkan Kolotomik dari Sela
               </button>
@@ -636,7 +636,7 @@ export function InspectorSidebar({
             <button
               type="button"
               onClick={onAddSection}
-              className="w-full py-1.5 rounded bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold inline-flex items-center justify-center gap-1"
+              className="w-full py-1.5 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold inline-flex items-center justify-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Tambah Bagian Baru</span>
@@ -644,20 +644,20 @@ export function InspectorSidebar({
             {score.bagian.map((sec, bi) => (
               <div
                 key={sec.id}
-                className="rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] p-2.5 space-y-2"
+                className="rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] p-2.5 space-y-2"
               >
                 <div className="flex items-center gap-1">
                   <input
                     type="text"
                     value={sec.label}
                     onChange={(e) => onUpdateSectionMeta(bi, { label: e.target.value })}
-                    className="flex-1 px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C] font-semibold"
+                    className="flex-1 px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-semibold"
                   />
                   <button
                     type="button"
                     disabled={bi === 0}
                     onClick={() => onMoveSection(bi, -1)}
-                    className="p-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] disabled:opacity-30"
+                    className="p-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] disabled:opacity-30"
                     title="Naikkan bagian"
                   >
                     <ArrowUp className="w-3 h-3" />
@@ -666,7 +666,7 @@ export function InspectorSidebar({
                     type="button"
                     disabled={bi === score.bagian.length - 1}
                     onClick={() => onMoveSection(bi, 1)}
-                    className="p-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] disabled:opacity-30"
+                    className="p-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] disabled:opacity-30"
                     title="Turunkan bagian"
                   >
                     <ArrowDown className="w-3 h-3" />
@@ -681,7 +681,7 @@ export function InspectorSidebar({
                         sistemNada: (e.target.value || undefined) as SistemNada | undefined,
                       })
                     }
-                    className="px-1.5 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                    className="px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="">Sistem: Ikut Induk</option>
                     <option value="slendro">Sléndro</option>
@@ -693,7 +693,7 @@ export function InspectorSidebar({
                     <button
                       type="button"
                       onClick={() => onOpenBiramaModal('section', bi)}
-                      className="px-1.5 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] truncate"
+                      className="px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] truncate"
                     >
                       Birama:{' '}
                       {sec.biramaOverride
@@ -709,20 +709,20 @@ export function InspectorSidebar({
                     return (
                       <div
                         key={ins.id}
-                        className="rounded bg-[#F7F4EE] dark:bg-[#27221C] p-2 space-y-1.5"
+                        className="rounded bg-[#F5F7FA] dark:bg-[#27221C] p-2 space-y-1.5"
                       >
                         <div className="flex items-center gap-1">
                           <input
                             type="text"
                             value={ins.label}
                             onChange={(e) => onUpdateInstrumentLabel(bi, ii, e.target.value)}
-                            className="flex-1 px-1.5 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[11px]"
+                            className="flex-1 px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[11px]"
                           />
                           <button
                             type="button"
                             disabled={ii === 0}
                             onClick={() => onReorderInstrument(bi, ii, -1)}
-                            className="p-0.5 border border-[#DDD5C8] dark:border-[#3A342C] rounded disabled:opacity-30"
+                            className="p-0.5 border border-[#E2E6EE] dark:border-[#3A342C] rounded disabled:opacity-30"
                           >
                             <ArrowUp className="w-3 h-3" />
                           </button>
@@ -730,7 +730,7 @@ export function InspectorSidebar({
                             type="button"
                             disabled={ii === sec.instrumen.length - 1}
                             onClick={() => onReorderInstrument(bi, ii, 1)}
-                            className="p-0.5 border border-[#DDD5C8] dark:border-[#3A342C] rounded disabled:opacity-30"
+                            className="p-0.5 border border-[#E2E6EE] dark:border-[#3A342C] rounded disabled:opacity-30"
                           >
                             <ArrowDown className="w-3 h-3" />
                           </button>
@@ -738,7 +738,7 @@ export function InspectorSidebar({
                             <button
                               type="button"
                               onClick={() => onRemoveInstrument(bi, ii)}
-                              className="p-0.5 text-[#A3271B]"
+                              className="p-0.5 text-[#DC2626]"
                               title="Hapus instrumen"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -751,7 +751,7 @@ export function InspectorSidebar({
                             onChange={(e) =>
                               onChangeInstrumentType(bi, ii, e.target.value as InstrumentType)
                             }
-                            className="flex-1 px-1.5 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[10px]"
+                            className="flex-1 px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[10px]"
                           >
                             {groupedInstruments.map((grp) => (
                               <optgroup key={grp.group} label={grp.group}>
@@ -772,7 +772,7 @@ export function InspectorSidebar({
                                 (e.target.value || undefined) as InstrumentTrack['notasiTampil']
                               )
                             }
-                            className="px-1.5 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[10px]"
+                            className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[10px]"
                           >
                             <option value="">Ikut Partitur</option>
                             <option value="kepatihan">Kepatihan</option>
@@ -781,7 +781,7 @@ export function InspectorSidebar({
                           </select>
                         </div>
                         {onUpdateInstrumentMidiConfig && (
-                          <div className="grid grid-cols-3 gap-1 text-[9px] text-[#6B6257] dark:text-[#B5AB9C]">
+                          <div className="grid grid-cols-3 gap-1 text-[9px] text-[#526075] dark:text-[#B5AB9C]">
                             <label className="space-y-0.5">
                               <span>GM Prog</span>
                               <input
@@ -794,7 +794,7 @@ export function InspectorSidebar({
                                     gmProgram: Math.max(0, Math.min(127, Number(e.target.value) || 0)),
                                   })
                                 }
-                                className="w-full px-1 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
+                                className="w-full px-1 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
                               />
                             </label>
                             <label className="space-y-0.5">
@@ -812,7 +812,7 @@ export function InspectorSidebar({
                                     ),
                                   })
                                 }
-                                className="w-full px-1 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
+                                className="w-full px-1 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
                               />
                             </label>
                             <label className="space-y-0.5">
@@ -830,7 +830,7 @@ export function InspectorSidebar({
                                     ),
                                   })
                                 }
-                                className="w-full px-1 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
+                                className="w-full px-1 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
                               />
                             </label>
                           </div>
@@ -851,7 +851,7 @@ export function InspectorSidebar({
               value={explorerQuery}
               onChange={(e) => setExplorerQuery(e.target.value)}
               placeholder="Saring bagian / instrumen..."
-              className="w-full px-2 py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+              className="w-full px-2 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             />
             {score.bagian.map((sec, bi) => {
               if (
@@ -876,7 +876,7 @@ export function InspectorSidebar({
                         barisTangan: 'kanan',
                       })
                     }
-                    className="w-full text-left font-semibold px-2 py-1 rounded bg-[#F0EBE2] dark:bg-[#27221C]"
+                    className="w-full text-left font-semibold px-2 py-1 rounded bg-[#EEF1F6] dark:bg-[#27221C]"
                   >
                     {sec.label} ({sec.instrumen[0]?.gatra.length ?? 0} gatra)
                   </button>
@@ -894,10 +894,10 @@ export function InspectorSidebar({
                             barisTangan: 'kanan',
                           })
                         }
-                        className="w-full text-left px-2 py-1 rounded hover:bg-[#F0EBE2] dark:hover:bg-[#27221C] flex items-center justify-between"
+                        className="w-full text-left px-2 py-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] flex items-center justify-between"
                       >
                         <span>{ins.label}</span>
-                        <span className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                           {ins.gatra.length}g
                         </span>
                       </button>
@@ -912,7 +912,7 @@ export function InspectorSidebar({
         {tab === 'riwayat' && (
           <div className="space-y-1.5">
             {past.length === 0 ? (
-              <p className="text-[#6B6257] dark:text-[#B5AB9C]">
+              <p className="text-[#526075] dark:text-[#B5AB9C]">
                 Belum ada riwayat perubahan pada sesi ini.
               </p>
             ) : (
@@ -923,7 +923,7 @@ export function InspectorSidebar({
                     key={`${realIdx}-${entry.label}`}
                     type="button"
                     onClick={() => onJumpToHistory(realIdx)}
-                    className="w-full text-left px-2.5 py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] flex items-center gap-2"
+                    className="w-full text-left px-2.5 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-2"
                   >
                     <History className="w-3.5 h-3.5 shrink-0 opacity-70" />
                     <span className="truncate flex-1">{entry.label}</span>
@@ -937,7 +937,7 @@ export function InspectorSidebar({
         {tab === 'validasi' && (
           <div className="space-y-2">
             {issues.length === 0 ? (
-              <div className="rounded-lg border border-[#2F6F4A]/40 bg-[#2F6F4A]/10 p-3 flex items-center gap-2 text-[#2F6F4A] dark:text-[#7CC79A]">
+              <div className="rounded-lg border border-[#15803D]/40 bg-[#15803D]/10 p-3 flex items-center gap-2 text-[#15803D] dark:text-[#7CC79A]">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Partitur rapi — tidak ada galat atau peringatan.</span>
               </div>
@@ -949,8 +949,8 @@ export function InspectorSidebar({
                   onClick={() => onSelectAddress(iss.lokasi)}
                   className={`w-full text-left rounded-lg border p-2.5 space-y-1 ${
                     iss.tingkat === 'galat'
-                      ? 'border-[#A3271B]/50 bg-[#A3271B]/10 text-[#A3271B] dark:text-[#F08A80]'
-                      : 'border-[#8A5A00]/40 bg-[#8A5A00]/10 text-[#8A5A00] dark:text-[#F0C070]'
+                      ? 'border-[#DC2626]/50 bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
+                      : 'border-[#B45309]/40 bg-[#B45309]/10 text-[#B45309] dark:text-[#F0C070]'
                   }`}
                 >
                   <div className="font-semibold flex items-center gap-1.5">
@@ -967,7 +967,7 @@ export function InspectorSidebar({
         {tab === 'tinjau' && (
           <div className="space-y-3">
             {/* Komentar Gatra Aktif */}
-            <div className="space-y-1.5 border-b border-[#DDD5C8] dark:border-[#3A342C] pb-3">
+            <div className="space-y-1.5 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
               <span className="font-semibold text-[11px] flex items-center gap-1">
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>Catatan Gatra #{activeCell.gatraIdx + 1}</span>
@@ -984,7 +984,7 @@ export function InspectorSidebar({
                   )
                 }
                 placeholder="Tambahkan catatan latihan untuk gatra ini..."
-                className="w-full px-2 py-1.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                className="w-full px-2 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               />
             </div>
 
@@ -1000,7 +1000,7 @@ export function InspectorSidebar({
                   value={snapName}
                   onChange={(e) => setSnapName(e.target.value)}
                   placeholder="Nama versi..."
-                  className="flex-1 px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                  className="flex-1 px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 />
                 <button
                   type="button"
@@ -1010,13 +1010,13 @@ export function InspectorSidebar({
                     );
                     setSnapName('');
                   }}
-                  className="px-2.5 py-1 rounded bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+                  className="px-2.5 py-1 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
                 >
                   Simpan
                 </button>
               </div>
               {snapshots.length === 0 ? (
-                <p className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">
+                <p className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
                   Belum ada snapshot untuk partitur ini.
                 </p>
               ) : (
@@ -1024,11 +1024,11 @@ export function InspectorSidebar({
                   {snapshots.map((sn) => (
                     <div
                       key={sn.id}
-                      className="rounded border border-[#DDD5C8] dark:border-[#3A342C] p-2 flex items-center justify-between gap-2"
+                      className="rounded border border-[#E2E6EE] dark:border-[#3A342C] p-2 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="font-medium truncate">{sn.nama}</div>
-                        <div className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                        <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                           {new Date(sn.dibuatPada).toLocaleString('id-ID')}
                         </div>
                       </div>
@@ -1037,7 +1037,7 @@ export function InspectorSidebar({
                           type="button"
                           onClick={() => onRestoreSnapshot(sn)}
                           title="Pulihkan snapshot ini"
-                          className="p-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                          className="p-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                         >
                           <RotateCcw className="w-3 h-3" />
                         </button>
@@ -1045,7 +1045,7 @@ export function InspectorSidebar({
                           type="button"
                           onClick={() => onDeleteSnapshot(sn.id)}
                           title="Hapus snapshot"
-                          className="p-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] text-[#A3271B]"
+                          className="p-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[#DC2626]"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>

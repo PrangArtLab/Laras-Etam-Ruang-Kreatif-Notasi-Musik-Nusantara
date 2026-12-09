@@ -2021,13 +2021,13 @@ export default function App() {
 
   if (!authInitialized) {
     return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F8F6F2] dark:bg-[#11100E] text-[#181512] dark:text-[#F3EFE8] px-4">
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8] px-4">
         <img
           src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
           alt="Laras Etam"
           className="h-16 w-auto object-contain animate-pulse drop-shadow-[0_4px_10px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]"
         />
-        <p className="text-xs font-medium text-[#5F584F] dark:text-[#AEA598]">
+        <p className="text-xs font-medium text-[#526075] dark:text-[#AEA598]">
           Memuat sesi studio Laras Etam...
         </p>
       </div>
@@ -2037,22 +2037,22 @@ export default function App() {
   if (!user) {
     if (unauthView === 'about' || unauthView === 'fonttest') {
       return (
-        <div className="min-h-[100dvh] flex flex-col bg-[#F8F6F2] dark:bg-[#11100E] text-[#181512] dark:text-[#F3EFE8] pt-safe pb-safe px-safe">
-          <header className="h-14 px-4 sm:px-6 border-b border-[#E2DDD4] dark:border-[#322D27] bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur flex items-center justify-between gap-3 shrink-0">
+        <div className="min-h-[100dvh] flex flex-col bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8] pt-safe pb-safe px-safe">
+          <header className="h-14 px-4 sm:px-6 border-b border-[#E2E6EE] dark:border-[#322D27] bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5">
               <img
                 src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
                 alt="Laras Etam"
                 className="h-8 w-auto object-contain drop-shadow-[0_1px_4px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
               />
-              <span className="font-display font-bold text-base text-[#7A4A2B] dark:text-[#E2A875]">
+              <span className="font-display font-bold text-base text-[#18181B] dark:text-[#E2A875]">
                 Laras Etam — Tentang &amp; Kredit
               </span>
             </div>
             <button
               type="button"
               onClick={() => setUnauthView('login')}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold"
             >
               Kembali ke Masuk
             </button>
@@ -2068,8 +2068,8 @@ export default function App() {
               onBack={() => setUnauthView('about')}
             />
           )}
-          <footer className="border-t border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-4 py-2.5 text-[11px] text-[#5F584F] dark:text-[#AEA598] text-center shrink-0">
-            {KRIDHAMARDAWA_CREDIT} · Powered by PrangArt Lab
+          <footer className="border-t border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-4 py-2.5 text-[11px] text-[#526075] dark:text-[#AEA598] text-center shrink-0">
+            {KRIDHAMARDAWA_CREDIT} · Dikembangkan oleh PrangArt Lab + Tajau Cultural Archives
           </footer>
         </div>
       );
@@ -2383,7 +2383,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#F8F6F2] dark:bg-[#11100E] text-[#181512] dark:text-[#F3EFE8]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8]">
       {/* Aturan @page dinamis untuk Cetak / PDF */}
       <style media="print">{`@page { size: ${printPageSize}; margin: ${score.marginMm ?? 15}mm; }`}</style>
 
@@ -2464,10 +2464,10 @@ export default function App() {
           aria-live="polite"
           className={`no-print fixed top-16 right-4 z-50 max-w-sm rounded-lg border px-4 py-3 shadow-lg flex items-start gap-2.5 text-xs ${
             toast.type === 'error'
-              ? 'bg-white dark:bg-[#1E1A16] border-[#A3271B] text-[#A3271B] dark:text-[#F08A80]'
+              ? 'bg-white dark:bg-[#1E1A16] border-[#DC2626] text-[#DC2626] dark:text-[#F08A80]'
               : toast.type === 'warning'
-              ? 'bg-white dark:bg-[#1E1A16] border-[#8A5A00] text-[#8A5A00] dark:text-[#F0C070]'
-              : 'bg-white dark:bg-[#1E1A16] border-[#2F6F4A] text-[#1F1B16] dark:text-[#F3EFE8]'
+              ? 'bg-white dark:bg-[#1E1A16] border-[#B45309] text-[#B45309] dark:text-[#F0C070]'
+              : 'bg-white dark:bg-[#1E1A16] border-[#15803D] text-[#0F172A] dark:text-[#F3EFE8]'
           }`}
         >
           {toast.type === 'error' ? (
@@ -2475,7 +2475,7 @@ export default function App() {
           ) : toast.type === 'warning' ? (
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           ) : (
-            <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#2F6F4A]" />
+            <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#15803D]" />
           )}
           <span className="flex-1 leading-snug">{toast.message}</span>
           <button
@@ -2588,7 +2588,7 @@ export default function App() {
         <>
           {/* Multi-Document Tabs Bar (gaya workstation desktop) */}
           {!focusMode && !readOnlyShare && (
-            <div className="no-print bg-[#EAE3D7] dark:bg-[#1E1A16] border-b border-[#DDD5C8] dark:border-[#3A342C] px-3 md:px-5 flex items-center gap-1 overflow-x-auto h-8 shrink-0 text-[11px]">
+            <div className="no-print bg-[#EEF1F6] dark:bg-[#1E1A16] border-b border-[#E2E6EE] dark:border-[#3A342C] px-3 md:px-5 flex items-center gap-1 overflow-x-auto h-8 shrink-0 text-[11px]">
               {openTabs.map((tabScore) => {
                 const active = tabScore.id === score.id;
                 return (
@@ -2596,8 +2596,8 @@ export default function App() {
                     key={tabScore.id}
                     className={`inline-flex items-center gap-1.5 px-2.5 h-6 rounded-t border-t border-x shrink-0 transition-colors ${
                       active
-                        ? 'bg-[#F0EBE2] dark:bg-[#27221C] border-[#DDD5C8] dark:border-[#3A342C] font-semibold text-[#7A4A2B] dark:text-[#E2A875]'
-                        : 'border-transparent text-[#6B6257] dark:text-[#B5AB9C] hover:bg-white/50 dark:hover:bg-[#27221C]/50'
+                        ? 'bg-[#EEF1F6] dark:bg-[#27221C] border-[#E2E6EE] dark:border-[#3A342C] font-semibold text-[#18181B] dark:text-[#E2A875]'
+                        : 'border-transparent text-[#526075] dark:text-[#B5AB9C] hover:bg-white/50 dark:hover:bg-[#27221C]/50'
                     }`}
                   >
                     <button
@@ -2638,7 +2638,7 @@ export default function App() {
                 type="button"
                 onClick={() => setShowQuickStart(true)}
                 title={`Buat partitur baru (${formatShortcutForOS('Ctrl+N')})`}
-                className="px-2 h-6 inline-flex items-center gap-1 rounded hover:bg-white/60 dark:hover:bg-[#27221C] text-[#6B6257] dark:text-[#B5AB9C] shrink-0"
+                className="px-2 h-6 inline-flex items-center gap-1 rounded hover:bg-white/60 dark:hover:bg-[#27221C] text-[#526075] dark:text-[#B5AB9C] shrink-0"
               >
                 <span>+ Baru</span>
               </button>
@@ -2840,7 +2840,7 @@ export default function App() {
 
           {/* Banner Mode Baca-Saja Tautan Bersama */}
           {readOnlyShare && (
-            <div className="no-print px-4 py-2 bg-[#7A4A2B]/10 border-b border-[#DDD5C8] dark:border-[#3A342C] flex items-center justify-between gap-3 text-xs">
+            <div className="no-print px-4 py-2 bg-[#18181B]/10 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between gap-3 text-xs">
               <span>
                 Anda membuka tautan partitur <strong>baca-saja</strong>. Putar audio tersedia atau
                 salin ke proyek Anda untuk menyunting.
@@ -2858,7 +2858,7 @@ export default function App() {
                   setReadOnlyShare(false);
                   rawDispatch({ type: 'LOAD_SCORE', score: cloned });
                 }}
-                className="px-3 py-1 rounded bg-[#7A4A2B] text-white font-semibold shrink-0"
+                className="px-3 py-1 rounded bg-[#18181B] text-white font-semibold shrink-0"
               >
                 Salin ke Proyek Saya
               </button>
@@ -2885,7 +2885,7 @@ export default function App() {
               new Set(score.bagian.flatMap((b) => b.instrumen.map((i) => i.jenis)))
             );
             return (
-              <div className="no-print px-4 py-1.5 bg-white dark:bg-[#1E1A16] border-b border-[#DDD5C8] dark:border-[#3A342C] flex items-center justify-between flex-wrap gap-2 text-xs">
+              <div className="no-print px-4 py-1.5 bg-white dark:bg-[#1E1A16] border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between flex-wrap gap-2 text-xs">
                 <div className="flex items-center gap-1.5 overflow-x-auto">
                   <span className="font-semibold shrink-0 mr-1">Dynamic Parts:</span>
                   <button
@@ -2893,8 +2893,8 @@ export default function App() {
                     onClick={() => setExtractInstrument('all')}
                     className={`px-2 py-0.5 rounded border whitespace-nowrap ${
                       extractInstrument === 'all'
-                        ? 'bg-[#7A4A2B] text-white border-[#7A4A2B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                        : 'border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]'
+                        ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                        : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
                     }`}
                   >
                     Semua Instrumen
@@ -2906,8 +2906,8 @@ export default function App() {
                       onClick={() => setExtractInstrument(ins)}
                       className={`px-2 py-0.5 rounded border whitespace-nowrap ${
                         extractInstrument === ins
-                          ? 'bg-[#7A4A2B] text-white border-[#7A4A2B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                          : 'border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]'
+                          ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                          : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
                       }`}
                     >
                       {INSTRUMENT_LABELS[ins]}
@@ -2916,7 +2916,7 @@ export default function App() {
                 </div>
                 {extractInstrument === 'all' && (
                   <div className="flex items-center gap-1.5 overflow-x-auto">
-                    <span className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">Urutan Tampil:</span>
+                    <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">Urutan Tampil:</span>
                     {customPartOrder.map((ins, idx) => (
                       <button
                         key={ins}
@@ -2932,7 +2932,7 @@ export default function App() {
                             return next;
                           });
                         }}
-                        className="px-2 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] text-[11px] hover:border-[#7A4A2B] whitespace-nowrap"
+                        className="px-2 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[11px] hover:border-[#18181B] whitespace-nowrap"
                       >
                         {idx > 0 ? '← ' : ''}
                         {INSTRUMENT_LABELS[ins]}
@@ -2958,7 +2958,7 @@ export default function App() {
 
             <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
               {validationIssues.length > 0 && !focusMode && (
-                <div className="no-print bg-[#8A5A00]/10 border-b border-[#E2DDD4] dark:border-[#322D27] px-4 py-1.5 flex items-center gap-3 overflow-x-auto shrink-0">
+                <div className="no-print bg-[#B45309]/10 border-b border-[#E2E6EE] dark:border-[#322D27] px-4 py-1.5 flex items-center gap-3 overflow-x-auto shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -2968,7 +2968,7 @@ export default function App() {
                         setMobileDrawer('inspector');
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8A5A00] dark:text-[#E8C170] shrink-0"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309] dark:text-[#E8C170] shrink-0"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>Validasi ({validationIssues.length}):</span>
@@ -2983,8 +2983,8 @@ export default function App() {
                         }
                         className={`text-xs px-2 py-0.5 rounded border whitespace-nowrap shrink-0 ${
                           issue.tingkat === 'galat'
-                            ? 'border-[#A3271B]/50 bg-[#A3271B]/10 text-[#A3271B] dark:text-[#F08A80]'
-                            : 'border-[#8A5A00]/40 bg-white/80 dark:bg-[#1E1A16] text-[#8A5A00] dark:text-[#F0C070]'
+                            ? 'border-[#DC2626]/50 bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
+                            : 'border-[#B45309]/40 bg-white/80 dark:bg-[#1E1A16] text-[#B45309] dark:text-[#F0C070]'
                         }`}
                       >
                         {issue.pesan}
@@ -3328,10 +3328,10 @@ export default function App() {
         </>
       )}
 
-      {/* Footer credit Kridhamardawa & PrangArt Lab wajib pada halaman non-editor */}
+      {/* Footer credit Kridhamardawa & PrangArt Lab + Tajau Cultural Archives pada halaman non-editor */}
       {currentPage !== 'editor' && (
-        <footer className="no-print pb-safe border-t border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-4 py-3 text-[11px] text-[#5F584F] dark:text-[#AEA598] text-center shrink-0">
-          {KRIDHAMARDAWA_CREDIT} · Powered by PrangArt Lab
+        <footer className="no-print pb-safe border-t border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-4 py-3 text-[11px] text-[#526075] dark:text-[#AEA598] text-center shrink-0">
+          {KRIDHAMARDAWA_CREDIT} · Dikembangkan oleh PrangArt Lab + Tajau Cultural Archives
         </footer>
       )}
 

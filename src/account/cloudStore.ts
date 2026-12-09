@@ -58,9 +58,19 @@ function stripUndefinedDeep<T>(value: T): T {
   return value;
 }
 
-function normalizeCloudNotasi(notasi: Score['notasi']): 'angka' | 'kepatihan' | 'ganda' {
-  if (notasi === 'angka' || notasi === 'kepatihan' || notasi === 'ganda') return notasi;
-  return 'kepatihan';
+function normalizeCloudNotasi(
+  notasi: Score['notasi']
+): 'angka' | 'kepatihan' | 'ganda' | 'gabungan' | 'umum' {
+  if (
+    notasi === 'angka' ||
+    notasi === 'kepatihan' ||
+    notasi === 'ganda' ||
+    notasi === 'gabungan' ||
+    notasi === 'umum'
+  ) {
+    return notasi;
+  }
+  return 'umum';
 }
 
 function sanitizeDocId(rawId: string, prefix = 'doc'): string {

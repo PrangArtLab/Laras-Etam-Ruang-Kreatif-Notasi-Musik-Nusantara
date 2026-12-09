@@ -56,19 +56,26 @@ export function getFirebaseAuth(): Auth {
 export function getFirebaseDb(): Firestore {
   if (!cachedDb) {
     const app = getFirebaseApp();
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const rawDbId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId?.trim();
+    const isDefaultDb = !rawDbId || rawDbId === '(default)';
     try {
-      cachedDb = initializeFirestore(
-        app,
-        {
-          localCache: persistentLocalCache({
-            tabManager: persistentMultipleTabManager(),
-          }),
-        },
-        dbId
-      );
+      cachedDb = isDefaultDb
+        ? initializeFirestore(app, {
+            localCache: persistentLocalCache({
+              tabManager: persistentMultipleTabManager(),
+            }),
+          })
+        : initializeFirestore(
+            app,
+            {
+              localCache: persistentLocalCache({
+                tabManager: persistentMultipleTabManager(),
+              }),
+            },
+            rawDbId
+          );
     } catch {
-      cachedDb = getFirestore(app, dbId);
+      cachedDb = isDefaultDb ? getFirestore(app) : getFirestore(app, rawDbId);
     }
   }
   return cachedDb;

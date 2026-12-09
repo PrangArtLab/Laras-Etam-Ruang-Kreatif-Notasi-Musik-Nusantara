@@ -1,19 +1,19 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Token desain Studio Modern Netral (Aksen Emas & Kayu Hangat) */
+/* Token desain Studio Modern (Terang: Alabaster & Obsidian + Emas; Gelap: Obsidian Hangat) */
 :root {
-  --bg: #F8F6F2;
+  --bg: #F5F7FA;
   --surface: #FFFFFF;
-  --surface-2: #EFECE6;
-  --text: #181512;
-  --text-muted: #5F584F;
-  --primary: #7A4A2B;
-  --accent: #9A6B1F;
-  --border: #E2DDD4;
-  --success: #2F6F4A;
-  --warning: #8A5A00;
-  --danger: #A3271B;
+  --surface-2: #EEF1F6;
+  --text: #0F172A;
+  --text-muted: #526075;
+  --primary: #18181B;
+  --accent: #B45309;
+  --border: #E2E6EE;
+  --success: #15803D;
+  --warning: #B45309;
+  --danger: #DC2626;
 }
 
 .dark {

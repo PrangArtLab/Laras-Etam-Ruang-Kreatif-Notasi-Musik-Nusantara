@@ -49,7 +49,7 @@ export function downloadScorePngPages(score: Score): number {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, width, height);
 
-    ctx.fillStyle = '#1F1B16';
+    ctx.fillStyle = '#0F172A';
     ctx.textBaseline = 'top';
 
     let y = margin;
@@ -59,12 +59,12 @@ export function downloadScorePngPages(score: Score): number {
       y += 48;
 
       ctx.font = '18px "Plus Jakarta Sans", sans-serif';
-      ctx.fillStyle = '#4B443B';
+      ctx.fillStyle = '#526075';
       const sub = `${score.pengarang ? `${score.pengarang} • ` : ''}Laras ${score.laras} Pathet ${score.pathet} • 1=${score.nadaDasar} • ${score.tempo} BPM`;
       ctx.fillText(sub, margin, y);
       y += 38;
 
-      ctx.strokeStyle = '#DDD5C8';
+      ctx.strokeStyle = '#E2E6EE';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(margin, y);
@@ -78,12 +78,12 @@ export function downloadScorePngPages(score: Score): number {
       if (line.kind === 'section') {
         y += 12;
         ctx.font = 'bold 22px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = '#7A4A2B';
+        ctx.fillStyle = '#18181B';
         ctx.fillText(line.text, margin, y);
         y += 34;
       } else if (line.kind === 'inst') {
         ctx.font = '600 17px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = '#6B6257';
+        ctx.fillStyle = '#526075';
         ctx.fillText(line.text, margin, y);
         y += 26;
       } else {
@@ -91,14 +91,14 @@ export function downloadScorePngPages(score: Score): number {
           score.notasi === 'angka'
             ? '24px "Plus Jakarta Sans", sans-serif'
             : '28px Kridhamardawa, "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = '#1F1B16';
+        ctx.fillStyle = '#0F172A';
         ctx.fillText(line.text, margin + 12, y);
         y += 44;
       }
     }
 
     // Footer wajib
-    ctx.strokeStyle = '#D4CFC7';
+    ctx.strokeStyle = '#E2E6EE';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(margin, height - margin - 26);
@@ -106,7 +106,7 @@ export function downloadScorePngPages(score: Score): number {
     ctx.stroke();
 
     ctx.font = '13px "Plus Jakarta Sans", sans-serif';
-    ctx.fillStyle = '#524B43';
+    ctx.fillStyle = '#526075';
     ctx.fillText(KRIDHAMARDAWA_CREDIT.slice(0, 125), margin, height - margin - 16);
     ctx.fillText(`Halaman ${p + 1} / ${totalPages}`, width - margin - 120, height - margin - 16);
 

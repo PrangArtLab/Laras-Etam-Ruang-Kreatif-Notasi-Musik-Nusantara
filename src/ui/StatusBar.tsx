@@ -25,21 +25,21 @@ export function StatusBar({
   const errorsCount = issues.filter((i) => i.tingkat === 'galat').length;
 
   return (
-    <footer className="no-print h-7 bg-[#F0EBE2] dark:bg-[#27221C] border-t border-[#DDD5C8] dark:border-[#3A342C] px-3 md:px-5 flex items-center justify-between gap-3 text-[11px] text-[#6B6257] dark:text-[#B5AB9C] shrink-0 overflow-x-auto">
+    <footer className="no-print h-7 bg-[#EEF1F6] dark:bg-[#27221C] border-t border-[#E2E6EE] dark:border-[#3A342C] px-3 md:px-5 flex items-center justify-between gap-3 text-[11px] text-[#526075] dark:text-[#B5AB9C] shrink-0 overflow-x-auto">
       <div className="flex items-center gap-3 whitespace-nowrap">
         <span>
           Laras:{' '}
-          <strong className="text-[#1F1B16] dark:text-[#F3EFE8]">
+          <strong className="text-[#0F172A] dark:text-[#F3EFE8]">
             {score.laras === 'slendro' ? 'Sléndro' : 'Pélog'}
           </strong>
         </span>
         <span>•</span>
         <span>
-          Pathet: <strong className="capitalize text-[#1F1B16] dark:text-[#F3EFE8]">{score.pathet}</strong>
+          Pathet: <strong className="capitalize text-[#0F172A] dark:text-[#F3EFE8]">{score.pathet}</strong>
         </span>
         <span>•</span>
         <span>
-          Irama: <strong className="capitalize text-[#1F1B16] dark:text-[#F3EFE8]">{score.irama || 'Baku'}</strong>
+          Irama: <strong className="capitalize text-[#0F172A] dark:text-[#F3EFE8]">{score.irama || 'Baku'}</strong>
         </span>
         <span className="hidden sm:inline">•</span>
         <span className="hidden sm:inline font-mono-tabular">{score.tempo} BPM</span>
@@ -58,10 +58,10 @@ export function StatusBar({
           onClick={onClickIssues}
           className={`inline-flex items-center gap-1 font-medium ${
             errorsCount > 0
-              ? 'text-[#A3271B] dark:text-[#F08A80]'
+              ? 'text-[#DC2626] dark:text-[#F08A80]'
               : issues.length > 0
-              ? 'text-[#8A5A00] dark:text-[#F0C070]'
-              : 'text-[#2F6F4A] dark:text-[#7CC79A]'
+              ? 'text-[#B45309] dark:text-[#F0C070]'
+              : 'text-[#15803D] dark:text-[#7CC79A]'
           }`}
         >
           {issues.length > 0 ? (

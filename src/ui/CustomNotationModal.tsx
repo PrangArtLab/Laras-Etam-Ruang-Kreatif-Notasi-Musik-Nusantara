@@ -219,16 +219,16 @@ export function CustomNotationModal({
       aria-label="Studio Notasi Kustom (.npack)"
       className="no-print fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
+      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#DDD5C8] dark:border-[#3A342C] flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <PenTool className="w-4 h-4 text-[#7A4A2B] dark:text-[#E2A875]" />
+            <PenTool className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
             <div>
               <h2 className="font-display text-lg font-bold">
                 Studio Notasi Kustom (.npack Vector Glyphs)
               </h2>
-              <p className="text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">
+              <p className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
                 Rancang simbol vektor 1000×1000, titik jangkar penempatan, pintasan, dan aksi audio mikronada.
               </p>
             </div>
@@ -237,7 +237,7 @@ export function CustomNotationModal({
             <button
               type="button"
               onClick={() => importRef.current?.click()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Impor .npack</span>
@@ -257,7 +257,7 @@ export function CustomNotationModal({
               <button
                 type="button"
                 onClick={handleExportPack}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Ekspor .npack</span>
@@ -267,7 +267,7 @@ export function CustomNotationModal({
               type="button"
               onClick={onClose}
               aria-label="Tutup studio notasi kustom"
-              className="p-1 rounded hover:bg-[#F0EBE2] dark:hover:bg-[#27221C]"
+              className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -276,15 +276,15 @@ export function CustomNotationModal({
 
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
           {/* Kolom Kiri: Daftar Paket & Simbol */}
-          <div className="lg:col-span-4 border-r border-[#DDD5C8] dark:border-[#3A342C] p-4 overflow-y-auto space-y-4">
+          <div className="lg:col-span-4 border-r border-[#E2E6EE] dark:border-[#3A342C] p-4 overflow-y-auto space-y-4">
             <div className="flex items-center justify-between">
-              <span className="font-semibold uppercase tracking-wider text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+              <span className="font-semibold uppercase tracking-wider text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                 Paket Simbol (.npack)
               </span>
               <button
                 type="button"
                 onClick={handleAddPack}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
               >
                 <Plus className="w-3 h-3" />
                 <span>Paket Baru</span>
@@ -302,12 +302,12 @@ export function CustomNotationModal({
                   }}
                   className={`w-full text-left px-3 py-2 rounded-lg border transition-colors ${
                     activePack?.id === p.id
-                      ? 'border-[#7A4A2B] bg-[#7A4A2B]/10 dark:border-[#E2A875]'
-                      : 'border-[#DDD5C8] dark:border-[#3A342C] hover:bg-[#F7F4EE] dark:hover:bg-[#27221C]'
+                      ? 'border-[#18181B] bg-[#18181B]/10 dark:border-[#E2A875]'
+                      : 'border-[#E2E6EE] dark:border-[#3A342C] hover:bg-[#F5F7FA] dark:hover:bg-[#27221C]'
                   }`}
                 >
                   <div className="font-semibold truncate">{p.nama}</div>
-                  <div className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                  <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                     {p.glyphs.length} simbol · {p.pembuat || 'Anonim'}
                   </div>
                 </button>
@@ -315,15 +315,15 @@ export function CustomNotationModal({
             </div>
 
             {activePack && (
-              <div className="pt-3 border-t border-[#DDD5C8] dark:border-[#3A342C] space-y-2.5">
+              <div className="pt-3 border-t border-[#E2E6EE] dark:border-[#3A342C] space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold uppercase tracking-wider text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                  <span className="font-semibold uppercase tracking-wider text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                     Daftar Simbol
                   </span>
                   <button
                     type="button"
                     onClick={handleAddGlyph}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B]"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Simbol</span>
@@ -336,8 +336,8 @@ export function CustomNotationModal({
                       key={g.id}
                       className={`rounded-lg border p-2 flex items-center justify-between gap-1 ${
                         activeGlyph?.id === g.id
-                          ? 'border-[#7A4A2B] bg-[#7A4A2B]/10 dark:border-[#E2A875]'
-                          : 'border-[#DDD5C8] dark:border-[#3A342C]'
+                          ? 'border-[#18181B] bg-[#18181B]/10 dark:border-[#E2A875]'
+                          : 'border-[#E2E6EE] dark:border-[#3A342C]'
                       }`}
                     >
                       <button
@@ -357,7 +357,7 @@ export function CustomNotationModal({
                         </svg>
                         <div className="min-w-0">
                           <div className="font-semibold truncate">{g.nama}</div>
-                          <div className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C] truncate">
+                          <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] truncate">
                             {g.kode}
                           </div>
                         </div>
@@ -366,7 +366,7 @@ export function CustomNotationModal({
                         <button
                           type="button"
                           onClick={() => handleDeleteGlyph(g.id)}
-                          className="p-0.5 text-[#A3271B]"
+                          className="p-0.5 text-[#DC2626]"
                           title="Hapus simbol"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -382,7 +382,7 @@ export function CustomNotationModal({
                     onEmbedPackInScore(activePack);
                     onNotify('info', `Paket "${activePack.nama}" disematkan di dalam partitur aktif.`);
                   }}
-                  className="w-full py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] font-semibold"
+                  className="w-full py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
                 >
                   Sematkan Paket di Partitur Ini
                 </button>
@@ -403,7 +403,7 @@ export function CustomNotationModal({
                       onChange={(e) =>
                         updatePack(activePack.id, (p) => ({ ...p, nama: e.target.value }))
                       }
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     />
                   </label>
                   <label className="space-y-1 block">
@@ -412,7 +412,7 @@ export function CustomNotationModal({
                       type="text"
                       value={activeGlyph.nama}
                       onChange={(e) => updateGlyph({ nama: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     />
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -422,7 +422,7 @@ export function CustomNotationModal({
                         type="text"
                         value={activeGlyph.kode}
                         onChange={(e) => updateGlyph({ kode: e.target.value.toUpperCase() })}
-                        className="w-full px-2 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C] font-mono-tabular"
+                        className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
                       />
                     </label>
                     <label className="space-y-1 block">
@@ -432,7 +432,7 @@ export function CustomNotationModal({
                         value={activeGlyph.shortcutKey ?? ''}
                         placeholder="Alt+G"
                         onChange={(e) => updateGlyph({ shortcutKey: e.target.value || undefined })}
-                        className="w-full px-2 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C] font-mono-tabular"
+                        className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
                       />
                     </label>
                   </div>
@@ -446,7 +446,7 @@ export function CustomNotationModal({
                       <button
                         type="button"
                         onClick={() => updateGlyph({ svgPath: '' })}
-                        className="text-[#A3271B] hover:underline"
+                        className="text-[#DC2626] hover:underline"
                       >
                         Bersihkan Path
                       </button>
@@ -457,7 +457,7 @@ export function CustomNotationModal({
                       onPointerDown={handleCanvasPointerDown}
                       onPointerMove={handleCanvasPointerMove}
                       onPointerUp={handleCanvasPointerUp}
-                      className="w-full aspect-square rounded-xl border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C] cursor-crosshair touch-none"
+                      className="w-full aspect-square rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] cursor-crosshair touch-none"
                     >
                       {/* Kisi 4x4 + garis pusat */}
                       {[250, 500, 750].map((pos) => (
@@ -488,14 +488,14 @@ export function CustomNotationModal({
                         <path
                           d={draftStrokeD}
                           fill="none"
-                          stroke="#7A4A2B"
+                          stroke="#18181B"
                           strokeWidth={55}
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         />
                       )}
                     </svg>
-                    <p className="text-[10px] text-[#6B6257] dark:text-[#B5AB9C]">
+                    <p className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                       Seret tetikus/pena di atas kotak untuk menggambar goresan baru atau pilih bentuk dasar di kanan.
                     </p>
                   </div>
@@ -516,7 +516,7 @@ export function CustomNotationModal({
                                   strokeWidth: sw,
                                 })
                               }
-                              className="px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] hover:border-[#7A4A2B] inline-flex items-center gap-1"
+                              className="px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] inline-flex items-center gap-1"
                             >
                               <svg viewBox="0 0 1000 1000" className="w-3.5 h-3.5">
                                 <path
@@ -541,7 +541,7 @@ export function CustomNotationModal({
                           onChange={(e) =>
                             updateGlyph({ anchor: e.target.value as CustomAnchorRole })
                           }
-                          className="w-full px-2 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C]"
+                          className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                         >
                           {(Object.keys(CUSTOM_ANCHOR_LABELS) as CustomAnchorRole[]).map((role) => (
                             <option key={role} value={role}>
@@ -562,7 +562,7 @@ export function CustomNotationModal({
                           step={5}
                           value={activeGlyph.strokeWidth ?? 0}
                           onChange={(e) => updateGlyph({ strokeWidth: Number(e.target.value) })}
-                          className="w-full accent-[#7A4A2B]"
+                          className="w-full accent-[#18181B]"
                         />
                       </label>
                     </div>
@@ -573,14 +573,14 @@ export function CustomNotationModal({
                         rows={2}
                         value={activeGlyph.svgPath}
                         onChange={(e) => updateGlyph({ svgPath: e.target.value })}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C] font-mono-tabular text-[11px]"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular text-[11px]"
                       />
                     </label>
 
                     {/* Konfigurasi Aksi Audio */}
-                    <div className="rounded-xl border border-[#DDD5C8] dark:border-[#3A342C] bg-[#F7F4EE] dark:bg-[#27221C] p-3 space-y-2">
+                    <div className="rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] p-3 space-y-2">
                       <div className="flex items-center gap-1.5 font-semibold">
-                        <Volume2 className="w-3.5 h-3.5 text-[#7A4A2B] dark:text-[#E2A875]" />
+                        <Volume2 className="w-3.5 h-3.5 text-[#18181B] dark:text-[#E2A875]" />
                         <span>Perilaku Audio Simbol</span>
                       </div>
                       <select
@@ -603,7 +603,7 @@ export function CustomNotationModal({
                               audioAction: { type: 'custom_wav', wavDataUrl: '' },
                             });
                         }}
-                        className="w-full px-2 py-1.5 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16]"
+                        className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16]"
                       >
                         <option value="none">Visual Saja (Tanpa Modifikasi Audio)</option>
                         <option value="cent_shift">Geser Nada Mikro (Cent Shift)</option>
@@ -627,7 +627,7 @@ export function CustomNotationModal({
                                 },
                               })
                             }
-                            className="w-24 px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular text-right"
+                            className="w-24 px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular text-right"
                           />
                         </label>
                       )}
@@ -654,7 +654,7 @@ export function CustomNotationModal({
                                   },
                                 })
                               }
-                              className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
+                              className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
                             />
                           </label>
                           <label className="space-y-1">
@@ -676,7 +676,7 @@ export function CustomNotationModal({
                                   },
                                 })
                               }
-                              className="w-full px-2 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
+                              className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] font-mono-tabular"
                             />
                           </label>
                         </div>
@@ -684,7 +684,7 @@ export function CustomNotationModal({
 
                       {activeGlyph.audioAction.type === 'custom_wav' && (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[11px] text-[#6B6257] dark:text-[#B5AB9C]">
+                          <span className="truncate text-[11px] text-[#526075] dark:text-[#B5AB9C]">
                             {activeGlyph.audioAction.wavDataUrl
                               ? (activeGlyph.audioAction.wavFileName || 'Sampel audio terpasang')
                               : 'Belum ada berkas audio'}
@@ -692,7 +692,7 @@ export function CustomNotationModal({
                           <button
                             type="button"
                             onClick={() => audioSampleRef.current?.click()}
-                            className="px-2.5 py-1 rounded border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#7A4A2B]"
+                            className="px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#18181B]"
                           >
                             Unggah Audio...
                           </button>
@@ -714,7 +714,7 @@ export function CustomNotationModal({
                 </div>
 
                 {/* Tombol Sisipkan ke Sel Aktif */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#DDD5C8] dark:border-[#3A342C]">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E2E6EE] dark:border-[#3A342C]">
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -728,7 +728,7 @@ export function CustomNotationModal({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="px-3.5 py-2 rounded-lg border border-[#DDD5C8] dark:border-[#3A342C]"
+                      className="px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
                     >
                       Tutup
                     </button>
@@ -738,7 +738,7 @@ export function CustomNotationModal({
                         onInsertGlyph(activeGlyph.id, attachMode);
                         onClose();
                       }}
-                      className="px-4 py-2 rounded-lg bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+                      className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
                     >
                       Sisipkan ke Sel Aktif
                     </button>
@@ -746,7 +746,7 @@ export function CustomNotationModal({
                 </div>
               </>
             ) : (
-              <div className="py-12 text-center text-[#6B6257] dark:text-[#B5AB9C]">
+              <div className="py-12 text-center text-[#526075] dark:text-[#B5AB9C]">
                 Pilih atau buat paket simbol terlebih dahulu.
               </div>
             )}

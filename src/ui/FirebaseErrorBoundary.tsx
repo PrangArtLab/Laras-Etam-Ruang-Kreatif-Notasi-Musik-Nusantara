@@ -49,31 +49,31 @@ export class FirebaseErrorBoundary extends React.Component<
       return this.props.children;
     }
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[#F7F4EE] dark:bg-[#15120F] text-[#1F1B16] dark:text-[#F3EFE8]">
-        <div className="max-w-md w-full rounded-xl border border-[#DDD5C8] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-6 shadow-lg space-y-4">
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#F5F7FA] dark:bg-[#15120F] text-[#0F172A] dark:text-[#F3EFE8]">
+        <div className="max-w-md w-full rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-6 shadow-lg space-y-4">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-6 h-6 text-[#A3271B] dark:text-[#F08A80] shrink-0 mt-0.5" />
+            <AlertTriangle className="w-6 h-6 text-[#DC2626] dark:text-[#F08A80] shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h1 className="text-base font-bold font-display">
                 {this.state.isFirestorePermError
                   ? 'Akses Cloud Memerlukan Verifikasi Akun'
                   : 'Terjadi Gangguan Aplikasi'}
               </h1>
-              <p className="text-xs text-[#6B6257] dark:text-[#B5AB9C] leading-relaxed">
+              <p className="text-xs text-[#526075] dark:text-[#B5AB9C] leading-relaxed">
                 {this.state.isFirestorePermError
                   ? 'Pastikan akun Google atau email Anda sudah masuk dan terverifikasi sebelum menyinkronkan partitur ke cloud.'
                   : 'Aplikasi mengalami galat tak terduga. Data proyek lokal Anda tetap aman di penyimpanan peramban.'}
               </p>
             </div>
           </div>
-          <div className="rounded-lg bg-[#F0EBE2] dark:bg-[#27221C] px-3 py-2 text-[11px] font-mono-tabular break-words text-[#6B6257] dark:text-[#B5AB9C]">
+          <div className="rounded-lg bg-[#EEF1F6] dark:bg-[#27221C] px-3 py-2 text-[11px] font-mono-tabular break-words text-[#526075] dark:text-[#B5AB9C]">
             {this.state.message}
           </div>
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7A4A2B] dark:bg-[#E2A875] text-white dark:text-[#15120F] text-xs font-semibold hover:opacity-90"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] text-xs font-semibold hover:opacity-90"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Muat Ulang Aplikasi</span>
