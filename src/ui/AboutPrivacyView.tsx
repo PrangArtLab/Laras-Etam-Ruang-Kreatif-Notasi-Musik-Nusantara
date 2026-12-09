@@ -5,11 +5,13 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
   return (
     <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
       <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-        <img
-          src="/icon.svg"
-          alt="Logo Laras Etam"
-          className="w-16 h-16 sm:w-20 sm:h-20 object-contain rounded-2xl shrink-0"
-        />
+        <div className="bg-white px-3 py-2 rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] shrink-0">
+          <img
+            src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
+            alt="Logo Laras Etam"
+            className="h-16 sm:h-20 w-auto object-contain"
+          />
+        </div>
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#181512] dark:text-[#F3EFE8]">
             Laras Etam — Ruang Kreatif Notasi Musik Nusantara
@@ -26,7 +28,7 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
       <section className="rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
         <div className="bg-[#F8F6F2] px-4 py-3 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] shrink-0 flex items-center justify-center">
           <img
-            src="/assets/aistudio/PrangArt_Labs_20261107_102150_0000__1__0de04509.png"
+            src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
             alt="Logo PrangArt Lab"
             className="h-16 sm:h-20 w-auto object-contain"
           />

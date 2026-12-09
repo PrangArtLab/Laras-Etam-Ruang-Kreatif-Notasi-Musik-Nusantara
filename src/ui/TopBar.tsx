@@ -148,7 +148,7 @@ export function TopBar({
             title="Beranda Laras Etam"
           >
             <img
-              src="/icon.svg"
+              src={`${import.meta.env.BASE_URL}icon.svg`}
               alt="Logo Laras Etam"
               className="w-8 h-8 object-contain rounded-lg"
             />

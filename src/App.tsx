@@ -2022,7 +2022,11 @@ export default function App() {
   if (!authInitialized) {
     return (
       <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F8F6F2] dark:bg-[#11100E] text-[#181512] dark:text-[#F3EFE8] px-4">
-        <img src="/icon.svg" alt="Laras Etam" className="w-12 h-12 rounded-xl object-contain animate-pulse" />
+        <img
+          src={`${import.meta.env.BASE_URL}icon.svg`}
+          alt="Laras Etam"
+          className="w-12 h-12 rounded-xl object-contain animate-pulse"
+        />
         <p className="text-xs font-medium text-[#5F584F] dark:text-[#AEA598]">
           Memuat sesi studio Laras Etam...
         </p>
@@ -2036,7 +2040,11 @@ export default function App() {
         <div className="min-h-[100dvh] flex flex-col bg-[#F8F6F2] dark:bg-[#11100E] text-[#181512] dark:text-[#F3EFE8] pt-safe pb-safe px-safe">
           <header className="h-14 px-4 sm:px-6 border-b border-[#E2DDD4] dark:border-[#322D27] bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5">
-              <img src="/icon.svg" alt="Laras Etam" className="w-8 h-8 rounded-lg object-contain" />
+              <img
+                src={`${import.meta.env.BASE_URL}icon.svg`}
+                alt="Laras Etam"
+                className="w-8 h-8 rounded-lg object-contain"
+              />
               <span className="font-display font-bold text-base text-[#7A4A2B] dark:text-[#E2A875]">
                 Laras Etam — Tentang &amp; Kredit
               </span>

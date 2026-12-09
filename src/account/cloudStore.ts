@@ -26,6 +26,8 @@ import { getFirebaseDb, handleFirestoreError, OperationType } from './firebaseCl
 import { reauthenticateCurrentUser } from './authService';
 
 const CHUNK_THRESHOLD_BYTES = 700 * 1024; // 700 KB sesuai aturan keamanan & spesifikasi
+const ensuredProfileSessions = new Map<string, { displayName: string; email: string }>();
+const knownCloudProjectKeys = new Set<string>();
 
 export interface CloudProjectRecord {
   projectId: string;
@@ -76,6 +78,13 @@ function toMillis(ts: unknown): number {
 
 export async function ensureUserProfileDoc(user: User): Promise<void> {
   if (!user.emailVerified) return;
+  const nextName = (user.displayName || 'Pengguna Laras Etam').slice(0, 120);
+  const nextEmail = (user.email || '').slice(0, 200);
+  const cached = ensuredProfileSessions.get(user.uid);
+  if (cached && cached.displayName === nextName && cached.email === nextEmail) {
+    return;
+  }
+
   const db = getFirebaseDb();
   const path = `users/${user.uid}`;
   const ref = doc(db, 'users', user.uid);
@@ -84,19 +93,25 @@ export async function ensureUserProfileDoc(user: User): Promise<void> {
     if (!snap.exists()) {
       await setDoc(ref, {
         uid: user.uid,
-        displayName: (user.displayName || 'Pengguna Laras Etam').slice(0, 120),
-        email: (user.email || '').slice(0, 200),
+        displayName: nextName,
+        email: nextEmail,
         acceptedPrivacyAt: new Date().toISOString(),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     } else {
-      await updateDoc(ref, {
-        displayName: (user.displayName || snap.data()?.displayName || 'Pengguna Laras Etam').slice(0, 120),
-        email: (user.email || snap.data()?.email || '').slice(0, 200),
-        updatedAt: serverTimestamp(),
-      });
+      const data = snap.data();
+      const prevName = String(data?.displayName || 'Pengguna Laras Etam').slice(0, 120);
+      const prevEmail = String(data?.email || '').slice(0, 200);
+      if (prevName !== nextName || prevEmail !== nextEmail) {
+        await updateDoc(ref, {
+          displayName: nextName || prevName,
+          email: nextEmail || prevEmail,
+          updatedAt: serverTimestamp(),
+        });
+      }
     }
+    ensuredProfileSessions.set(user.uid, { displayName: nextName, email: nextEmail });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
@@ -110,6 +125,7 @@ export async function saveProjectToCloud(user: User, score: Score): Promise<void
   const projectId = sanitizeDocId(score.id, 'score');
   const docPath = `users/${user.uid}/projects/${projectId}`;
   const ref = doc(db, 'users', user.uid, 'projects', projectId);
+  const cacheKey = `${user.uid}:${projectId}`;
 
   const cleanScore = stripUndefinedDeep({ ...score, id: projectId });
   const serializedSize = new TextEncoder().encode(JSON.stringify(cleanScore)).length;
@@ -124,7 +140,6 @@ export async function saveProjectToCloud(user: User, score: Score): Promise<void
     : [];
 
   try {
-    const existing = await getDoc(ref);
     const baseFields = {
       judul: (cleanScore.judul || 'Partitur Tanpa Judul').slice(0, 200),
       versi: Math.max(1, Math.min(10, Number(cleanScore.versi) || 3)),
@@ -137,13 +152,31 @@ export async function saveProjectToCloud(user: User, score: Score): Promise<void
       updatedAt: serverTimestamp(),
     };
 
-    if (!existing.exists()) {
-      await setDoc(ref, {
-        ...baseFields,
-        createdAt: serverTimestamp(),
-      });
+    if (knownCloudProjectKeys.has(cacheKey)) {
+      try {
+        await updateDoc(ref, baseFields);
+      } catch (updateErr) {
+        const msg = updateErr instanceof Error ? updateErr.message : String(updateErr);
+        if (msg.toLowerCase().includes('not-found') || msg.toLowerCase().includes('no document to update')) {
+          await setDoc(ref, {
+            ...baseFields,
+            createdAt: serverTimestamp(),
+          });
+        } else {
+          throw updateErr;
+        }
+      }
     } else {
-      await updateDoc(ref, baseFields);
+      const existing = await getDoc(ref);
+      if (!existing.exists()) {
+        await setDoc(ref, {
+          ...baseFields,
+          createdAt: serverTimestamp(),
+        });
+      } else {
+        await updateDoc(ref, baseFields);
+      }
+      knownCloudProjectKeys.add(cacheKey);
     }
 
     if (needsChunking) {
@@ -184,9 +217,10 @@ export function subscribeUserCloudProjects(
       void (async () => {
         const list: CloudProjectRecord[] = [];
         for (const docSnap of snap.docs) {
+          knownCloudProjectKeys.add(`${user.uid}:${docSnap.id}`);
           const d = docSnap.data();
           const rawScore = (d.isi ?? {}) as Record<string, unknown>;
-          if (d.chunkedBagian) {
+          if (d.chunkedBagian && !docSnap.metadata.hasPendingWrites) {
             try {
               const chunksSnap = await getDocs(
                 query(
@@ -246,6 +280,7 @@ export async function deleteProjectFromCloud(user: User, projectId: string): Pro
       await deleteDoc(c.ref);
     }
     await deleteDoc(doc(db, 'users', user.uid, 'projects', safeId));
+    knownCloudProjectKeys.delete(`${user.uid}:${safeId}`);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }

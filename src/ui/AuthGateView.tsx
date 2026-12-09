@@ -83,7 +83,7 @@ export function AuthGateView({
       <header className="h-14 px-4 sm:px-6 border-b border-[#E2DDD4] dark:border-[#322D27] bg-white/90 dark:bg-[#1A1815]/90 backdrop-blur flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src="/icon.svg"
+            src={`${import.meta.env.BASE_URL}icon.svg`}
             alt="Logo Laras Etam"
             className="w-8 h-8 rounded-lg object-contain shrink-0"
           />
@@ -128,6 +128,16 @@ export function AuthGateView({
               <span>Akses Studio Terautentikasi</span>
             </div>
 
+            <div className="flex justify-center lg:justify-start">
+              <div className="bg-white px-4 py-2.5 rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] inline-flex items-center justify-center shadow-xs">
+                <img
+                  src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
+                  alt="Logo Laras Etam"
+                  className="h-20 sm:h-24 w-auto object-contain"
+                />
+              </div>
+            </div>
+
             <div className="space-y-2.5">
               <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#181512] dark:text-[#F3EFE8]">
                 Laras Etam — Ruang Kreatif Notasi Musik Nusantara
@@ -142,7 +152,7 @@ export function AuthGateView({
             <div className="pt-2 flex flex-col sm:flex-row items-center lg:items-center justify-center lg:justify-start gap-3">
               <div className="bg-[#F8F6F2] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] inline-flex items-center justify-center shadow-xs">
                 <img
-                  src="/assets/aistudio/PrangArt_Labs_20261107_102150_0000__1__0de04509.png"
+                  src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
                   alt="Logo PrangArt Lab"
                   className="h-12 w-auto object-contain"
                 />

@@ -173,11 +173,13 @@ export function HomeProjectsView({
         </div>
 
         <div className="shrink-0 flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E2DDD4] dark:border-[#322D27]">
-          <img
-            src="/icon.svg"
-            alt="Emblem Laras Etam"
-            className="w-16 h-16 sm:w-24 sm:h-24 object-contain rounded-2xl"
-          />
+          <div className="bg-white px-3 py-2 rounded-2xl border border-[#E2DDD4] dark:border-[#322D27] shadow-xs">
+            <img
+              src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
+              alt="Logo Laras Etam"
+              className="h-16 sm:h-24 w-auto object-contain"
+            />
+          </div>
           {!isCloudUser && (
             <button
               type="button"
@@ -381,7 +383,7 @@ export function HomeProjectsView({
         <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
           <div className="bg-[#F8F6F2] px-3.5 py-2 rounded-xl border border-[#E2DDD4] dark:border-[#322D27] shrink-0">
             <img
-              src="/assets/aistudio/PrangArt_Labs_20261107_102150_0000__1__0de04509.png"
+              src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
               alt="Logo PrangArt Lab"
               className="h-12 w-auto object-contain"
             />

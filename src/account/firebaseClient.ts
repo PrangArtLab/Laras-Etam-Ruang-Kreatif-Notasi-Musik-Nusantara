@@ -1,9 +1,7 @@
 import { getApps, initializeApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth } from 'firebase/auth';
 import {
-  doc,
   Firestore,
-  getDocFromServer,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
@@ -78,21 +76,6 @@ export function getFirebaseDb(): Firestore {
 
 export const auth = typeof window !== 'undefined' ? getFirebaseAuth() : (null as unknown as Auth);
 export const db = typeof window !== 'undefined' ? getFirebaseDb() : (null as unknown as Firestore);
-
-async function testConnection() {
-  if (typeof window === 'undefined') return;
-  try {
-    await getDocFromServer(doc(getFirebaseDb(), 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-if (typeof window !== 'undefined') {
-  void testConnection();
-}
 
 export function handleFirestoreError(
   error: unknown,

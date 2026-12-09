@@ -27,12 +27,15 @@ Berkas `.ttf` resmi **Kridhamardawa** tidak dibundel dalam repositori publik. Un
 2. Unggah berkas `Kridhamardawa-Regular.ttf` dan/atau `Kridhamardawa-Bold.ttf` asli (hindari berkas metadata macOS `._*` atau hasil konversi `.woff`).
 3. Berkas disimpan secara permanen di `IndexedDB` peramban Anda dan dapat diverifikasi melalui **Tentang & Privasi → Uji Karakter Font**.
 
-## Pengaturan Firebase
+## Pengaturan Firebase & Deploy ke GitHub Pages
 
 1. Konfigurasi klien disimpan pada `/firebase-applet-config.json`.
 2. Pastikan metode masuk **Google** dan **Email/Password** diaktifkan pada **Firebase Console → Authentication → Sign-in method**.
-3. Tinjau ulang `/firestore.rules` dan jalankan `npm run lint:rules` untuk memastikan validasi keamanan Firestore terjaga.
+3. Jika Anda men-deploy ke **GitHub Pages** (`https://<username>.github.io/<repo>/`), tambahkan domain `<username>.github.io` pada **Firebase Console → Authentication → Settings → Authorized domains** agar login Google berfungsi.
+4. Di repositori GitHub, aktifkan **Settings → Actions → General → Workflow permissions: Read and write permissions**, lalu pada **Settings → Pages** pilih branch `gh-pages` (`/(root)`). Workflow `.github/workflows/deploy.yml` akan otomatis menguji, membangun bundel produksi & offline, lalu memublikasikannya setiap push ke `main`/`master`.
+5. Tinjau ulang `/firestore.rules` dan jalankan `npm run lint:rules` untuk memastikan validasi keamanan Firestore terjaga.
 
 ## Credit Wajib Font Kridhamardawa
 
 > Simbol notasi kepatihan dalam aplikasi ini menggunakan font Kridhamardawa versi 1.0, © 2020 KHP Kridhamardawa Karaton Ngayogyakarta Hadiningrat. Tata letak tombol dan nama simbol mengacu pada Petunjuk Teknis Font Kridhamardawa.
+
