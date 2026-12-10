@@ -165,17 +165,12 @@ export function QuickStartModal({
                     onChange={(e) => {
                       const nextMode = e.target.value as NotationMode;
                       setNotasi(nextMode);
-                      if (nextMode === 'angka' && (sistemNada === 'pelog' || sistemNada === 'slendro')) {
-                        setSistemNada('diatonis_umum');
-                      } else if (nextMode === 'kepatihan' && sistemNada !== 'pelog' && sistemNada !== 'slendro') {
-                        setSistemNada(laras);
-                      }
                     }}
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="kepatihan">Kepatihan</option>
                     <option value="angka">Not Angka</option>
-                    <option value="ganda">Ganda</option>
+                    <option value="gabungan">Blend (Campuran)</option>
                   </select>
                 </label>
                 <label className="block space-y-1">
@@ -189,13 +184,14 @@ export function QuickStartModal({
                     }}
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
+                    <option value="">(Tidak Dipilih)</option>
                     <option value="diatonis_umum">Diatonik Mayor</option>
                     <option value="diatonis_minor">Diatonik Minor</option>
                     <option value="pentatonik_mayor">Pentatonik Mayor</option>
                     <option value="pentatonik_minor">Pentatonik Minor</option>
                     <option value="pelog">Laras Pélog</option>
                     <option value="slendro">Laras Sléndro</option>
-                    <option value="kustom">Bebas / Tanpa Batasan (Fleksibel)</option>
+                    <option value="kustom">Bebas / Fleksibel</option>
                   </select>
                 </label>
                 <label className="block space-y-1">
@@ -205,6 +201,7 @@ export function QuickStartModal({
                     onChange={(e) => setKeySigId(e.target.value)}
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
+                    <option value="">(Tidak Dipilih / Netral)</option>
                     {KEY_SIGNATURES.map((k) => (
                       <option key={k.id} value={k.id}>
                         {k.labelSimbol} (1={k.doMayor})
@@ -223,6 +220,7 @@ export function QuickStartModal({
                     }}
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
+                    <option value="">(Tidak Dipilih)</option>
                     {TEMPO_TERMS.map((t) => (
                       <option key={t.istilah} value={t.istilah}>
                         {t.istilah} ({t.defaultBpm})
@@ -230,22 +228,25 @@ export function QuickStartModal({
                     ))}
                   </select>
                 </label>
+                {notasi !== 'angka' && (
+                  <label className="block space-y-1">
+                    <span>Pathet</span>
+                    <select
+                      value={pathet}
+                      onChange={(e) => setPathet(e.target.value as Pathet)}
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    >
+                      <option value="">(Tidak Dipilih)</option>
+                      <option value="nem">Nĕm</option>
+                      <option value="sanga">Sångå</option>
+                      <option value="manyura">Manyurå</option>
+                      <option value="lima">Limå</option>
+                      <option value="barang">Barang</option>
+                    </select>
+                  </label>
+                )}
                 <label className="block space-y-1">
-                  <span>Pathet</span>
-                  <select
-                    value={pathet}
-                    onChange={(e) => setPathet(e.target.value as Pathet)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-                  >
-                    <option value="nem">Nĕm</option>
-                    <option value="sanga">Sångå</option>
-                    <option value="manyura">Manyurå</option>
-                    <option value="lima">Limå</option>
-                    <option value="barang">Barang</option>
-                  </select>
-                </label>
-                <label className="block space-y-1">
-                  <span>Jumlah Gatra</span>
+                  <span>Jumlah Birama</span>
                   <input
                     type="number"
                     min={2}
