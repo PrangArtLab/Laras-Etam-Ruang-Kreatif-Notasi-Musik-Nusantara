@@ -30,6 +30,18 @@ import { buildMidiFileBytes } from '../src/export/exportMidi';
 import { createInitialEditorState, editorReducer } from '../src/editor/reducer';
 import { buildPlaybackPlan } from '../src/playback/scheduler';
 import { encodeWavPcm16 } from '../src/export/exportWav';
+import { importScoreFromJsonString } from '../src/export/exportJson';
+import {
+  calculateTokenBeats,
+  evaluateNotAngkaTextBar,
+  formatTempoDisplay,
+  getScaledPitchName,
+  KEY_SIGNATURES,
+  neutralAngkaJsonToScore,
+  resolveBarAccidentals,
+  scoreToNeutralAngkaJson,
+  TEMPO_TERMS,
+} from '../src/notasi/teoriAngka';
 
 function makeKeyCtx(overrides: Partial<KeymapContext> = {}): KeymapContext {
   return {
@@ -396,3 +408,186 @@ test('SMF MIDI export embeds MThd, Time Signature FF 58 04, and GM Program Chang
   }
   assert.equal(foundProgramChange, true, 'Expected GM Program Change event in MIDI bytes');
 });
+
+test('Notasi Angka Kriteria Uji: 15 key signatures, 15 tempo terms, pitch names & bar evaluation', () => {
+  assert.equal(KEY_SIGNATURES.length, 15);
+  assert.equal(TEMPO_TERMS.length, 15);
+  assert.equal(getScaledPitchName(1, 'C', 'naik'), 'Cis');
+  assert.equal(getScaledPitchName(7, 'C', 'turun'), 'Bes');
+  assert.equal(getScaledPitchName(1, 'G'), 'G');
+  assert.equal(formatTempoDisplay(100, 'Allegretto'), 'Allegretto (♩ = 100)');
+
+  // 1. 4/4 valid
+  const bar1 = evaluateNotAngkaTextBar('1 2 3 4 |', { birama: '4/4' });
+  assert.equal(bar1.valid, true);
+  assert.equal(bar1.totalKetuk, 4);
+
+  // 2. Titik + setengah ketuk = 4
+  const bar2 = evaluateNotAngkaTextBar('1. 2_ 3 4 |', { birama: '4/4' });
+  assert.equal(bar2.valid, true);
+  assert.equal(bar2.totalKetuk, 4);
+
+  // 3. Kelebihan / kekurangan ketuk (1. 2 3 = 3.5 ketuk)
+  const bar3 = evaluateNotAngkaTextBar('1. 2 3 |', { birama: '4/4' });
+  assert.equal(bar3.valid, false);
+  assert.equal(bar3.totalKetuk, 3.5);
+  assert.ok(bar3.errors.some((e) => e.includes('3.5 ketuk')));
+
+  // 4. Perpanjangan 4 ketuk
+  const bar4 = evaluateNotAngkaTextBar('1 - - - |', { birama: '4/4' });
+  assert.equal(bar4.valid, true);
+  assert.equal(bar4.totalKetuk, 4);
+
+  // 5. Pola 1 - . 2 = 4 ketuk
+  const bar5 = evaluateNotAngkaTextBar('1 - . 2 |', { birama: '4/4' });
+  assert.equal(bar5.valid, true);
+  assert.equal(bar5.totalKetuk, 4);
+
+  // 6. Titik standalone di antara dua angka ditolak
+  const bar6 = evaluateNotAngkaTextBar('1 . 2 3 |', { birama: '4/4' });
+  assert.equal(bar6.valid, false);
+  assert.ok(bar6.errors.some((e) => /di antara dua angka/i.test(e)));
+
+  // 7. Full-bar rest )0(
+  const bar7 = evaluateNotAngkaTextBar(')0( |', { birama: '4/4' });
+  assert.equal(bar7.valid, true);
+  assert.equal(bar7.totalKetuk, 4);
+
+  // 8. Aksidental dalam 1 birama + pembatal pugar 'n'
+  const bar8 = evaluateNotAngkaTextBar('1/ 1 1n 1 |', { birama: '4/4', nadaDasar: 'C' });
+  assert.equal(bar8.valid, true);
+  assert.deepEqual(bar8.noteNames, ['Cis', 'Cis', 'C', 'C']);
+
+  // 9. Pentatonik mayor menolak derajat 4 & 7
+  const bar9 = evaluateNotAngkaTextBar('1 2 4 5 |', {
+    birama: '4/4',
+    nadaDasar: 'C',
+    tanggaNada: 'pentatonik_mayor',
+  });
+  assert.equal(bar9.valid, false);
+  assert.ok(bar9.errors.some((e) => e.includes('4 bukan nada pentatonik C')));
+
+  // 10. Tanda diam (0) tidak boleh diberi lirik
+  const bar10 = evaluateNotAngkaTextBar('1 0 3 5 |', {
+    birama: '4/4',
+    lirikList: ['Ku', 'su', 'ka', 'mu'],
+  });
+  assert.equal(bar10.valid, false);
+  assert.ok(bar10.errors.some((e) => /tidak boleh diberi lirik/i.test(e)));
+});
+
+test('Notasi Angka keyboard mapping, reducer actions, and validateScore rules', () => {
+  // Titik (.) -> toggle_titik, n -> pugar, Pentatonik blocks 4/7
+  assert.deepEqual(
+    mapKeyEventToAction(
+      { code: 'Period', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false },
+      makeKeyCtx({ modeInput: 'angka', sistemNada: 'diatonis_umum' })
+    ),
+    { type: 'toggle_titik' }
+  );
+  assert.deepEqual(
+    mapKeyEventToAction(
+      { code: 'KeyN', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false },
+      makeKeyCtx({ modeInput: 'angka', sistemNada: 'diatonis_umum' })
+    ),
+    { type: 'toggle_kromatik', kind: 'pugar' }
+  );
+  const pentaErr = mapKeyEventToAction(
+    { code: 'Digit4', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false },
+    makeKeyCtx({ modeInput: 'angka', sistemNada: 'pentatonik_mayor' })
+  );
+  assert.equal(pentaErr.type, 'error');
+
+  // Reducer: TOGGLE_TITIK lookback & TOGGLE_KROMATIK pugar & SET_GATRA_BARLINE & TOGGLE_FULL_BAR_REST
+  const kosong = BUILTIN_PRESETS.find((p) => p.id === 'kosong')!.create();
+  let state = createInitialEditorState(kosong);
+  state = editorReducer(state, { type: 'INSERT_NOTE', derajat: 1, oktaf: 0 });
+  state = editorReducer(state, { type: 'TOGGLE_TITIK' });
+  const dottedTok = state.score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1];
+  assert.equal(dottedTok?.titik, 1);
+  assert.equal(calculateTokenBeats(dottedTok), 1.5);
+
+  state = editorReducer(state, { type: 'TOGGLE_KROMATIK', mode: 'pugar' });
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1]?.kromatik, 'pugar');
+
+  state = editorReducer(state, {
+    type: 'SET_GATRA_BARLINE',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    gatraIdx: 0,
+    garisBirama: 'ulang_buka',
+  });
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[0].garisBirama, 'ulang_buka');
+
+  state = editorReducer(state, {
+    type: 'TOGGLE_FULL_BAR_REST',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    gatraIdx: 1,
+  });
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[1].istirahatPenuh, true);
+
+  // validateScore checks: LIRIK_PADA_TANDA_DIAM, TITIK_TANPA_NADA, NADA_BUKAN_PENTATONIK
+  const badScore = BUILTIN_PRESETS[0].create();
+  badScore.sistemNada = 'pentatonik_mayor';
+  badScore.bagian[0].sistemNada = 'pentatonik_mayor';
+  badScore.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1] = { tipe: 'sela' };
+  badScore.bagian[0].instrumen[0].gatra[0].sel[0].lirik = 'Salah';
+  badScore.bagian[0].instrumen[0].gatra[0].sel[1].lapisan[1] = { tipe: 'sela', isStandaloneDot: true };
+  badScore.bagian[0].instrumen[0].gatra[0].sel[2].lapisan[1] = { tipe: 'nada', derajat: 4, oktaf: 0 };
+
+  const issues = validateScore(badScore);
+  assert.ok(issues.some((i) => i.kode === 'LIRIK_PADA_TANDA_DIAM'));
+  assert.ok(issues.some((i) => i.kode === 'TITIK_TANPA_NADA'));
+  assert.ok(issues.some((i) => i.kode === 'NADA_BUKAN_PENTATONIK'));
+});
+
+test('Twinkle Twinkle preset & Neutral Notasi Angka JSON schema roundtrip + Playback', () => {
+  const twinkle = BUILTIN_PRESETS.find((p) => p.id === 'twinkle-not-angka')?.create();
+  assert.ok(twinkle, 'Expected twinkle-not-angka built-in preset');
+  assert.equal(twinkle.notasi, 'angka');
+  assert.equal(twinkle.bagian[0].instrumen[0].gatra.length, 12);
+
+  // Neutral JSON roundtrip & importScoreFromJsonString
+  const neutral = scoreToNeutralAngkaJson(twinkle);
+  assert.equal(neutral.judul, twinkle.judul);
+  assert.equal(neutral.tanda_birama.ketuk, 4);
+  assert.equal(neutral.tangga_nada, 'diatonik_mayor');
+  assert.equal(neutral.birama.length, 12);
+
+  const restored = neutralAngkaJsonToScore(neutral);
+  assert.equal(restored.judul, twinkle.judul);
+  assert.equal(restored.notasi, 'angka');
+
+  const imported = importScoreFromJsonString(JSON.stringify(neutral));
+  assert.equal(imported.ok, true);
+  if (imported.ok) {
+    assert.equal(imported.score.bagian[0].instrumen[0].gatra.length, 12);
+  }
+
+  // Bar accidental inheritance + stacked chord + fermata in playback scheduler
+  const customBar = createEmptyGatra(1, false, 4);
+  customBar.sel[0].lapisan[1] = {
+    tipe: 'nada',
+    derajat: 1,
+    oktaf: 0,
+    kromatik: 'naik',
+    nadaTumpuk: [{ derajat: 3, oktaf: 0 }],
+    ekspresi: 'fermata',
+  };
+  customBar.sel[1].lapisan[1] = { tipe: 'nada', derajat: 1, oktaf: 0 };
+  customBar.sel[2].lapisan[1] = { tipe: 'nada', derajat: 1, oktaf: 0, kromatik: 'pugar' };
+  customBar.sel[3].lapisan[1] = { tipe: 'nada', derajat: 1, oktaf: 0 };
+
+  const accResolved = resolveBarAccidentals(customBar.sel, 1);
+  assert.deepEqual(accResolved, ['naik', 'naik', undefined, undefined]);
+
+  twinkle.bagian[0].instrumen[0].gatra = [customBar];
+  const plan = buildPlaybackPlan(twinkle, { countInBeats: 0 });
+  const cell0Notes = plan.events.filter((e) => e.address?.selIdx === 0 && !e.isMetronome);
+  // 1 base note + 1 stacked note = 2 note events at selIdx 0
+  assert.equal(cell0Notes.length, 2);
+  // Fermata multiplier (~1.75 * 0.6s = ~1.05s at 100 BPM)
+  assert.ok(cell0Notes[0].durationSec > 0.9);
+});
+

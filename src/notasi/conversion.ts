@@ -152,11 +152,14 @@ export function tokenToAngkaText(token: Token | null | undefined): string {
   };
 
   const main = formatNote(token.derajat ?? 1, token.oktaf ?? 0);
+  const dotSuffix = token.titik === 2 ? '..' : token.titik === 1 ? '.' : '';
+  const chromSuffix =
+    token.kromatik === 'naik' ? '/' : token.kromatik === 'turun' ? '\\' : token.kromatik === 'pugar' ? 'n' : '';
   if (token.kempyungPasangan) {
     const pair = formatNote(token.kempyungPasangan.derajat, token.kempyungPasangan.oktaf);
-    return `${main}/${pair}`;
+    return `${main}${chromSuffix}${dotSuffix}/${pair}`;
   }
-  return main;
+  return `${main}${chromSuffix}${dotSuffix}`;
 }
 
 function nearestSlendroDegree(pelogDeg: 4 | 7): 1 | 2 | 3 | 5 | 6 {
@@ -280,7 +283,11 @@ export function transposeScoreByStep(
   for (const bag of cloned.bagian) {
     const sistem = bag.sistemNada ?? cloned.sistemNada ?? (cloned.laras === 'slendro' ? 'slendro' : 'pelog');
     const activeLaras: Laras =
-      sistem === 'diatonis_umum' || sistem === 'kustom'
+      sistem === 'diatonis_umum' ||
+      sistem === 'diatonis_minor' ||
+      sistem === 'pentatonik_mayor' ||
+      sistem === 'pentatonik_minor' ||
+      sistem === 'kustom'
         ? 'pelog'
         : bag.laras ?? cloned.laras;
     const isAngka = cloned.notasi === 'angka';
@@ -368,7 +375,18 @@ export function parseClipboardNotasi(
     const cell = createEmptyCell(cells.length % 4);
     cell.id = genId('sel');
 
-    if (part === '.' || part === '0') {
+    if (part === '.') {
+      const prev = cells[cells.length - 1];
+      if (prev?.lapisan[1]?.tipe === 'perpanjangan') {
+        prev.lapisan[1].titik = 1;
+        continue;
+      }
+      cell.lapisan[1] = { tipe: 'sela' };
+      cells.push(cell);
+      continue;
+    }
+
+    if (part === '0') {
       cell.lapisan[1] = { tipe: 'sela' };
       cells.push(cell);
       continue;
@@ -380,20 +398,49 @@ export function parseClipboardNotasi(
       continue;
     }
 
-    // Cek kromatik not angka mis. 4/ atau 7\
-    const chromMatch = part.match(/^([1-7])([/\\])('*|,*)$/);
-    if (chromMatch) {
-      const deg = Number(chromMatch[1]) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
-      const kromatik = chromMatch[2] === '/' ? 'naik' : 'turun';
-      const suffix = chromMatch[3];
+    // Cek not angka dengan durasi, titik, aksidental, dan oktaf (mis. 0_, 1., 1.., 1/_, 7\, 4n, 1')
+    const angkaRichMatch = part.match(/^([0-7])([/\\#bn]*)(_*)(\.{0,2})('*|,*)$/);
+    if (
+      angkaRichMatch &&
+      (angkaRichMatch[2] || angkaRichMatch[3] || angkaRichMatch[4] || angkaRichMatch[1] === '0')
+    ) {
+      const digit = Number(angkaRichMatch[1]);
+      const accRaw = angkaRichMatch[2];
+      const unders = angkaRichMatch[3];
+      const dots = Math.min(2, angkaRichMatch[4].length) as 0 | 1 | 2;
+      const suffix = angkaRichMatch[5];
       let oct: -2 | -1 | 0 | 1 | 2 = 0;
       if (suffix.includes("'")) oct = Math.min(2, suffix.length) as 1 | 2;
       if (suffix.includes(',')) oct = Math.max(-2, -suffix.length) as -1 | -2;
+
+      const mods: string[] = [];
+      if (unders.length >= 3) mods.push('L');
+      else if (unders.length === 2) mods.push('K');
+      else if (unders.length === 1) mods.push('J');
+
+      if (digit === 0) {
+        cell.lapisan[1] = {
+          tipe: 'sela',
+          ...(mods.length ? { mod: mods } : {}),
+          ...(dots ? { titik: dots } : {}),
+        };
+        cells.push(cell);
+        continue;
+      }
+
+      const deg = digit as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+      let kromatik: Token['kromatik'];
+      if (accRaw.includes('/') || accRaw.includes('#')) kromatik = 'naik';
+      else if (accRaw.includes('\\') || accRaw.includes('b')) kromatik = 'turun';
+      else if (accRaw.includes('n')) kromatik = 'pugar';
+
       cell.lapisan[1] = {
         tipe: 'nada',
         derajat: deg,
         oktaf: oct,
-        kromatik,
+        ...(kromatik ? { kromatik } : {}),
+        ...(mods.length ? { mod: mods } : {}),
+        ...(dots ? { titik: dots } : {}),
       };
       cells.push(cell);
       continue;

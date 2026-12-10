@@ -126,6 +126,7 @@ interface RibbonTabBarProps {
   onOpenBirama?: () => void;
   onOpenInstrumentSelector?: () => void;
   onOpenCustomStudio?: () => void;
+  onExportNeutralAngkaJson?: () => void;
 }
 
 const RIBBON_TABS: Array<{ id: RibbonTabId; label: string }> = [
@@ -690,6 +691,11 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
             <button type="button" onClick={props.onOpenWorksheet} className={btnCls}>
               <span>Lembar Latihan (Worksheet)</span>
             </button>
+            {props.onExportNeutralAngkaJson && (
+              <button type="button" onClick={props.onExportNeutralAngkaJson} className={btnCls}>
+                <span>Ekspor .notangka.json</span>
+              </button>
+            )}
             <div className="h-5 w-px bg-[#E2E6EE] dark:bg-[#3A342C] shrink-0" />
             <button
               type="button"

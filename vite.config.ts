@@ -75,6 +75,7 @@ export default defineConfig(() => {
               },
               workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+                globIgnores: ['**/aistudio/**', '**/laras-etam-offline.html'],
                 maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
                 navigateFallbackDenylist: [/^\/api/],
               },

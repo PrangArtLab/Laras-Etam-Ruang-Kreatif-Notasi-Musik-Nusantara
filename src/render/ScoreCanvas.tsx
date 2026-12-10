@@ -34,6 +34,13 @@ import { resolveCustomGlyph } from '../notasi/customNotation';
 import { tokenToAngkaText, tokenToKridhamardawaRaw } from '../notasi/conversion';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
 import { INSTRUMENT_CATALOG, isRebabInstrument, isVocalInstrument } from '../notasi/midiInstruments';
+import {
+  formatKeySignatureLabel,
+  formatTempoDisplay,
+  getScaledPitchName,
+  SOLMISASI_BY_DEGREE,
+  TANGGA_NADA_INFO,
+} from '../notasi/teoriAngka';
 
 export type CanvasViewMode = 'page' | 'continuous' | 'panorama' | 'parts';
 
@@ -60,6 +67,9 @@ interface ScoreCanvasProps {
   enableSs01: boolean;
   istirahatPanjangOtomatis: boolean;
   deskTexture: DeskTexture;
+  posisiGarisDurasi?: 'bawah' | 'atas';
+  gayaOktaf?: 'titik' | 'garis';
+  ukuranHurufNotasi?: 'kecil' | 'sedang' | 'besar';
   showHandles: boolean;
   readOnly: boolean;
   onSelectCell: (addr: CellAddress, extend?: boolean) => void;
@@ -181,6 +191,109 @@ function CustomSvgGlyphView({
   );
 }
 
+function renderAngkaOctaveMarks(
+  oktaf: number,
+  gayaOktaf: 'titik' | 'garis',
+  side: 'top' | 'bottom'
+) {
+  const count = side === 'top' ? Math.max(0, oktaf) : Math.max(0, -oktaf);
+  if (count === 0) return null;
+  const h = count * 5 + 2;
+  return (
+    <svg
+      viewBox={`0 0 18 ${h}`}
+      width="18"
+      height={h}
+      className="pointer-events-none shrink-0 text-current"
+      aria-hidden="true"
+    >
+      {Array.from({ length: count }).map((_, idx) => {
+        const cy = 2.5 + idx * 5;
+        return gayaOktaf === 'garis' ? (
+          <line
+            key={idx}
+            x1="3"
+            y1={cy}
+            x2="15"
+            y2={cy}
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        ) : (
+          <circle key={idx} cx="9" cy={cy} r="1.8" fill="currentColor" />
+        );
+      })}
+    </svg>
+  );
+}
+
+function renderSingleAngkaToneSvg({
+  label,
+  oktaf,
+  kromatik,
+  titik,
+  gayaOktaf,
+  fontSizeClass,
+}: {
+  label: string;
+  oktaf: number;
+  kromatik?: 'naik' | 'turun' | 'pugar';
+  titik?: 0 | 1 | 2;
+  gayaOktaf: 'titik' | 'garis';
+  fontSizeClass: string;
+}) {
+  return (
+    <span className="inline-flex flex-col items-center leading-none">
+      {renderAngkaOctaveMarks(oktaf, gayaOktaf, 'top')}
+      <span className="relative inline-flex items-center justify-center px-0.5">
+        <span className={`font-serif font-semibold leading-none ${fontSizeClass}`}>
+          {label}
+        </span>
+        {kromatik === 'naik' && (
+          <svg
+            viewBox="0 0 22 22"
+            className="absolute inset-0 w-full h-full pointer-events-none text-current"
+            aria-hidden="true"
+          >
+            <line x1="4" y1="18" x2="18" y2="4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        )}
+        {kromatik === 'turun' && (
+          <svg
+            viewBox="0 0 22 22"
+            className="absolute inset-0 w-full h-full pointer-events-none text-current"
+            aria-hidden="true"
+          >
+            <line x1="4" y1="4" x2="18" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        )}
+        {kromatik === 'pugar' && (
+          <span
+            className="ml-0.5 text-[10px] font-bold leading-none select-none"
+            title="Tanda pugar (♮)"
+          >
+            ♮
+          </span>
+        )}
+        {titik && titik > 0 ? (
+          <svg
+            viewBox={titik === 2 ? '0 0 12 10' : '0 0 7 10'}
+            width={titik === 2 ? 12 : 7}
+            height={10}
+            className="ml-0.5 self-end mb-0.5 shrink-0 pointer-events-none text-current"
+            aria-hidden="true"
+          >
+            <circle cx="3" cy="6.5" r="1.8" fill="currentColor" />
+            {titik === 2 && <circle cx="8.5" cy="6.5" r="1.8" fill="currentColor" />}
+          </svg>
+        ) : null}
+      </span>
+      {renderAngkaOctaveMarks(oktaf, gayaOktaf, 'bottom')}
+    </span>
+  );
+}
+
 function TokenRender({
   token,
   mode,
@@ -188,6 +301,8 @@ function TokenRender({
   customPacks,
   useNativeFont,
   enableSs01,
+  gayaOktaf = 'titik',
+  ukuranHurufNotasi = 'sedang',
   supressIndividualUnderline = false,
 }: {
   token: Token | null | undefined;
@@ -196,6 +311,8 @@ function TokenRender({
   customPacks: CustomNotationPack[];
   useNativeFont: boolean;
   enableSs01: boolean;
+  gayaOktaf?: 'titik' | 'garis';
+  ukuranHurufNotasi?: 'kecil' | 'sedang' | 'besar';
   supressIndividualUnderline?: boolean;
 }) {
   if (!token) {
@@ -237,10 +354,54 @@ function TokenRender({
       .filter((m) => ['N', 'P', 'G', '=', '-', 'S0', 'S9', 'SG', 'SJ'].includes(m))
       .map((m) => (m === 'N' ? 'Kn' : m === 'P' ? 'Kp' : m === '=' ? 'Kt' : m === '-' ? 'Km' : 'G'));
 
+    const fontSizeClass =
+      ukuranHurufNotasi === 'kecil'
+        ? 'text-[15px]'
+        : ukuranHurufNotasi === 'besar'
+        ? 'text-[23px]'
+        : 'text-[19px]';
+
+    const baseLabel =
+      token.isStandaloneDot
+        ? '•'
+        : token.tipe === 'sela'
+        ? '0'
+        : token.tipe === 'perpanjangan'
+        ? '-'
+        : token.tipe === 'penanda'
+        ? token.kode === 'ULANG-BUKA'
+          ? '|:'
+          : token.kode === 'ULANG-TUTUP'
+          ? ':|'
+          : token.kode ?? ''
+        : String(token.derajat ?? 1);
+
+    const pitchTitle =
+      token.tipe === 'nada' && token.derajat
+        ? `${SOLMISASI_BY_DEGREE[token.derajat]} (${getScaledPitchName(
+            token.derajat,
+            score.nadaDasar,
+            token.kromatik
+          )})`
+        : token.tipe === 'sela'
+        ? 'Tanda diam (0)'
+        : undefined;
+
+    const stackedUpper = token.nadaTumpuk ? [...token.nadaTumpuk].reverse() : [];
+    const dynText =
+      token.dinamik === 'cresc'
+        ? 'cresc.'
+        : token.dinamik === 'decresc'
+        ? 'decresc.'
+        : token.dinamik;
+
     return (
       <span
+        title={pitchTitle}
         className={`relative inline-flex flex-col items-center leading-none ${
-          token.ditandaiMerah ? 'text-[#DC2626] dark:text-[#F08A80] font-bold' : ''
+          token.ditandaiMerah || token.isStandaloneDot
+            ? 'text-[#DC2626] dark:text-[#F08A80] font-bold'
+            : ''
         }`}
       >
         {kolLabels.length > 0 && (
@@ -248,30 +409,96 @@ function TokenRender({
             {kolLabels.join('')}
           </span>
         )}
-        <span
-          className={`relative inline-flex items-center justify-center text-[18px] font-medium px-0.5 ${
-            hasUnder2
-              ? 'underline decoration-double underline-offset-4'
-              : hasUnder1
-              ? 'underline underline-offset-4'
-              : ''
-          }`}
-        >
-          {tokenToAngkaText(token)}
-          {token.kromatik && (
-            <svg
-              viewBox="0 0 24 24"
-              className="absolute inset-0 w-full h-full pointer-events-none text-[#0F172A] dark:text-[#F3EFE8]"
-              aria-hidden="true"
-            >
-              {token.kromatik === 'naik' ? (
-                <line x1="4" y1="20" x2="20" y2="4" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
-              ) : (
-                <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
-              )}
+
+        {/* Ekspresi di atas nada: Fermata, Staccato (tebal & terpisah jauh), Tuplet 3/5/6, Legato */}
+        {token.ekspresi === 'fermata' && (
+          <svg viewBox="0 0 24 12" width="20" height="10" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
+            <path d="M 3 10 A 9 7 0 0 1 21 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <circle cx="12" cy="8" r="1.8" fill="currentColor" />
+          </svg>
+        )}
+        {token.ekspresi === 'staccato' && (
+          <svg viewBox="0 0 10 10" width="8" height="8" className="-mt-1 mb-1 pointer-events-none text-current" aria-hidden="true">
+            <circle cx="5" cy="4" r="2.6" fill="currentColor" />
+          </svg>
+        )}
+        {token.tuplet && (
+          <svg viewBox="0 0 28 11" width="24" height="10" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
+            <path d="M 2 9 Q 14 2 26 9" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            <text x="14" y="7" textAnchor="middle" fontSize="8" fontWeight="bold" fill="currentColor">
+              {token.tuplet}
+            </text>
+          </svg>
+        )}
+        {token.legato && (
+          <svg viewBox="0 0 32 8" width="28" height="7" className="-mt-0.5 mb-0.5 pointer-events-none text-current" aria-hidden="true">
+            <path d="M 1 7 Q 16 0 31 7" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+        )}
+
+        {/* Akor bertumpuk vertikal (nada terendah di bawah) + Arpeggio opsional */}
+        <span className="relative inline-flex items-center">
+          {token.ekspresi === 'arpeggio' && (
+            <svg viewBox="0 0 8 34" width="7" height="28" className="mr-0.5 pointer-events-none text-current" aria-hidden="true">
+              <path
+                d="M 4 1 Q 1 5 4 9 Q 7 13 4 17 Q 1 21 4 25 Q 7 29 4 33"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
             </svg>
           )}
+          <span className="inline-flex flex-col items-center">
+            {stackedUpper.map((st, idx) => (
+              <span key={idx} className="leading-none opacity-95 mb-0.5">
+                {renderSingleAngkaToneSvg({
+                  label: String(st.derajat),
+                  oktaf: st.oktaf,
+                  kromatik: st.kromatik,
+                  gayaOktaf,
+                  fontSizeClass: 'text-[14px]',
+                })}
+              </span>
+            ))}
+            <span
+              className={`relative inline-flex items-center justify-center ${
+                hasUnder2
+                  ? 'border-b-[3px] border-double border-current pb-0.5'
+                  : hasUnder1
+                  ? 'border-b-[1.5px] border-current pb-0.5'
+                  : ''
+              }`}
+            >
+              {renderSingleAngkaToneSvg({
+                label: baseLabel,
+                oktaf: token.tipe === 'nada' ? token.oktaf ?? 0 : 0,
+                kromatik: token.kromatik,
+                titik: token.titik,
+                gayaOktaf,
+                fontSizeClass,
+              })}
+              {token.tie && (
+                <svg
+                  viewBox="0 0 22 8"
+                  width="20"
+                  height="7"
+                  className="absolute -right-3 -bottom-1.5 pointer-events-none text-current"
+                  aria-hidden="true"
+                >
+                  <path d="M 1 1 Q 11 8 21 1" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              )}
+            </span>
+          </span>
         </span>
+
+        {dynText && (
+          <span className="mt-0.5 text-[10px] italic font-serif font-bold text-[#18181B] dark:text-[#E2A875] leading-none">
+            {dynText}
+          </span>
+        )}
+
         {resolvedCustomGlyph && (
           <span className={`absolute ${getAnchorPositionClass(resolvedCustomGlyph.anchor)}`}>
             <CustomSvgGlyphView
@@ -408,10 +635,12 @@ function AngkaContinuousBeamBar({
   cells,
   timeSpec,
   layer = 1,
+  position = 'bawah',
 }: {
   cells: Cell[];
   timeSpec: TimeSignatureSpec;
   layer?: LayerNumber;
+  position?: 'bawah' | 'atas';
 }) {
   const levels = cells.map((c) => getSubdivisionBeamLevel(c.lapisan?.[layer]));
   const maxLevel = Math.max(0, ...levels);
@@ -434,8 +663,8 @@ function AngkaContinuousBeamBar({
         const isEnd = !hasLvl || i === gEnd;
         if (runStart !== -1 && isEnd) {
           const runEnd = hasLvl && i === gEnd ? i : i - 1;
-          const x1 = runStart * cellW + 18;
-          const x2 = runEnd * cellW + cellW - 18;
+          const x1 = runStart * cellW + 16;
+          const x2 = runEnd * cellW + cellW - 16;
           lines.push({
             key: `g${grpIdx}-l${lvl}-${runStart}-${runEnd}`,
             x1,
@@ -454,7 +683,9 @@ function AngkaContinuousBeamBar({
     <svg
       viewBox={`0 0 ${totalW} 13`}
       preserveAspectRatio="none"
-      className="w-full h-[11px] mb-0.5 text-[#0F172A] dark:text-[#F3EFE8] pointer-events-none"
+      className={`w-full h-[10px] ${
+        position === 'atas' ? 'mb-0.5' : 'mt-0.5'
+      } text-[#0F172A] dark:text-[#F3EFE8] pointer-events-none`}
       aria-hidden="true"
     >
       {lines.map((ln) => (
@@ -492,6 +723,9 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   enableSs01,
   istirahatPanjangOtomatis,
   deskTexture,
+  posisiGarisDurasi = 'bawah',
+  gayaOktaf = 'titik',
+  ukuranHurufNotasi = 'sedang',
   showHandles,
   readOnly,
   onSelectCell,
@@ -696,7 +930,13 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                 {showPathetHeader ? (
                   <div className="font-semibold uppercase tracking-wide text-[#18181B] dark:text-[#E2A875]">
                     {scoreSistem === 'diatonis_umum'
-                      ? 'Diatonis Umum (12-TET)'
+                      ? TANGGA_NADA_INFO.diatonik_mayor.label
+                      : scoreSistem === 'diatonis_minor'
+                      ? TANGGA_NADA_INFO.diatonik_minor.label
+                      : scoreSistem === 'pentatonik_mayor'
+                      ? TANGGA_NADA_INFO.pentatonik_mayor.label
+                      : scoreSistem === 'pentatonik_minor'
+                      ? TANGGA_NADA_INFO.pentatonik_minor.label
                       : scoreSistem === 'kustom'
                       ? 'Tuning Embat Kustom'
                       : `Laras ${score.laras === 'slendro' ? 'Sléndro' : 'Pélog'} • Pathet ${score.pathet}`}
@@ -707,8 +947,15 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                   </div>
                 )}
                 <div className="font-mono-tabular text-[11px] text-[#526075] dark:text-[#B5AB9C] mt-0.5">
-                  1 = {score.nadaDasar} · {formatTimeSignatureLabel(scoreTimeSig)} · ♩= {score.tempo} BPM
-                  {scoreSistem !== 'diatonis_umum' && score.irama ? ` · Irama ${score.irama}` : ''}
+                  {formatKeySignatureLabel(score)} · {formatTimeSignatureLabel(scoreTimeSig)} ·{' '}
+                  {formatTempoDisplay(score.tempo, score.tempoIstilah)}
+                  {scoreSistem !== 'diatonis_umum' &&
+                  scoreSistem !== 'diatonis_minor' &&
+                  scoreSistem !== 'pentatonik_mayor' &&
+                  scoreSistem !== 'pentatonik_minor' &&
+                  score.irama
+                    ? ` · Irama ${score.irama}`
+                    : ''}
                 </div>
               </button>
             </div>
@@ -1029,13 +1276,16 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                       barisTangan: 'kanan' | 'kiri'
                                     ) => (
                                       <div className="space-y-0.5">
-                                        {showBeamOverlay && barisTangan === 'kanan' && (
-                                          <AngkaContinuousBeamBar
-                                            cells={cells}
-                                            timeSpec={effTimeSig}
-                                            layer={1}
-                                          />
-                                        )}
+                                        {showBeamOverlay &&
+                                          posisiGarisDurasi === 'atas' &&
+                                          barisTangan === 'kanan' && (
+                                            <AngkaContinuousBeamBar
+                                              cells={cells}
+                                              timeSpec={effTimeSig}
+                                              layer={1}
+                                              position="atas"
+                                            />
+                                          )}
                                         <div
                                           className="grid gap-1"
                                           style={{
@@ -1105,6 +1355,8 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         customPacks={customPacks}
                                                         useNativeFont={useNativeFont}
                                                         enableSs01={enableSs01}
+                                                        gayaOktaf={gayaOktaf}
+                                                        ukuranHurufNotasi={ukuranHurufNotasi}
                                                         supressIndividualUnderline
                                                       />
                                                       <TokenRender
@@ -1114,6 +1366,8 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         customPacks={customPacks}
                                                         useNativeFont={useNativeFont}
                                                         enableSs01={enableSs01}
+                                                        gayaOktaf={gayaOktaf}
+                                                        ukuranHurufNotasi={ukuranHurufNotasi}
                                                       />
                                                     </div>
                                                   ) : (
@@ -1139,6 +1393,8 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                             customPacks={customPacks}
                                                             useNativeFont={useNativeFont}
                                                             enableSs01={enableSs01}
+                                                            gayaOktaf={gayaOktaf}
+                                                            ukuranHurufNotasi={ukuranHurufNotasi}
                                                             supressIndividualUnderline={
                                                               showBeamOverlay && ly === 1
                                                             }
@@ -1209,8 +1465,29 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                             );
                                           })}
                                         </div>
+                                        {showBeamOverlay &&
+                                          posisiGarisDurasi === 'bawah' &&
+                                          barisTangan === 'kanan' && (
+                                            <AngkaContinuousBeamBar
+                                              cells={cells}
+                                              timeSpec={effTimeSig}
+                                              layer={1}
+                                              position="bawah"
+                                            />
+                                          )}
                                       </div>
                                     );
+
+                                    const barlineCls =
+                                      gtr.garisBirama === 'ganda'
+                                        ? 'border-r-[4px] border-r-[#0F172A] dark:border-r-[#F3EFE8] border-double'
+                                        : gtr.garisBirama === 'ulang_buka'
+                                        ? 'border-l-[3px] border-l-[#0F172A] dark:border-l-[#F3EFE8]'
+                                        : gtr.garisBirama === 'ulang_tutup'
+                                        ? 'border-r-[3px] border-r-[#0F172A] dark:border-r-[#F3EFE8]'
+                                        : effectiveNotasi === 'angka'
+                                        ? 'border-r-[1.5px] border-r-[#0F172A]/45 dark:border-r-[#F3EFE8]/40'
+                                        : '';
 
                                     return (
                                       <div
@@ -1219,8 +1496,18 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                           badBeat
                                             ? 'border-[#B45309]/60 bg-[#B45309]/5'
                                             : 'border-[#EEF1F6] dark:border-[#3A342C]'
-                                        }`}
+                                        } ${barlineCls}`}
                                       >
+                                        {gtr.garisBirama === 'ulang_buka' && (
+                                          <span className="absolute -left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#0F172A] dark:text-[#F3EFE8] bg-white dark:bg-[#1A1815] px-0.5 select-none">
+                                            |:
+                                          </span>
+                                        )}
+                                        {gtr.garisBirama === 'ulang_tutup' && (
+                                          <span className="absolute -right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#0F172A] dark:text-[#F3EFE8] bg-white dark:bg-[#1A1815] px-0.5 select-none">
+                                            :|
+                                          </span>
+                                        )}
                                         {(showHandles ||
                                           gtr.biramaOverride ||
                                           effTimeSig.mode === 'bebas') && (
@@ -1317,7 +1604,26 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                           </div>
                                         )}
 
-                                        {renderCellRow(gtr.sel, 'kanan')}
+                                        {gtr.istirahatPenuh ? (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              onSelectCell({
+                                                bagianIdx: bi,
+                                                instrumenIdx: ii,
+                                                gatraIdx: gi,
+                                                selIdx: 0,
+                                                barisTangan: 'kanan',
+                                              })
+                                            }
+                                            className="w-full min-h-[42px] flex items-center justify-center font-serif text-xl font-bold tracking-widest text-[#0F172A] dark:text-[#F3EFE8] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] rounded"
+                                            title="Istirahat satu birama penuh — klik untuk menyunting"
+                                          >
+                                            ) 0 (
+                                          </button>
+                                        ) : (
+                                          renderCellRow(gtr.sel, 'kanan')
+                                        )}
 
                                         {twoRow && gtr.selKiri && (
                                           <>

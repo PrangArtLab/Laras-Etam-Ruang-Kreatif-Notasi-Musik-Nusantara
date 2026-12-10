@@ -8,7 +8,7 @@ import {
   Music2,
   X,
 } from 'lucide-react';
-import { Laras, NotationMode, Pathet, Score } from '../model/types';
+import { Laras, NotationMode, Pathet, Score, SistemNada } from '../model/types';
 import { BUILTIN_PRESETS } from '../model/presets';
 import {
   createDefaultEngravingRules,
@@ -16,6 +16,12 @@ import {
   createInstrumentTrack,
   genId,
 } from '../model/migration';
+import {
+  findTempoTermByBpm,
+  getTempoTermInfo,
+  KEY_SIGNATURES,
+  TEMPO_TERMS,
+} from '../notasi/teoriAngka';
 
 interface QuickStartModalProps {
   recentScores: Score[];
@@ -55,30 +61,44 @@ export function QuickStartModal({
   const [judul, setJudul] = useState('Gending Baru');
   const [notasi, setNotasi] = useState<NotationMode>(defaultNotasi);
   const [laras, setLaras] = useState<Laras>(defaultLaras);
+  const [sistemNada, setSistemNada] = useState<SistemNada>(
+    defaultNotasi === 'angka' ? 'diatonis_umum' : defaultLaras
+  );
   const [pathet, setPathet] = useState<Pathet>(defaultPathet);
+  const [keySigId, setKeySigId] = useState('0n');
+  const [tempoIstilah, setTempoIstilah] = useState(
+    findTempoTermByBpm(defaultTempo).istilah
+  );
+  const [tempoBpm, setTempoBpm] = useState(defaultTempo);
   const [gatraCount, setGatraCount] = useState(8);
   const jsonRef = useRef<HTMLInputElement>(null);
   const midiRef = useRef<HTMLInputElement>(null);
 
   const handleCreateCustom = () => {
-    const track = createInstrumentTrack('balungan', Math.max(1, gatraCount));
+    const instType = notasi === 'angka' ? 'vokal' : 'balungan';
+    const track = createInstrumentTrack(instType, Math.max(1, gatraCount));
     const gatraList = [];
     for (let i = 0; i < Math.max(1, gatraCount); i += 1) {
       gatraList.push(createEmptyGatra(i + 1, false));
     }
     track.gatra = gatraList;
+    const keySpec = KEY_SIGNATURES.find((k) => k.id === keySigId) ?? KEY_SIGNATURES[0];
     const now = new Date().toISOString();
     const score: Score = {
       id: genId('score'),
       versi: 3,
-      judul: judul.trim() || 'Gending Baru',
+      judul: judul.trim() || (notasi === 'angka' ? 'Lagu Not Angka Baru' : 'Gending Baru'),
       notasi,
       inputAktif: notasi === 'angka' ? 'angka' : 'kepatihan',
       laras,
+      sistemNada,
       pathet,
-      irama: 'I',
-      nadaDasar: 'C4',
-      tempo: defaultTempo,
+      irama: notasi === 'angka' ? '' : 'I',
+      nadaDasar: keySpec.nadaDasar,
+      tandaKunci: { jumlah: keySpec.jumlah, jenis: keySpec.jenis },
+      modeTonic: sistemNada === 'diatonis_minor' || sistemNada === 'pentatonik_minor' ? 'minor' : 'mayor',
+      tempo: Math.max(10, Math.min(240, tempoBpm || defaultTempo)),
+      tempoIstilah,
       birama: '4/4',
       gatraPerBaris: 4,
       kertas: defaultPaper,
@@ -87,13 +107,20 @@ export function QuickStartModal({
       tampilkanHeaderCetak: true,
       tampilkanNomorHalaman: true,
       bentukGendhing: {
-        nama: 'Ladrang',
+        nama: notasi === 'angka' ? 'Not Angka' : 'Ladrang',
         gatraPerKenong: 2,
         gatraPerKempul: 2,
         gatraPerKethuk: 1,
       },
       aturanUkiran: createDefaultEngravingRules(),
-      bagian: [{ id: genId('bagian'), label: 'Bagian I (Umpak)', instrumen: [track] }],
+      bagian: [
+        {
+          id: genId('bagian'),
+          label: notasi === 'angka' ? 'Lagu' : 'Bagian I (Umpak)',
+          sistemNada,
+          instrumen: [track],
+        },
+      ],
       dibuat: now,
       diperbarui: now,
     };
@@ -135,22 +162,71 @@ export function QuickStartModal({
                   <span>Notasi</span>
                   <select
                     value={notasi}
-                    onChange={(e) => setNotasi(e.target.value as NotationMode)}
+                    onChange={(e) => {
+                      const nextMode = e.target.value as NotationMode;
+                      setNotasi(nextMode);
+                      if (nextMode === 'angka' && (sistemNada === 'pelog' || sistemNada === 'slendro')) {
+                        setSistemNada('diatonis_umum');
+                      } else if (nextMode === 'kepatihan' && sistemNada !== 'pelog' && sistemNada !== 'slendro') {
+                        setSistemNada(laras);
+                      }
+                    }}
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="kepatihan">Kepatihan</option>
                     <option value="angka">Not Angka</option>
+                    <option value="ganda">Ganda</option>
                   </select>
                 </label>
                 <label className="block space-y-1">
-                  <span>Laras</span>
+                  <span>Sistem / Tangga Nada</span>
                   <select
-                    value={laras}
-                    onChange={(e) => setLaras(e.target.value as Laras)}
+                    value={sistemNada}
+                    onChange={(e) => {
+                      const next = e.target.value as SistemNada;
+                      setSistemNada(next);
+                      if (next === 'pelog' || next === 'slendro') setLaras(next);
+                    }}
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
-                    <option value="pelog">Pélog</option>
-                    <option value="slendro">Sléndro</option>
+                    <option value="diatonis_umum">Diatonik Mayor</option>
+                    <option value="diatonis_minor">Diatonik Minor</option>
+                    <option value="pentatonik_mayor">Pentatonik Mayor</option>
+                    <option value="pentatonik_minor">Pentatonik Minor</option>
+                    <option value="pelog">Laras Pélog</option>
+                    <option value="slendro">Laras Sléndro</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span>Tanda Kunci</span>
+                  <select
+                    value={keySigId}
+                    onChange={(e) => setKeySigId(e.target.value)}
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  >
+                    {KEY_SIGNATURES.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.labelSimbol} (1={k.doMayor})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span>Tempo ({tempoBpm} BPM)</span>
+                  <select
+                    value={tempoIstilah}
+                    onChange={(e) => {
+                      setTempoIstilah(e.target.value);
+                      const spec = getTempoTermInfo(e.target.value);
+                      if (spec) setTempoBpm(spec.defaultBpm);
+                    }}
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  >
+                    {TEMPO_TERMS.map((t) => (
+                      <option key={t.istilah} value={t.istilah}>
+                        {t.istilah} ({t.defaultBpm})
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="block space-y-1">

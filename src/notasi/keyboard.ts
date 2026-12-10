@@ -27,7 +27,8 @@ export type KeyAction =
   | { type: 'push_modifier'; mod: string }
   | { type: 'set_plesedan'; degree: 1 | 2 | 3 | 4 | 5 | 6 | 7 }
   | { type: 'start_kempyung' }
-  | { type: 'toggle_kromatik'; kind: 'naik' | 'turun' }
+  | { type: 'toggle_kromatik'; kind: 'naik' | 'turun' | 'pugar' }
+  | { type: 'toggle_titik' }
   | {
       type: 'insert_note';
       derajat: 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -122,7 +123,7 @@ const PLAIN_KENDHANG_MAP: Record<string, string> = {
   KeyV: 'dhet',
 };
 
-function checkSlendroAllowed(
+function checkScaleAllowed(
   deg: 1 | 2 | 3 | 4 | 5 | 6 | 7,
   laras: Laras,
   sistemNada?: SistemNada
@@ -132,6 +133,15 @@ function checkSlendroAllowed(
     return {
       type: 'error',
       message: `Nada ${deg} tidak ada di laras sléndro.`,
+    };
+  }
+  if (
+    (effectiveSistem === 'pentatonik_mayor' || effectiveSistem === 'pentatonik_minor') &&
+    (deg === 4 || deg === 7)
+  ) {
+    return {
+      type: 'error',
+      message: `Nada ${deg} bukan nada tangga nada pentatonik.`,
     };
   }
   return null;
@@ -166,7 +176,7 @@ export function mapKeyEventToAction(
   // Handle sequence 8 -> 7 or 9 -> 7
   if (ctx.pendingSequence) {
     if ((code === 'Digit7' || code === 'Numpad7') && !shiftKey && !altKey) {
-      const slendroErr = checkSlendroAllowed(7, ctx.laras, ctx.sistemNada);
+      const slendroErr = checkScaleAllowed(7, ctx.laras, ctx.sistemNada);
       if (slendroErr) return slendroErr;
       return {
         type: 'insert_note',
@@ -239,18 +249,21 @@ export function mapKeyEventToAction(
       return { type: 'shift_active_octave', delta: -1 };
     }
     if (!shiftKey && !altKey && code === 'Period') {
-      return { type: 'insert_sela' };
+      return { type: 'toggle_titik' };
     }
     if (!shiftKey && !altKey && code === 'Slash') {
       return { type: 'toggle_kromatik', kind: 'naik' };
     }
-    if (!shiftKey && !altKey && code === 'Backslash') {
+    if (!shiftKey && !altKey && (code === 'Backslash' || code === 'KeyB')) {
       return { type: 'toggle_kromatik', kind: 'turun' };
+    }
+    if (!shiftKey && !altKey && code === 'KeyN') {
+      return { type: 'toggle_kromatik', kind: 'pugar' };
     }
 
     const digit = DIGIT_CODES[code];
     if (digit !== undefined && !altKey) {
-      const err = checkSlendroAllowed(digit, ctx.laras, ctx.sistemNada);
+      const err = checkScaleAllowed(digit, ctx.laras, ctx.sistemNada);
       if (err) return err;
       return {
         type: 'insert_note',
@@ -268,7 +281,7 @@ export function mapKeyEventToAction(
   // Angka 1–7 (tengah atau Shift = tinggi)
   const digit = DIGIT_CODES[code];
   if (digit !== undefined) {
-    const err = checkSlendroAllowed(digit, ctx.laras, ctx.sistemNada);
+    const err = checkScaleAllowed(digit, ctx.laras, ctx.sistemNada);
     if (err) return err;
     return {
       type: 'insert_note',
@@ -297,7 +310,7 @@ export function mapKeyEventToAction(
     if (shiftKey) {
       return { type: 'set_plesedan', degree: lowerLetterDeg };
     }
-    const err = checkSlendroAllowed(lowerLetterDeg, ctx.laras, ctx.sistemNada);
+    const err = checkScaleAllowed(lowerLetterDeg, ctx.laras, ctx.sistemNada);
     if (err) return err;
     return {
       type: 'insert_note',

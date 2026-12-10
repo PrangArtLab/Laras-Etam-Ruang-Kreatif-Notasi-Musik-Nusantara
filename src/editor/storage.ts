@@ -59,6 +59,9 @@ export function getDefaultPreferences(): EditorPreferences {
     tampilkanStatusBar: true,
     tampilkanPenandaTersembunyi: false,
     deskTexture: 'klasik',
+    posisiGarisDurasi: 'bawah',
+    gayaOktaf: 'titik',
+    ukuranHurufNotasi: 'sedang',
     pintasan: {
       save: 'Ctrl+S',
       print: 'Ctrl+P',

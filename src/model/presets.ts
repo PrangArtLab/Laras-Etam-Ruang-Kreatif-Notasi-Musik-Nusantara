@@ -649,7 +649,150 @@ function createGongKebyarBali(): Score {
   };
 }
 
+function createTwinkleNotAngka(): Score {
+  const now = new Date().toISOString();
+  const ext = (): Token => ({ tipe: 'perpanjangan' });
+  return {
+    id: genId('score'),
+    versi: 3,
+    judul: 'Twinkle, Twinkle, Little Star',
+    subjudul: 'Contoh Lagu Not Angka 4/4 (1 = C · Diatonik Mayor)',
+    pengarang: 'Lagu Rakyat (Jane Taylor / Mozart)',
+    sumber: 'Koleksi Contoh Pembelajaran Not Angka',
+    notasi: 'angka',
+    inputAktif: 'angka',
+    laras: 'pelog',
+    sistemNada: 'diatonis_umum',
+    pathet: 'nem',
+    irama: '',
+    nadaDasar: 'C4',
+    tandaKunci: { jumlah: 0, jenis: 'natural' },
+    modeTonic: 'mayor',
+    tempo: 100,
+    tempoIstilah: 'Allegretto',
+    birama: '4/4',
+    biramaSpec: parseTimeSignatureString('4/4'),
+    gatraPerBaris: 4,
+    kertas: 'A4',
+    orientasi: 'portrait',
+    marginMm: 15,
+    tampilkanHeaderCetak: true,
+    tampilkanNomorHalaman: true,
+    bentukGendhing: {
+      nama: 'Not Angka',
+      gatraPerKenong: 4,
+      gatraPerKempul: 2,
+      gatraPerKethuk: 1,
+    },
+    aturanUkiran: createDefaultEngravingRules(),
+    bagian: [
+      {
+        id: genId('bagian'),
+        label: 'Lagu Utama',
+        sistemNada: 'diatonis_umum',
+        instrumen: [
+          {
+            id: genId('inst'),
+            jenis: 'vokal',
+            label: 'Melodi Vokal',
+            notasiTampil: 'angka',
+            lapisanAktif: 1,
+            midiConfig: createDefaultMidiConfig('piano'),
+            gatra: [
+              makeGatra(
+                1,
+                [note(1, 0, [], '', { dinamik: 'mf' }), note(1, 0), note(5, 0), note(5, 0)],
+                ['Twin-', 'kle,', 'twin-', 'kle,'],
+                ['C', '', '', '']
+              ),
+              makeGatra(
+                2,
+                [note(6, 0), note(6, 0), note(5, 0), ext()],
+                ['lit-', 'tle', 'star,', '_'],
+                ['F', '', 'C', '']
+              ),
+              makeGatra(
+                3,
+                [note(4, 0), note(4, 0), note(3, 0), note(3, 0)],
+                ['How', 'I', 'won-', 'der'],
+                ['Dm', '', 'C', '']
+              ),
+              makeGatra(
+                4,
+                [note(2, 0), note(2, 0), note(1, 0), ext()],
+                ['what', 'you', 'are!', '_'],
+                ['G7', '', 'C', '']
+              ),
+              makeGatra(
+                5,
+                [note(5, 0), note(5, 0), note(4, 0), note(4, 0)],
+                ['Up', 'a-', 'bove', 'the'],
+                ['C', '', 'F', '']
+              ),
+              makeGatra(
+                6,
+                [note(3, 0), note(3, 0), note(2, 0), ext()],
+                ['world', 'so', 'high,', '_'],
+                ['C', '', 'G', '']
+              ),
+              makeGatra(
+                7,
+                [note(5, 0), note(5, 0), note(4, 0), note(4, 0)],
+                ['Like', 'a', 'dia-', 'mond'],
+                ['C', '', 'F', '']
+              ),
+              makeGatra(
+                8,
+                [note(3, 0), note(3, 0), note(2, 0), ext()],
+                ['in', 'the', 'sky.', '_'],
+                ['C', '', 'G', '']
+              ),
+              makeGatra(
+                9,
+                [note(1, 0), note(1, 0), note(5, 0), note(5, 0)],
+                ['Twin-', 'kle,', 'twin-', 'kle,'],
+                ['C', '', '', '']
+              ),
+              makeGatra(
+                10,
+                [note(6, 0), note(6, 0), note(5, 0), ext()],
+                ['lit-', 'tle', 'star,', '_'],
+                ['F', '', 'C', '']
+              ),
+              makeGatra(
+                11,
+                [note(4, 0), note(4, 0), note(3, 0), note(3, 0)],
+                ['How', 'I', 'won-', 'der'],
+                ['Dm', '', 'C', '']
+              ),
+              {
+                ...makeGatra(
+                  12,
+                  [note(2, 0), note(2, 0), note(1, 0, [], '', { ekspresi: 'fermata' }), ext()],
+                  ['what', 'you', 'are.', '_'],
+                  ['G7', '', 'C', '']
+                ),
+                garisBirama: 'ganda',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    dibuat: now,
+    diperbarui: now,
+  };
+}
+
 export const BUILTIN_PRESETS: ScorePreset[] = [
+  {
+    id: 'twinkle-not-angka',
+    nama: 'Twinkle Twinkle Little Star (Not Angka 4/4)',
+    deskripsi: 'Contoh lagu Not Angka 1 = C Diatonik Mayor lengkap dengan akor dan lirik.',
+    laras: 'pelog',
+    bentuk: 'Not Angka 4/4',
+    create: createTwinkleNotAngka,
+  },
   {
     id: 'raja-manggala',
     nama: 'Ladrang Råjå Manggålå',

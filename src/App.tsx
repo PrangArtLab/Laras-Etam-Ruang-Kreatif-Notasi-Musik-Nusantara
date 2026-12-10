@@ -107,7 +107,11 @@ import {
   generateGenericUnicodeTxt,
   generateKridhamardawaTxt,
 } from './export/exportTxt';
-import { downloadScoreJson, importScoreFromJsonString } from './export/exportJson';
+import {
+  downloadNeutralAngkaJson,
+  downloadScoreJson,
+  importScoreFromJsonString,
+} from './export/exportJson';
 import { downloadScoreMidi } from './export/exportMidi';
 import { downloadScorePngPages } from './export/exportPng';
 import { downloadScoreWav } from './export/exportWav';
@@ -1319,6 +1323,9 @@ export default function App() {
         case 'toggle_kromatik':
           dispatch({ type: 'TOGGLE_KROMATIK', mode: action.kind });
           break;
+        case 'toggle_titik':
+          dispatch({ type: 'TOGGLE_TITIK' });
+          break;
         case 'insert_note':
           if (
             lockedDuration !== 'none' &&
@@ -2144,6 +2151,7 @@ export default function App() {
       }
     },
     onToggleKromatik: (kind) => dispatch({ type: 'TOGGLE_KROMATIK', mode: kind }),
+    onToggleTitik: () => dispatch({ type: 'TOGGLE_TITIK' }),
     onInsertCustomGlyph: (pack, glyphId, kode) =>
       dispatch({
         type: 'INSERT_CUSTOM_GLYPH',
@@ -2380,6 +2388,21 @@ export default function App() {
         },
       });
     },
+    onSetGatraBarline: (bagianIdx, instrumenIdx, gatraIdx, garisBirama) =>
+      dispatch({
+        type: 'SET_GATRA_BARLINE',
+        bagianIdx,
+        instrumenIdx,
+        gatraIdx,
+        garisBirama,
+      }),
+    onToggleFullBarRest: (bagianIdx, instrumenIdx, gatraIdx) =>
+      dispatch({
+        type: 'TOGGLE_FULL_BAR_REST',
+        bagianIdx,
+        instrumenIdx,
+        gatraIdx,
+      }),
   };
 
   return (
@@ -2434,6 +2457,7 @@ export default function App() {
             downloadTextFile(generateGenericUnicodeTxt(score), `${slug}-unicode.txt`);
           }}
           onExportJson={() => downloadScoreJson(score)}
+          onExportNeutralAngkaJson={() => downloadNeutralAngkaJson(score)}
           onExportWav={(sr) => void handleExportWav(sr)}
           onExportMidi={() => downloadScoreMidi(score, tuning)}
           onShareReadOnly={() => void handleShareReadOnly()}
@@ -2835,6 +2859,7 @@ export default function App() {
               onOpenBirama={() => setBiramaModalTarget({ scope: 'score' })}
               onOpenCustomStudio={() => setShowCustomStudio(true)}
               onOpenInstrumentSelector={() => setShowInstrumentModal(true)}
+              onExportNeutralAngkaJson={() => downloadNeutralAngkaJson(score)}
             />
           )}
 
@@ -3012,6 +3037,9 @@ export default function App() {
                 enableSs01={prefs.aktifkanSs01}
                 istirahatPanjangOtomatis={prefs.istirahatPanjangOtomatis}
                 deskTexture={prefs.deskTexture ?? 'klasik'}
+                posisiGarisDurasi={prefs.posisiGarisDurasi ?? 'bawah'}
+                gayaOktaf={prefs.gayaOktaf ?? 'titik'}
+                ukuranHurufNotasi={prefs.ukuranHurufNotasi ?? 'sedang'}
                 showHandles={Boolean(prefs.tampilkanPenandaTersembunyi)}
                 readOnly={readOnlyShare}
                 customPacks={customPacks}
@@ -3237,6 +3265,7 @@ export default function App() {
                 }
               }}
               onToggleKromatik={(kind) => dispatch({ type: 'TOGGLE_KROMATIK', mode: kind })}
+              onToggleTitik={() => dispatch({ type: 'TOGGLE_TITIK' })}
               onSetPlesedan={(deg) => dispatch({ type: 'SET_PLESEDAN', degree: deg })}
               onStartKempyung={() => dispatch({ type: 'START_KEMPYUNG' })}
               onInsertKendhang={(kode) => dispatch({ type: 'INSERT_KENDHANG', kode })}

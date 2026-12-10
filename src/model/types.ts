@@ -1,6 +1,13 @@
 export type Laras = 'slendro' | 'pelog';
 
-export type SistemNada = 'diatonis_umum' | 'slendro' | 'pelog' | 'kustom';
+export type SistemNada =
+  | 'diatonis_umum'
+  | 'diatonis_minor'
+  | 'pentatonik_mayor'
+  | 'pentatonik_minor'
+  | 'slendro'
+  | 'pelog'
+  | 'kustom';
 
 export type Pathet = 'nem' | 'sanga' | 'manyura' | 'lima' | 'barang' | 'bem';
 
@@ -160,12 +167,37 @@ export interface KempyungPair {
   oktaf: -2 | -1 | 0 | 1 | 2;
 }
 
+export type DynamicMarking =
+  | 'pp'
+  | 'p'
+  | 'mp'
+  | 'mf'
+  | 'f'
+  | 'ff'
+  | 'cresc'
+  | 'decresc';
+
+export type ExpressionMarking = 'staccato' | 'fermata' | 'arpeggio';
+
+export interface StackedChordTone {
+  derajat: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  oktaf: -2 | -1 | 0 | 1 | 2;
+  kromatik?: 'naik' | 'turun' | 'pugar';
+}
+
 export interface Token {
   tipe: 'nada' | 'sela' | 'perpanjangan' | 'penanda' | 'kendhang' | 'lirik' | 'teks' | 'kustom';
   derajat?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   oktaf?: -2 | -1 | 0 | 1 | 2;
   oktafAlt7?: boolean;
-  kromatik?: 'naik' | 'turun';
+  kromatik?: 'naik' | 'turun' | 'pugar';
+  titik?: 0 | 1 | 2;
+  dinamik?: DynamicMarking;
+  ekspresi?: ExpressionMarking;
+  legato?: boolean;
+  tie?: boolean;
+  nadaTumpuk?: StackedChordTone[];
+  isStandaloneDot?: boolean;
   simbolAkor?: string;
   tuplet?: 3 | 5 | 6;
   customGlyph?: {
@@ -209,6 +241,8 @@ export interface Gatra {
   sel: Cell[];
   selKiri?: Cell[];
   biramaOverride?: TimeSignatureSpec;
+  garisBirama?: 'tunggal' | 'ganda' | 'ulang_buka' | 'ulang_tutup';
+  istirahatPenuh?: boolean;
   namaTabuhan?: string;
   komentar?: string;
   systemBreak?: boolean;
@@ -282,7 +316,13 @@ export interface Score {
   pathet: Pathet;
   irama: Irama;
   nadaDasar: string;
+  tandaKunci?: {
+    jumlah: number;
+    jenis: 'natural' | 'kres' | 'mol';
+  };
+  modeTonic?: 'mayor' | 'minor';
   tempo: number;
+  tempoIstilah?: string;
   birama: string;
   biramaSpec?: TimeSignatureSpec;
   gatraPerBaris: number;
@@ -350,6 +390,9 @@ export interface EditorPreferences {
   tampilkanStatusBar: boolean;
   tampilkanPenandaTersembunyi?: boolean;
   deskTexture?: DeskTexture;
+  posisiGarisDurasi?: 'bawah' | 'atas';
+  gayaOktaf?: 'titik' | 'garis';
+  ukuranHurufNotasi?: 'kecil' | 'sedang' | 'besar';
   pintasan: EditorShortcutMap;
   kamusPemutaran: PlaybackDictionary;
 }

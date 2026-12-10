@@ -51,6 +51,7 @@ interface TopBarProps {
   onExportTxtKridhamardawa: () => void;
   onExportTxtUnicode: () => void;
   onExportJson: () => void;
+  onExportNeutralAngkaJson?: () => void;
   onExportWav: (sampleRate: 44100 | 48000) => void;
   onExportMidi: () => void;
   onShareReadOnly: () => void;
@@ -85,6 +86,7 @@ export function TopBar({
   onExportTxtKridhamardawa,
   onExportTxtUnicode,
   onExportJson,
+  onExportNeutralAngkaJson,
   onExportWav,
   onExportMidi,
   onShareReadOnly,
@@ -411,8 +413,21 @@ export function TopBar({
                       className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2.5 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
                     >
                       <FileCode className="w-3.5 h-3.5" />
-                      <span>Partitur JSON (.json)</span>
+                      <span>Partitur JSON (.laras.json)</span>
                     </button>
+                    {onExportNeutralAngkaJson && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          onExportNeutralAngkaJson();
+                        }}
+                        className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2.5 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                      >
+                        <FileCode className="w-3.5 h-3.5" />
+                        <span>JSON Not Angka (.notangka.json)</span>
+                      </button>
+                    )}
                     <div className="my-1 border-t border-[#E2E6EE] dark:border-[#322D27]" />
                     <button
                       type="button"

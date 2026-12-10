@@ -17,6 +17,7 @@ import { getTokenBeatWeight } from '../model/validation';
 import { getNoteFrequency, DEFAULT_TUNING } from '../notasi/tuning';
 import { getInstrumentCatalogEntry } from '../notasi/midiInstruments';
 import { resolveCustomGlyph } from '../notasi/customNotation';
+import { getDynamicGainMultiplier, resolveBarAccidentals } from '../notasi/teoriAngka';
 
 export type LoopMode = 'none' | 'score' | 'section' | 'gongan' | 'selection';
 
@@ -25,6 +26,7 @@ export interface PlaybackEvent {
   durationSec: number;
   frequencyHz: number;
   kempyungFreqHz?: number;
+  gainMultiplier?: number;
   instrument: InstrumentType;
   timbreFamily?: string;
   gmProgram?: number;
@@ -155,8 +157,8 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
       gatraVisitOrder.push(gi);
 
       const gtr = primaryTrack?.gatra[gi];
-      let hasOpen = false;
-      let hasClose = false;
+      let hasOpen = gtr?.garisBirama === 'ulang_buka';
+      let hasClose = gtr?.garisBirama === 'ulang_tutup';
       let hasBackToS = false;
       gtr?.sel.forEach((cell) => {
         const tok = cell.lapisan?.[1];
@@ -218,12 +220,16 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
         let cellWeight = 1;
         let pauseHereSec = 0;
         let suwukHere = false;
+        let fermataScale = 1;
 
         for (const ins of bag.instrumen) {
           const tok = ins.gatra[gIdx]?.sel[si]?.lapisan?.[1];
           if (!tok) continue;
           if (tok.tipe === 'nada' || tok.tipe === 'sela') {
             cellWeight = getTokenBeatWeight(tok) || 1;
+          }
+          if (tok.ekspresi === 'fermata') {
+            fermataScale = 1.75;
           }
           if (tok.kode === 'D' || tok.mod?.includes('D')) {
             currentBpm = Math.max(24, currentBpm * dict.lambatFactor);
@@ -242,7 +248,8 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
 
         // Pada birama berpenyebut 8 tanpa J/K, tiap sel mewakili 1/8 ketukan (0.5 quarter note)
         const baseDenomScale = effSpec.penyebut === 8 ? 0.5 : effSpec.penyebut === 2 ? 2 : 1;
-        const beatDurationSec = (60 / currentBpm) * iramaFactor * cellWeight * baseDenomScale;
+        const beatDurationSec =
+          (60 / currentBpm) * iramaFactor * cellWeight * baseDenomScale * fermataScale;
 
         if (opts.includeMetronome) {
           const accent = accentPattern[si] ?? 'soft';
@@ -261,7 +268,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
           if (selectedSet && !selectedSet.has(cellKey)) return;
 
           const gtr = ins.gatra[gIdx];
-          if (!gtr) return;
+          if (!gtr || gtr.istirahatPenuh) return;
           const cat = getInstrumentCatalogEntry(ins.jenis);
           const midiCfg = ins.midiConfig;
           const timbreFamily = midiCfg?.timbreFamily ?? cat.timbreFamily;
@@ -270,6 +277,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
           const midiChannel = trackChannels[ii];
           const octShift = midiCfg?.octaveTranspose ?? cat.octaveTranspose;
 
+          const barAccidentals = resolveBarAccidentals(gtr.sel, 1);
           const cellList = [gtr.sel[si], gtr.selKiri?.[si]];
 
           cellList.forEach((cell, handIdx) => {
@@ -281,12 +289,14 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
               const glyph = resolveCustomGlyph(tok.customGlyph, customPacks, score);
               const extraCents =
                 glyph?.audioAction.type === 'cent_shift' ? glyph.audioAction.centShift ?? 0 : 0;
+              const dynGain = getDynamicGainMultiplier(tok.dinamik);
 
               if (tok.tipe === 'kendhang' || isPerc) {
                 events.push({
                   startTimeSec: cursorSec,
                   durationSec: 0.25,
                   frequencyHz: 110,
+                  gainMultiplier: dynGain,
                   instrument: ins.jenis,
                   timbreFamily,
                   gmProgram,
@@ -310,6 +320,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   startTimeSec: cursorSec,
                   durationSec: Math.max(0.25, beatDurationSec),
                   frequencyHz: 261.63,
+                  gainMultiplier: dynGain,
                   instrument: ins.jenis,
                   timbreFamily,
                   gmProgram,
@@ -327,6 +338,24 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
               }
 
               if (tok.tipe === 'nada' && tok.derajat) {
+                // Jika terikat (tie) dari nada sebelumnya dengan angka sama, perpanjang durasi event terakhir
+                const prevCellTok = si > 0 ? gtr.sel[si - 1]?.lapisan?.[ly] : null;
+                if (
+                  prevCellTok?.tie &&
+                  prevCellTok.tipe === 'nada' &&
+                  prevCellTok.derajat === tok.derajat &&
+                  (prevCellTok.oktaf ?? 0) === (tok.oktaf ?? 0) &&
+                  events.length > 0
+                ) {
+                  const lastEv = events[events.length - 1];
+                  if (lastEv.instrument === ins.jenis) {
+                    lastEv.durationSec += beatDurationSec;
+                    return;
+                  }
+                }
+
+                const effAccidental =
+                  ly === 1 && handIdx === 0 ? barAccidentals[si] ?? tok.kromatik : tok.kromatik;
                 const freq = getNoteFrequency(
                   tok.derajat,
                   tok.oktaf ?? 0,
@@ -336,7 +365,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   tuning,
                   {
                     sistemNada: activeSistem,
-                    kromatik: tok.kromatik,
+                    kromatik: effAccidental,
                     extraCents,
                     octaveTranspose: octShift,
                   }
@@ -387,12 +416,17 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                     !isKenong);
 
                 const isKethuk = mods.includes('=');
+                const noteDuration =
+                  tok.ekspresi === 'staccato'
+                    ? Math.max(0.12, beatDurationSec * 0.52)
+                    : Math.max(0.18, beatDurationSec * 1.1);
 
                 events.push({
                   startTimeSec: cursorSec,
-                  durationSec: Math.max(0.18, beatDurationSec * 1.1),
+                  durationSec: noteDuration,
                   frequencyHz: freq,
                   ...(kempyungFreq ? { kempyungFreqHz: kempyungFreq } : {}),
+                  gainMultiplier: dynGain,
                   instrument: ins.jenis,
                   timbreFamily,
                   gmProgram,
@@ -420,6 +454,44 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                     barisTangan: handIdx === 1 ? 'kiri' : 'kanan',
                   },
                 });
+
+                // Akor bertumpuk (nadaTumpuk) dengan arpeggio opsional
+                if (tok.nadaTumpuk && tok.nadaTumpuk.length > 0) {
+                  tok.nadaTumpuk.forEach((st, stIdx) => {
+                    const stFreq = getNoteFrequency(
+                      st.derajat,
+                      st.oktaf,
+                      activeLaras,
+                      activePathet,
+                      score.nadaDasar,
+                      tuning,
+                      {
+                        sistemNada: activeSistem,
+                        kromatik: st.kromatik,
+                        octaveTranspose: octShift,
+                      }
+                    );
+                    events.push({
+                      startTimeSec:
+                        cursorSec + (tok.ekspresi === 'arpeggio' ? (stIdx + 1) * 0.032 : 0),
+                      durationSec: noteDuration,
+                      frequencyHz: stFreq,
+                      gainMultiplier: dynGain * 0.78,
+                      instrument: ins.jenis,
+                      timbreFamily,
+                      gmProgram,
+                      midiChannel,
+                      isPercussion: false,
+                      address: {
+                        bagianIdx: bi,
+                        instrumenIdx: ii,
+                        gatraIdx: gIdx,
+                        selIdx: si,
+                        barisTangan: handIdx === 1 ? 'kiri' : 'kanan',
+                      },
+                    });
+                  });
+                }
               }
             });
           });

@@ -10,6 +10,15 @@ import {
   SistemNada,
 } from '../model/types';
 import { DEFAULT_ENGRAVING_RULES, getEffectiveSistemNada } from '../model/migration';
+import {
+  findKeySignatureByDo,
+  findKeySignatureBySpec,
+  findTempoTermByBpm,
+  formatKeySignatureLabel,
+  getTempoTermInfo,
+  KEY_SIGNATURES,
+  TEMPO_TERMS,
+} from '../notasi/teoriAngka';
 
 interface ScoreHeaderModalProps {
   score: Score;
@@ -37,6 +46,10 @@ export function ScoreHeaderModal({
   onRequestChangeLaras,
   onClose,
 }: ScoreHeaderModalProps) {
+  const initialKeySpec = score.tandaKunci
+    ? findKeySignatureBySpec(score.tandaKunci.jumlah, score.tandaKunci.jenis)
+    : findKeySignatureByDo(score.nadaDasar || 'C4');
+
   const [judul, setJudul] = useState(score.judul);
   const [subjudul, setSubjudul] = useState(score.subjudul ?? '');
   const [pengarang, setPengarang] = useState(score.pengarang ?? '');
@@ -45,8 +58,13 @@ export function ScoreHeaderModal({
   const [sistemNada, setSistemNada] = useState<SistemNada>(getEffectiveSistemNada(score));
   const [pathet, setPathet] = useState<Pathet>(score.pathet);
   const [irama, setIrama] = useState<Irama>(score.irama);
-  const [nadaDasar, setNadaDasar] = useState(score.nadaDasar);
+  const [keySigId, setKeySigId] = useState(initialKeySpec.id);
+  const [modeTonic, setModeTonic] = useState<'mayor' | 'minor'>(score.modeTonic ?? 'mayor');
+  const [nadaDasar, setNadaDasar] = useState(score.nadaDasar || initialKeySpec.nadaDasar);
   const [tempo, setTempo] = useState(score.tempo);
+  const [tempoIstilah, setTempoIstilah] = useState(
+    score.tempoIstilah || findTempoTermByBpm(score.tempo).istilah
+  );
   const [birama, setBirama] = useState(score.birama);
   const [bentukNama, setBentukNama] = useState(score.bentukGendhing.nama ?? 'Ladrang');
   const [tampilkanHeaderPathet, setTampilkanHeaderPathet] = useState(
@@ -56,8 +74,12 @@ export function ScoreHeaderModal({
     score.aturanUkiran?.tampilkanKreditFont ?? true
   );
 
+  const selectedKeySpec = KEY_SIGNATURES.find((k) => k.id === keySigId) ?? initialKeySpec;
+  const selectedTempoInfo = getTempoTermInfo(tempoIstilah) ?? findTempoTermByBpm(tempo);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const clampedTempo = Math.max(10, Math.min(240, tempo || 68));
     onSave({
       judul: judul.trim() || 'Gending Tanpa Judul',
       subjudul: subjudul.trim() || undefined,
@@ -68,7 +90,10 @@ export function ScoreHeaderModal({
       pathet,
       irama,
       nadaDasar,
-      tempo: Math.max(25, Math.min(240, tempo || 68)),
+      tandaKunci: { jumlah: selectedKeySpec.jumlah, jenis: selectedKeySpec.jenis },
+      modeTonic,
+      tempo: clampedTempo,
+      tempoIstilah,
       birama: birama.trim() || '4/4',
       bentukGendhing: BENTUK_PRESETS[bentukNama] ?? {
         ...score.bentukGendhing,
@@ -151,7 +176,7 @@ export function ScoreHeaderModal({
           </label>
 
           <label className="space-y-1 block">
-            <span className="font-medium">Sistem Nada</span>
+            <span className="font-medium">Sistem &amp; Tangga Nada</span>
             <select
               value={sistemNada}
               onChange={(e) => {
@@ -163,9 +188,12 @@ export function ScoreHeaderModal({
               }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
+              <option value="diatonis_minor">Diatonik Minor Asli (12-TET)</option>
+              <option value="pentatonik_mayor">Pentatonik Mayor (1-2-3-5-6)</option>
+              <option value="pentatonik_minor">Pentatonik Minor (6-1-2-3-5)</option>
               <option value="slendro">Laras Sléndro</option>
               <option value="pelog">Laras Pélog</option>
-              <option value="diatonis_umum">Diatonis Umum (12-TET Konvensional)</option>
               <option value="kustom">Embat / Tuning Kustom</option>
             </select>
           </label>
@@ -242,19 +270,65 @@ export function ScoreHeaderModal({
           </label>
 
           <label className="space-y-1 block">
-            <span className="font-medium">Nada Dasar (Tuning)</span>
+            <span className="font-medium">Tanda Kunci &amp; Nada Dasar</span>
             <select
-              value={nadaDasar}
-              onChange={(e) => setNadaDasar(e.target.value)}
+              value={keySigId}
+              onChange={(e) => {
+                const nextSpec = KEY_SIGNATURES.find((k) => k.id === e.target.value);
+                if (nextSpec) {
+                  setKeySigId(nextSpec.id);
+                  setNadaDasar(nextSpec.nadaDasar);
+                }
+              }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
-              {['G3', 'A3', 'B3', 'C4', 'C#4', 'D4', 'Eb4', 'E4', 'F4', 'F#4', 'G4', 'A4'].map(
-                (n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                )
-              )}
+              {KEY_SIGNATURES.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.labelSimbol} — 1 = {k.doMayor} / 6 = {k.laMinor}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1 block">
+            <span className="font-medium">
+              Pusat Tonika (
+              {formatKeySignatureLabel({
+                nadaDasar,
+                tandaKunci: { jumlah: selectedKeySpec.jumlah, jenis: selectedKeySpec.jenis },
+                modeTonic,
+              })}
+              )
+            </span>
+            <select
+              value={modeTonic}
+              onChange={(e) => setModeTonic(e.target.value as 'mayor' | 'minor')}
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            >
+              <option value="mayor">Mayor (1 = Do)</option>
+              <option value="minor">Minor Relatif (6 = La)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 block">
+            <span className="font-medium">Istilah Tempo ({selectedTempoInfo.rentangLabel})</span>
+            <select
+              value={tempoIstilah}
+              onChange={(e) => {
+                const nextTerm = e.target.value;
+                setTempoIstilah(nextTerm);
+                const spec = getTempoTermInfo(nextTerm);
+                if (spec && (tempo < spec.minBpm || tempo > spec.maxBpm)) {
+                  setTempo(spec.defaultBpm);
+                }
+              }}
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            >
+              {TEMPO_TERMS.map((t) => (
+                <option key={t.istilah} value={t.istilah}>
+                  {t.istilah} ({t.rentangLabel})
+                </option>
+              ))}
             </select>
           </label>
 
@@ -262,10 +336,16 @@ export function ScoreHeaderModal({
             <span className="font-medium">Tempo (BPM)</span>
             <input
               type="number"
-              min={25}
+              min={10}
               max={240}
               value={tempo}
-              onChange={(e) => setTempo(Number(e.target.value))}
+              onChange={(e) => {
+                const nextBpm = Number(e.target.value);
+                setTempo(nextBpm);
+                if (nextBpm >= 10) {
+                  setTempoIstilah(findTempoTermByBpm(nextBpm).istilah);
+                }
+              }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             />
           </label>

@@ -140,6 +140,51 @@ export function EngravingHouseStyleModal({
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             />
           </label>
+
+          <label className="space-y-1 block">
+            <span>Posisi Garis Durasi (Not Angka)</span>
+            <select
+              value={prefs.posisiGarisDurasi ?? 'bawah'}
+              onChange={(e) =>
+                onUpdatePrefs({ posisiGarisDurasi: e.target.value as 'bawah' | 'atas' })
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            >
+              <option value="bawah">Di Bawah Nada (Standar)</option>
+              <option value="atas">Di Atas Nada</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 block">
+            <span>Gaya Oktaf (Not Angka)</span>
+            <select
+              value={prefs.gayaOktaf ?? 'titik'}
+              onChange={(e) =>
+                onUpdatePrefs({ gayaOktaf: e.target.value as 'titik' | 'garis' })
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            >
+              <option value="titik">Titik (•)</option>
+              <option value="garis">Garis Horizontal (ˉ / ˍ)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 block sm:col-span-2">
+            <span>Ukuran Huruf Notasi (Not Angka)</span>
+            <select
+              value={prefs.ukuranHurufNotasi ?? 'sedang'}
+              onChange={(e) =>
+                onUpdatePrefs({
+                  ukuranHurufNotasi: e.target.value as 'kecil' | 'sedang' | 'besar',
+                })
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            >
+              <option value="kecil">Kecil</option>
+              <option value="sedang">Sedang (Standar)</option>
+              <option value="besar">Besar</option>
+            </select>
+          </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C]">

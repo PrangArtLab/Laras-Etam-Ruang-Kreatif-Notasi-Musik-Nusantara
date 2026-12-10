@@ -144,7 +144,13 @@ export function getEffectiveSistemNada(
   const sec = typeof bagOrIdx === 'number' ? score.bagian[bagOrIdx] : bagOrIdx;
   if (sec?.sistemNada) return sec.sistemNada;
   if (sec?.laras) return sec.laras === 'slendro' ? 'slendro' : 'pelog';
-  if (score.sistemNada === 'diatonis_umum' || score.sistemNada === 'kustom') {
+  if (
+    score.sistemNada === 'diatonis_umum' ||
+    score.sistemNada === 'diatonis_minor' ||
+    score.sistemNada === 'pentatonik_mayor' ||
+    score.sistemNada === 'pentatonik_minor' ||
+    score.sistemNada === 'kustom'
+  ) {
     return score.sistemNada;
   }
   return score.laras === 'slendro' ? 'slendro' : 'pelog';
@@ -158,6 +164,9 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
   const laras = obj.laras === 'slendro' || obj.laras === 'pelog' ? obj.laras : 'pelog';
   const sistemNada: SistemNada =
     obj.sistemNada === 'diatonis_umum' ||
+    obj.sistemNada === 'diatonis_minor' ||
+    obj.sistemNada === 'pentatonik_mayor' ||
+    obj.sistemNada === 'pentatonik_minor' ||
     obj.sistemNada === 'slendro' ||
     obj.sistemNada === 'pelog' ||
     obj.sistemNada === 'kustom'
@@ -248,6 +257,13 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
           sel,
           ...(selKiri ? { selKiri } : {}),
           ...(gObj.biramaOverride ? { biramaOverride: gObj.biramaOverride as TimeSignatureSpec } : {}),
+          ...(gObj.garisBirama === 'tunggal' ||
+          gObj.garisBirama === 'ganda' ||
+          gObj.garisBirama === 'ulang_buka' ||
+          gObj.garisBirama === 'ulang_tutup'
+            ? { garisBirama: gObj.garisBirama }
+            : {}),
+          ...(gObj.istirahatPenuh ? { istirahatPenuh: true } : {}),
           namaTabuhan: typeof gObj.namaTabuhan === 'string' ? gObj.namaTabuhan : undefined,
           komentar: typeof gObj.komentar === 'string' ? gObj.komentar : undefined,
           systemBreak: Boolean(gObj.systemBreak),
@@ -340,7 +356,12 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
     pathet,
     irama: typeof obj.irama === 'string' ? (obj.irama as Score['irama']) : 'I',
     nadaDasar: typeof obj.nadaDasar === 'string' && obj.nadaDasar ? obj.nadaDasar : 'C4',
-    tempo: typeof obj.tempo === 'number' && obj.tempo >= 20 && obj.tempo <= 260 ? obj.tempo : 60,
+    ...(obj.tandaKunci && typeof obj.tandaKunci === 'object'
+      ? { tandaKunci: obj.tandaKunci as Score['tandaKunci'] }
+      : {}),
+    ...(obj.modeTonic === 'mayor' || obj.modeTonic === 'minor' ? { modeTonic: obj.modeTonic } : {}),
+    tempo: typeof obj.tempo === 'number' && obj.tempo >= 10 && obj.tempo <= 260 ? obj.tempo : 60,
+    ...(typeof obj.tempoIstilah === 'string' ? { tempoIstilah: obj.tempoIstilah } : {}),
     birama: biramaStr,
     biramaSpec,
     gatraPerBaris:

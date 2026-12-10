@@ -28,7 +28,8 @@ interface FloatingPapanNadaProps {
   onInsertSela: () => void;
   onInsertPerpanjangan: () => void;
   onToggleModifier: (mod: string) => void;
-  onToggleKromatik?: (kind: 'naik' | 'turun') => void;
+  onToggleKromatik?: (kind: 'naik' | 'turun' | 'pugar') => void;
+  onToggleTitik?: () => void;
   onSetPlesedan: (deg: 1 | 2 | 3 | 4 | 5 | 6 | 7) => void;
   onStartKempyung: () => void;
   onInsertKendhang: (kode: string) => void;
@@ -69,6 +70,7 @@ export function FloatingPapanNada({
   onInsertPerpanjangan,
   onToggleModifier,
   onToggleKromatik,
+  onToggleTitik,
   onSetPlesedan,
   onStartKempyung,
   onInsertKendhang,
@@ -81,7 +83,11 @@ export function FloatingPapanNada({
   onCancelPending,
   onClose,
 }: FloatingPapanNadaProps) {
-  const isStrictSlendro = (sistemNada ?? laras) === 'slendro';
+  const effectiveSistem = sistemNada ?? laras;
+  const disable4And7 =
+    effectiveSistem === 'slendro' ||
+    effectiveSistem === 'pentatonik_mayor' ||
+    effectiveSistem === 'pentatonik_minor';
   const dragOriginRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [viewport, setViewport] = useState(() => ({
@@ -229,7 +235,7 @@ export function FloatingPapanNada({
             {([1, 0, -1] as const).map((oct) => (
               <div key={oct} className="grid grid-cols-7 gap-1.5">
                 {([1, 2, 3, 4, 5, 6, 7] as const).map((deg) => {
-                  const disabled = isStrictSlendro && (deg === 4 || deg === 7);
+                  const disabled = disable4And7 && (deg === 4 || deg === 7);
                   return (
                     <button
                       key={deg}
@@ -253,7 +259,7 @@ export function FloatingPapanNada({
                 onClick={onInsertSela}
                 className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
               >
-                . Sela
+                {modeInput === 'angka' ? '0 Diam' : '. Sela'}
               </button>
               <button
                 type="button"
@@ -262,13 +268,23 @@ export function FloatingPapanNada({
               >
                 - Tarik
               </button>
-              <button
-                type="button"
-                onClick={onStartKempyung}
-                className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
-              >
-                / Kmpy
-              </button>
+              {modeInput === 'angka' && onToggleTitik ? (
+                <button
+                  type="button"
+                  onClick={onToggleTitik}
+                  className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
+                >
+                  . Titik
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onStartKempyung}
+                  className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
+                >
+                  / Kmpy
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onBackspace}
@@ -280,7 +296,7 @@ export function FloatingPapanNada({
             </div>
 
             {onToggleKromatik && (
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('naik')}
@@ -295,6 +311,13 @@ export function FloatingPapanNada({
                 >
                   \ Turun (-½)
                 </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleKromatik('pugar')}
+                  className="min-h-[36px] py-1 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold"
+                >
+                  ♮ Pugar (n)
+                </button>
               </div>
             )}
 
@@ -303,7 +326,7 @@ export function FloatingPapanNada({
                 <button
                   key={deg}
                   type="button"
-                  disabled={isStrictSlendro && (deg === 4 || deg === 7)}
+                  disabled={disable4And7 && (deg === 4 || deg === 7)}
                   onClick={() => onSetPlesedan(deg)}
                   className="min-h-[32px] py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[10px] disabled:opacity-30"
                 >

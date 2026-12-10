@@ -2,17 +2,17 @@ import { Gatra, LayerNumber, Score, TimeSignatureSpec, Token, ValidationIssue } 
 import { genId, getEffectiveSistemNada } from './migration';
 import { getCellCountForTimeSignature, resolveEffectiveTimeSignature } from './timeSignature';
 import { isVocalInstrument } from '../notasi/midiInstruments';
+import {
+  calculateTokenBeats,
+  getAllowedDegreesForSistem,
+  isPentatonikSistem,
+  normalizeNadaDasarName,
+} from '../notasi/teoriAngka';
 
 const KOLOTOMIK_MODS = new Set(['N', 'P', '=', '-', 'G', 'S0', 'S9', 'SG', 'SJ']);
 
 export function getTokenBeatWeight(token: Token | null | undefined): number {
-  if (!token) return 0;
-  if (token.tipe === 'penanda') return 0;
-  const mods = token.mod ?? [];
-  if (mods.includes('L') || mods.includes('U2')) return 0.125;
-  if (mods.includes('K')) return 0.25;
-  if (mods.includes('J')) return 0.5;
-  return 1;
+  return calculateTokenBeats(token);
 }
 
 export function countGatraBeats(
@@ -21,6 +21,7 @@ export function countGatraBeats(
   timeSpec?: TimeSignatureSpec
 ): number {
   const expected = timeSpec ? getCellCountForTimeSignature(timeSpec) : gatra.sel.length || 4;
+  if (gatra.istirahatPenuh) return expected;
   let total = 0;
   let filled = 0;
   for (const cell of gatra.sel) {
@@ -111,10 +112,24 @@ export function relocateKolotomikFromSela(
 
 export function validateScore(score: Score): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
+  const rootName = normalizeNadaDasarName(score.nadaDasar || 'C');
+
+  // Aturan 4.8: Kunci, tanda birama, dan tempo wajib ada di awal lagu
+  if (!score.nadaDasar?.trim() || !score.birama?.trim() || !score.tempo) {
+    issues.push({
+      id: genId('val'),
+      tingkat: 'peringatan',
+      kode: 'HEADER_TIDAK_LENGKAP',
+      pesan: 'Nada dasar (1 = X), tanda birama, dan tempo wajib diisi di awal partitur.',
+      lokasi: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
+    });
+  }
 
   score.bagian.forEach((bag, bi) => {
     const activeSistem = getEffectiveSistemNada(score, bi);
     const isSlendroStrict = activeSistem === 'slendro';
+    const isPentatonikStrict = isPentatonikSistem(activeSistem);
+    const allowedPentatonik = getAllowedDegreesForSistem(activeSistem);
 
     if (!bag.label.trim()) {
       issues.push({
@@ -135,7 +150,7 @@ export function validateScore(score: Score): ValidationIssue[] {
         const beats = countGatraBeats(gtr, 1, effTimeSig);
         const hasAnyToken = gtr.sel.some((s) => Boolean(s.lapisan?.[1]));
 
-        // 1. Cek ketukan gatra sesuai birama manual (kecuali mode 'bebas' atau belum diisi)
+        // 1. Cek ketukan gatra/birama (Aturan 4.1 & 4.2)
         if (
           effTimeSig.mode !== 'bebas' &&
           hasAnyToken &&
@@ -145,16 +160,55 @@ export function validateScore(score: Score): ValidationIssue[] {
             id: genId('val'),
             tingkat: 'peringatan',
             kode: 'KETUKAN_TIDAK_SESUAI',
-            pesan: `${ins.label} Birama/Gatra ${gtr.nomor}: berjumlah ${beats} ketukan (aturan ${effTimeSig.pembilang}/${effTimeSig.penyebut} = ${expectedBeats}).`,
+            pesan: `${ins.label} Birama ${gtr.nomor} berisi ${beats} ketuk, seharusnya ${expectedBeats} ketuk (${effTimeSig.pembilang}/${effTimeSig.penyebut}).`,
             lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: 0, barisTangan: 'kanan' },
           });
         }
 
+        if (gtr.garisBirama === 'ulang_buka') {
+          openRepeatCount += 1;
+        } else if (gtr.garisBirama === 'ulang_tutup') {
+          if (openRepeatCount <= 0) {
+            issues.push({
+              id: genId('val'),
+              tingkat: 'peringatan',
+              kode: 'ULANG_TIDAK_BERPASANGAN',
+              pesan: `${ins.label} Birama ${gtr.nomor}: Garis ulang tutup (:|) tanpa tanda buka (|:).`,
+              lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: 0, barisTangan: 'kanan' },
+            });
+          } else {
+            openRepeatCount -= 1;
+          }
+        }
+
+        let barNoteCount = 0;
+        let barLyricCount = 0;
+        let hasMelisma = false;
+
         gtr.sel.forEach((cell, si) => {
           const tok = cell.lapisan?.[1];
+          const lirikVal = cell.lirik?.trim() ?? '';
+          if (lirikVal === '_') hasMelisma = true;
+          else if (lirikVal) barLyricCount += 1;
+
           if (!tok) return;
 
-          // 2. Cek laras Sléndro (hanya jika sistemNada === 'slendro'; bebas untuk diatonis_umum/kustom/pelog)
+          if (tok.tipe === 'nada') {
+            barNoteCount += 1;
+          }
+
+          // Aturan 4.9: Titik berdiri sendiri
+          if (tok.isStandaloneDot) {
+            issues.push({
+              id: genId('val'),
+              tingkat: 'galat',
+              kode: 'TITIK_TANPA_NADA',
+              pesan: `${ins.label} Birama ${gtr.nomor} ketukan ${si + 1}: Titik pemanjang tidak boleh berdiri di antara dua angka tanpa menempel pada nada sebelumnya.`,
+              lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
+            });
+          }
+
+          // 2. Cek laras Sléndro & Tangga Nada Pentatonik (Aturan 4.5)
           if (isSlendroStrict && tok.tipe === 'nada') {
             if (tok.derajat === 4 || tok.derajat === 7) {
               issues.push({
@@ -174,6 +228,16 @@ export function validateScore(score: Score): ValidationIssue[] {
                 tingkat: 'galat',
                 kode: 'NADA_LUAR_LARAS',
                 pesan: `${ins.label} Gatra ${gtr.nomor}: Kempyung mengandung nada ${tok.kempyungPasangan.derajat} di luar laras sléndro.`,
+                lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
+              });
+            }
+          } else if (isPentatonikStrict && tok.tipe === 'nada' && tok.derajat) {
+            if (!allowedPentatonik.includes(tok.derajat)) {
+              issues.push({
+                id: genId('val'),
+                tingkat: 'galat',
+                kode: 'NADA_BUKAN_PENTATONIK',
+                pesan: `${ins.label} Birama ${gtr.nomor} ketukan ${si + 1}: Nada ${tok.derajat} bukan nada pentatonik ${rootName}.`,
                 lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
               });
             }
@@ -212,17 +276,36 @@ export function validateScore(score: Score): ValidationIssue[] {
             }
           }
 
-          // 5. Cek lirik pada non-nada vokal
-          if (isVocalInstrument(ins.jenis) && cell.lirik?.trim() && tok.tipe === 'sela') {
+          // 5. Aturan 4.6: Lirik / cakepan tidak boleh berada di bawah tanda diam (0 / sela)
+          if (lirikVal && tok.tipe === 'sela') {
+            issues.push({
+              id: genId('val'),
+              tingkat: 'galat',
+              kode: 'LIRIK_PADA_TANDA_DIAM',
+              pesan: `${ins.label} Birama ${gtr.nomor} ketukan ${si + 1}: Tanda diam (0) tidak boleh diberi lirik "${lirikVal}".`,
+              lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
+            });
+          } else if (isVocalInstrument(ins.jenis) && lirikVal && tok.tipe === 'perpanjangan') {
             issues.push({
               id: genId('val'),
               tingkat: 'peringatan',
               kode: 'LIRIK_TIDAK_SELARAS',
-              pesan: `${ins.label} Gatra ${gtr.nomor} sel ${si + 1}: Cakepan "${cell.lirik}" menempel pada sela tanpa nada.`,
+              pesan: `${ins.label} Birama ${gtr.nomor} ketukan ${si + 1}: Gunakan melisma (_) di bawah tanda perpanjangan (-).`,
               lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
             });
           }
         });
+
+        // Aturan 4.7: Jumlah suku kata harus sama dengan jumlah nada (kecuali ada melisma)
+        if (barLyricCount > 0 && !hasMelisma && barLyricCount !== barNoteCount) {
+          issues.push({
+            id: genId('val'),
+            tingkat: 'peringatan',
+            kode: 'JUMLAH_SUKU_KATA',
+            pesan: `${ins.label} Birama ${gtr.nomor}: Jumlah suku kata (${barLyricCount}) belum sama dengan jumlah nada (${barNoteCount}).`,
+            lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: 0, barisTangan: 'kanan' },
+          });
+        }
       });
 
       if (openRepeatCount > 0) {

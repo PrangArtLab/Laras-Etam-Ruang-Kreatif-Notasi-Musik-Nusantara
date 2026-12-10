@@ -46,7 +46,8 @@ interface PaletteSidebarProps {
   onInsertSela: () => void;
   onInsertPerpanjangan: () => void;
   onToggleModifier: (mod: string) => void;
-  onToggleKromatik?: (kind: 'naik' | 'turun') => void;
+  onToggleKromatik?: (kind: 'naik' | 'turun' | 'pugar') => void;
+  onToggleTitik?: () => void;
   onInsertCustomGlyph?: (pack: CustomNotationPack, glyphId: string, kode: string) => void;
   onOpenCustomStudio?: () => void;
   onOpenInstrumentSelector?: () => void;
@@ -92,6 +93,7 @@ export function PaletteSidebar({
   onInsertPerpanjangan,
   onToggleModifier,
   onToggleKromatik,
+  onToggleTitik,
   onInsertCustomGlyph,
   onOpenCustomStudio,
   onOpenInstrumentSelector,
@@ -107,7 +109,10 @@ export function PaletteSidebar({
   onAddSection,
 }: PaletteSidebarProps) {
   const effectiveSistem: SistemNada = sistemNada ?? laras;
-  const isStrictSlendro = effectiveSistem === 'slendro';
+  const disable4And7 =
+    effectiveSistem === 'slendro' ||
+    effectiveSistem === 'pentatonik_mayor' ||
+    effectiveSistem === 'pentatonik_minor';
   const groupedInstruments = getInstrumentsByGroup();
 
   if (collapsed && !isDrawer) {
@@ -124,7 +129,7 @@ export function PaletteSidebar({
         </button>
         <div className="flex flex-col gap-1">
           {([1, 2, 3, 4, 5, 6, 7] as const).map((deg) => {
-            const disabled = isStrictSlendro && (deg === 4 || deg === 7);
+            const disabled = disable4And7 && (deg === 4 || deg === 7);
             return (
               <button
                 key={deg}
@@ -181,9 +186,12 @@ export function PaletteSidebar({
               onChange={(e) => onChangeSistemNada(e.target.value as SistemNada)}
               className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
             >
+              <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
+              <option value="diatonis_minor">Diatonik Minor Asli</option>
+              <option value="pentatonik_mayor">Pentatonik Mayor</option>
+              <option value="pentatonik_minor">Pentatonik Minor</option>
               <option value="slendro">Laras Sléndro</option>
               <option value="pelog">Laras Pélog</option>
-              <option value="diatonis_umum">Diatonis Umum (12-TET)</option>
               <option value="kustom">Embat Kustom</option>
             </select>
           </label>
@@ -345,7 +353,7 @@ export function PaletteSidebar({
                 </span>
                 <div className="grid grid-cols-7 gap-1">
                   {PITCH_DEGREES.map((deg) => {
-                    const disabled = isStrictSlendro && (deg === 4 || deg === 7);
+                    const disabled = disable4And7 && (deg === 4 || deg === 7);
                     return (
                       <button
                         key={deg}
@@ -354,7 +362,7 @@ export function PaletteSidebar({
                         onClick={() => onInsertNote(deg, oct)}
                         title={
                           disabled
-                            ? `Nada ${deg} tidak tersedia pada laras sléndro`
+                            ? `Nada ${deg} tidak tersedia pada sistem nada aktif`
                             : `Nada ${deg} (oktaf ${oct})`
                         }
                         className="h-7 rounded border border-[#E2E6EE] dark:border-[#3A342C] font-bold hover:border-[#18181B] disabled:opacity-30"
@@ -367,14 +375,14 @@ export function PaletteSidebar({
               </div>
             ))}
 
-            {/* Sela, Perpanjangan, Durasi, Kempyung */}
+            {/* Sela, Perpanjangan, Durasi, Kempyung / Titik */}
             <div className="grid grid-cols-3 gap-1">
               <button
                 type="button"
                 onClick={onInsertSela}
                 className="py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
               >
-                . Sela
+                {modeInput === 'angka' ? '0 Diam' : '. Sela'}
               </button>
               <button
                 type="button"
@@ -383,30 +391,47 @@ export function PaletteSidebar({
               >
                 - Tarik
               </button>
-              <button
-                type="button"
-                onClick={onStartKempyung}
-                className="py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
-              >
-                / Kmpy
-              </button>
+              {modeInput === 'angka' && onToggleTitik ? (
+                <button
+                  type="button"
+                  onClick={onToggleTitik}
+                  className="py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
+                >
+                  . Titik
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onStartKempyung}
+                  className="py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
+                >
+                  / Kmpy
+                </button>
+              )}
             </div>
 
             {onToggleKromatik && (
-              <div className="grid grid-cols-2 gap-1">
+              <div className="grid grid-cols-3 gap-1">
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('naik')}
-                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-[11px] font-semibold"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-[10px] font-semibold"
                 >
-                  / Naik (+½)
+                  / Naik
                 </button>
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('turun')}
-                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-[11px] font-semibold"
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-[10px] font-semibold"
                 >
-                  \ Turun (-½)
+                  \ Turun
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleKromatik('pugar')}
+                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-[10px] font-semibold"
+                >
+                  ♮ Pugar
                 </button>
               </div>
             )}
@@ -431,7 +456,7 @@ export function PaletteSidebar({
               </span>
               <div className="grid grid-cols-7 gap-1">
                 {PITCH_DEGREES.map((deg) => {
-                  const disabled = isStrictSlendro && (deg === 4 || deg === 7);
+                  const disabled = disable4And7 && (deg === 4 || deg === 7);
                   return (
                     <button
                       key={deg}

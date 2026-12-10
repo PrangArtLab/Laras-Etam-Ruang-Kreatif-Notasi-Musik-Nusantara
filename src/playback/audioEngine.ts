@@ -354,7 +354,7 @@ export class GamelanAudioEngine {
         : ev.metronomeAccent === 'medium'
         ? 0.34
         : 0.22
-      : ch.volume;
+      : Math.max(0.05, Math.min(1.5, ch.volume * (ev.gainMultiplier ?? 1)));
 
     const panner = ctx.createStereoPanner();
     panner.pan.value = ev.isMetronome ? 0 : ch.pan;

@@ -313,6 +313,55 @@ export function SettingsView({
           </select>
         </label>
 
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Posisi Garis Durasi (Not Angka)</span>
+          <select
+            value={prefs.posisiGarisDurasi ?? 'bawah'}
+            onChange={(e) =>
+              onUpdatePrefs({
+                posisiGarisDurasi: e.target.value as 'bawah' | 'atas',
+              })
+            }
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+          >
+            <option value="bawah">Di Bawah Angka (Indonesia Standar)</option>
+            <option value="atas">Di Atas Angka</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Gaya Penanda Oktaf (Not Angka)</span>
+          <select
+            value={prefs.gayaOktaf ?? 'titik'}
+            onChange={(e) =>
+              onUpdatePrefs({
+                gayaOktaf: e.target.value as 'titik' | 'garis',
+              })
+            }
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+          >
+            <option value="titik">Titik di Atas / Bawah (•)</option>
+            <option value="garis">Garis Horizontal di Atas / Bawah (ˉ / ˍ)</option>
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Ukuran Huruf Notasi (Not Angka)</span>
+          <select
+            value={prefs.ukuranHurufNotasi ?? 'sedang'}
+            onChange={(e) =>
+              onUpdatePrefs({
+                ukuranHurufNotasi: e.target.value as 'kecil' | 'sedang' | 'besar',
+              })
+            }
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+          >
+            <option value="kecil">Kecil (Padat)</option>
+            <option value="sedang">Sedang (Standar)</option>
+            <option value="besar">Besar (Mudah Dibaca)</option>
+          </select>
+        </label>
+
         <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[#E2E6EE] dark:border-[#322D27]">
           <label className="flex items-center gap-2.5 min-h-[38px]">
             <input

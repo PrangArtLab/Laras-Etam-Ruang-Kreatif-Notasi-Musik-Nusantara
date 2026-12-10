@@ -86,7 +86,21 @@ export type EditorAction =
       kode: string;
       pack?: CustomNotationPack;
     }
-  | { type: 'TOGGLE_KROMATIK'; mode?: 'naik' | 'turun' }
+  | { type: 'TOGGLE_KROMATIK'; mode?: 'naik' | 'turun' | 'pugar' }
+  | { type: 'TOGGLE_TITIK'; forceValue?: 0 | 1 | 2 }
+  | {
+      type: 'SET_GATRA_BARLINE';
+      bagianIdx: number;
+      instrumenIdx: number;
+      gatraIdx: number;
+      garisBirama: Gatra['garisBirama'];
+    }
+  | {
+      type: 'TOGGLE_FULL_BAR_REST';
+      bagianIdx: number;
+      instrumenIdx: number;
+      gatraIdx: number;
+    }
   | { type: 'SET_CELL_AKOR'; address: CellAddress; akor: string }
   | {
       type: 'SET_TIME_SIGNATURE';
@@ -578,7 +592,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const nextScore = cloneScore(state.score);
       let changed = false;
       for (const addr of addrs) {
-        const tok = getCellAt(nextScore, addr)?.lapisan?.[state.activeLayer];
+        let tok = getCellAt(nextScore, addr)?.lapisan?.[state.activeLayer];
+        if (!tok && addrs.length === 1) {
+          const prev = stepBackwardAddress(nextScore, addr);
+          tok = getCellAt(nextScore, prev)?.lapisan?.[state.activeLayer];
+        }
         if (!tok || tok.tipe !== 'nada') continue;
         if (!action.mode) {
           tok.kromatik = undefined;
@@ -588,7 +606,67 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         changed = true;
       }
       if (!changed) return state;
-      return pushHistory(state, 'Ubah kromatik nada', nextScore);
+      return pushHistory(state, 'Ubah kromatik / pugar nada', nextScore);
+    }
+
+    case 'TOGGLE_TITIK': {
+      const addrs = getAllSelectedAddresses(state);
+      const nextScore = cloneScore(state.score);
+      let changed = false;
+      for (const addr of addrs) {
+        let tok = getCellAt(nextScore, addr)?.lapisan?.[state.activeLayer];
+        if (!tok && addrs.length === 1) {
+          const prev = stepBackwardAddress(nextScore, addr);
+          tok = getCellAt(nextScore, prev)?.lapisan?.[state.activeLayer];
+        }
+        if (
+          !tok ||
+          (tok.tipe !== 'nada' && tok.tipe !== 'sela' && tok.tipe !== 'perpanjangan')
+        ) {
+          continue;
+        }
+        if (action.forceValue !== undefined) {
+          tok.titik = action.forceValue;
+        } else {
+          const cur = tok.titik ?? 0;
+          tok.titik = (cur === 0 ? 1 : cur === 1 ? 2 : 0) as 0 | 1 | 2;
+        }
+        changed = true;
+      }
+      if (!changed) {
+        return {
+          ...state,
+          toast: {
+            type: 'warning',
+            message: 'Titik pemanjang (.) harus menempel pada nada sebelumnya (gunakan 0 untuk tanda diam).',
+          },
+        };
+      }
+      return pushHistory(state, 'Ubah titik pemanjang', nextScore);
+    }
+
+    case 'SET_GATRA_BARLINE': {
+      const nextScore = cloneScore(state.score);
+      const gtr =
+        nextScore.bagian[action.bagianIdx]?.instrumen[action.instrumenIdx]?.gatra[action.gatraIdx];
+      if (!gtr) return state;
+      gtr.garisBirama = action.garisBirama;
+      return pushHistory(state, 'Ubah garis birama', nextScore);
+    }
+
+    case 'TOGGLE_FULL_BAR_REST': {
+      const nextScore = cloneScore(state.score);
+      const gtr =
+        nextScore.bagian[action.bagianIdx]?.instrumen[action.instrumenIdx]?.gatra[action.gatraIdx];
+      if (!gtr) return state;
+      gtr.istirahatPenuh = !gtr.istirahatPenuh;
+      if (gtr.istirahatPenuh) {
+        gtr.sel = gtr.sel.map((c, idx) => ({
+          ...c,
+          lapisan: { ...(c.lapisan ?? {}), 1: idx === 0 ? { tipe: 'sela' } : null },
+        }));
+      }
+      return pushHistory(state, gtr.istirahatPenuh ? 'Aktifkan )0( satu birama' : 'Nonaktifkan )0(', nextScore);
     }
 
     case 'SET_CELL_AKOR': {
@@ -690,7 +768,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
       for (const addr of addrs) {
         const cell = getCellAt(nextScore, addr);
-        const tok = cell?.lapisan?.[state.activeLayer];
+        let tok = cell?.lapisan?.[state.activeLayer];
+        if (!tok && addrs.length === 1) {
+          const prev = stepBackwardAddress(nextScore, addr);
+          tok = getCellAt(nextScore, prev)?.lapisan?.[state.activeLayer];
+        }
         if (!tok || tok.tipe !== 'nada') continue;
         const curOct = tok.oktaf ?? 0;
         const nextOct = Math.max(minOct, Math.min(maxOct, curOct + action.delta)) as

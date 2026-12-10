@@ -16,6 +16,9 @@ import {
 import {
   CellAddress,
   CustomNotationPack,
+  DynamicMarking,
+  ExpressionMarking,
+  Gatra,
   InstrumentTrack,
   InstrumentType,
   Laras,
@@ -97,6 +100,13 @@ interface InspectorSidebarProps {
   onAddSection: () => void;
   onAutofillKolotomik: () => void;
   onRelocateSelaKolotomik: () => void;
+  onSetGatraBarline?: (
+    bagianIdx: number,
+    instrumenIdx: number,
+    gatraIdx: number,
+    garisBarline: NonNullable<Gatra['garisBirama']>
+  ) => void;
+  onToggleFullBarRest?: (bagianIdx: number, instrumenIdx: number, gatraIdx: number) => void;
 }
 
 export function InspectorSidebar({
@@ -141,10 +151,14 @@ export function InspectorSidebar({
   onAddSection,
   onAutofillKolotomik,
   onRelocateSelaKolotomik,
+  onSetGatraBarline,
+  onToggleFullBarRest,
 }: InspectorSidebarProps) {
   const [tab, setTab] = useState<InspectorTab>(initialTab);
   const [snapName, setSnapName] = useState('');
   const [explorerQuery, setExplorerQuery] = useState('');
+  const [stackDeg, setStackDeg] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(3);
+  const [stackOct, setStackOct] = useState<-2 | -1 | 0 | 1 | 2>(0);
 
   useEffect(() => {
     setTab(initialTab);
@@ -247,52 +261,214 @@ export function InspectorSidebar({
               <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
                 <span className="font-semibold text-[11px] block">Properti Token</span>
 
+                {(currentToken.tipe === 'nada' ||
+                  currentToken.tipe === 'sela' ||
+                  currentToken.tipe === 'perpanjangan') && (
+                  <label className="space-y-1 block">
+                    <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                      Titik Pemanjang (Not Angka)
+                    </span>
+                    <select
+                      value={String(currentToken.titik ?? 0)}
+                      onChange={(e) =>
+                        onUpdateSelectedNoteProps({
+                          titik: Number(e.target.value) as 0 | 1 | 2,
+                        })
+                      }
+                      className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    >
+                      <option value="0">Tanpa titik (0)</option>
+                      <option value="1">Satu titik (.) — 1½× durasi</option>
+                      <option value="2">Dua titik (..) — 1¾× durasi</option>
+                    </select>
+                  </label>
+                )}
+
                 {currentToken.tipe === 'nada' && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="space-y-1 block">
-                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                        Kromatik
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1 block">
+                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                          Kromatik
+                        </span>
+                        <select
+                          value={currentToken.kromatik ?? 'none'}
+                          onChange={(e) =>
+                            onUpdateSelectedNoteProps({
+                              kromatik:
+                                e.target.value === 'none'
+                                  ? undefined
+                                  : (e.target.value as 'naik' | 'turun' | 'pugar'),
+                            })
+                          }
+                          className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                        >
+                          <option value="none">Normal</option>
+                          <option value="naik">/ Naik (+½)</option>
+                          <option value="turun">\ Turun (-½)</option>
+                          <option value="pugar">♮ Pugar (n)</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1 block">
+                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                          Tuplet
+                        </span>
+                        <select
+                          value={currentToken.tuplet ? String(currentToken.tuplet) : 'none'}
+                          onChange={(e) =>
+                            onUpdateSelectedNoteProps({
+                              tuplet:
+                                e.target.value === 'none'
+                                  ? undefined
+                                  : (Number(e.target.value) as 3 | 5 | 6),
+                            })
+                          }
+                          className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                        >
+                          <option value="none">Baku</option>
+                          <option value="3">Triplet (3)</option>
+                          <option value="5">Quintuplet (5)</option>
+                          <option value="6">Sextuplet (6)</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1 block">
+                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                          Dinamik
+                        </span>
+                        <select
+                          value={currentToken.dinamik ?? ''}
+                          onChange={(e) =>
+                            onUpdateSelectedNoteProps({
+                              dinamik: (e.target.value || undefined) as DynamicMarking | undefined,
+                            })
+                          }
+                          className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                        >
+                          <option value="">Baku</option>
+                          <option value="pp">pp (Sangat Lembut)</option>
+                          <option value="p">p (Lembut)</option>
+                          <option value="mp">mp (Agak Lembut)</option>
+                          <option value="mf">mf (Agak Kuat)</option>
+                          <option value="f">f (Kuat)</option>
+                          <option value="ff">ff (Sangat Kuat)</option>
+                          <option value="cresc">cresc.</option>
+                          <option value="decresc">decresc.</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1 block">
+                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                          Ekspresi
+                        </span>
+                        <select
+                          value={currentToken.ekspresi ?? ''}
+                          onChange={(e) =>
+                            onUpdateSelectedNoteProps({
+                              ekspresi: (e.target.value || undefined) as
+                                | ExpressionMarking
+                                | undefined,
+                            })
+                          }
+                          className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                        >
+                          <option value="">Normal</option>
+                          <option value="staccato">Staccato (•)</option>
+                          <option value="fermata">Fermata (𝄐)</option>
+                          <option value="arpeggio">Arpeggio (〰)</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <div className="flex items-center gap-3 pt-1">
+                      <label className="flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(currentToken.legato)}
+                          onChange={(e) =>
+                            onUpdateSelectedNoteProps({ legato: e.target.checked })
+                          }
+                        />
+                        <span>Legato (⌒)</span>
+                      </label>
+                      <label className="flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(currentToken.tie)}
+                          onChange={(e) => onUpdateSelectedNoteProps({ tie: e.target.checked })}
+                        />
+                        <span>Tie / Sambung</span>
+                      </label>
+                    </div>
+
+                    <div className="rounded border border-[#E2E6EE] dark:border-[#3A342C] p-2 space-y-1.5 bg-[#F5F7FA] dark:bg-[#27221C]">
+                      <span className="text-[10px] font-semibold block">
+                        Nada Bertumpuk / Akor Vertikal
                       </span>
-                      <select
-                        value={currentToken.kromatik ?? 'none'}
-                        onChange={(e) =>
-                          onUpdateSelectedNoteProps({
-                            kromatik:
-                              e.target.value === 'none'
-                                ? undefined
-                                : (e.target.value as 'naik' | 'turun'),
-                          })
-                        }
-                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-                      >
-                        <option value="none">Normal</option>
-                        <option value="naik">/ Naik (+½)</option>
-                        <option value="turun">\ Turun (-½)</option>
-                      </select>
-                    </label>
-                    <label className="space-y-1 block">
-                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                        Tuplet
-                      </span>
-                      <select
-                        value={currentToken.tuplet ? String(currentToken.tuplet) : 'none'}
-                        onChange={(e) =>
-                          onUpdateSelectedNoteProps({
-                            tuplet:
-                              e.target.value === 'none'
-                                ? undefined
-                                : (Number(e.target.value) as 3 | 5 | 6),
-                          })
-                        }
-                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-                      >
-                        <option value="none">Baku</option>
-                        <option value="3">Triplet (3)</option>
-                        <option value="5">Quintuplet (5)</option>
-                        <option value="6">Sextuplet (6)</option>
-                      </select>
-                    </label>
-                  </div>
+                      {(currentToken.nadaTumpuk ?? []).map((st, sIdx) => (
+                        <div
+                          key={`${st.derajat}-${st.oktaf}-${sIdx}`}
+                          className="flex items-center justify-between text-[11px] bg-white dark:bg-[#1A1815] px-2 py-0.5 rounded border border-[#E2E6EE] dark:border-[#322D27]"
+                        >
+                          <span>
+                            Nada {st.derajat} (Oktaf {st.oktaf >= 0 ? `+${st.oktaf}` : st.oktaf})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateSelectedNoteProps({
+                                nadaTumpuk: (currentToken.nadaTumpuk ?? []).filter(
+                                  (_, idx) => idx !== sIdx
+                                ),
+                              })
+                            }
+                            className="text-[#DC2626] text-[10px] underline"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      ))}
+                      <div className="flex items-center gap-1">
+                        <select
+                          value={stackDeg}
+                          onChange={(e) =>
+                            setStackDeg(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 | 7)
+                          }
+                          className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1A1815] text-[11px]"
+                        >
+                          {([1, 2, 3, 4, 5, 6, 7] as const).map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={stackOct}
+                          onChange={(e) =>
+                            setStackOct(Number(e.target.value) as -2 | -1 | 0 | 1 | 2)
+                          }
+                          className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1A1815] text-[11px]"
+                        >
+                          <option value="-1">Oktaf -1</option>
+                          <option value="0">Oktaf 0</option>
+                          <option value="1">Oktaf +1</option>
+                          <option value="2">Oktaf +2</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateSelectedNoteProps({
+                              nadaTumpuk: [
+                                ...(currentToken.nadaTumpuk ?? []),
+                                { derajat: stackDeg, oktaf: stackOct },
+                              ],
+                            })
+                          }
+                          className="flex-1 px-2 py-0.5 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold text-[10px]"
+                        >
+                          + Tumpuk
+                        </button>
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 {currentToken.customGlyph && (
@@ -355,6 +531,54 @@ export function InspectorSidebar({
                   />
                   <span>Tandai Merah (Sorotan Koreksi)</span>
                 </label>
+              </div>
+            )}
+
+            {(onSetGatraBarline || onToggleFullBarRest) && currentGatra && (
+              <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
+                <span className="font-semibold text-[11px] block">
+                  Birama / Gatra #{activeCell.gatraIdx + 1}
+                </span>
+                {onSetGatraBarline && (
+                  <label className="space-y-1 block">
+                    <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                      Garis Birama
+                    </span>
+                    <select
+                      value={currentGatra.garisBirama ?? 'tunggal'}
+                      onChange={(e) =>
+                        onSetGatraBarline(
+                          activeCell.bagianIdx,
+                          activeCell.instrumenIdx,
+                          activeCell.gatraIdx,
+                          e.target.value as NonNullable<Gatra['garisBirama']>
+                        )
+                      }
+                      className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    >
+                      <option value="tunggal">Tunggal ( | )</option>
+                      <option value="ganda">Ganda Akhir ( || )</option>
+                      <option value="ulang_buka">Ulang Buka ( |: )</option>
+                      <option value="ulang_tutup">Ulang Tutup ( :| )</option>
+                    </select>
+                  </label>
+                )}
+                {onToggleFullBarRest && (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(currentGatra.istirahatPenuh)}
+                      onChange={() =>
+                        onToggleFullBarRest(
+                          activeCell.bagianIdx,
+                          activeCell.instrumenIdx,
+                          activeCell.gatraIdx
+                        )
+                      }
+                    />
+                    <span>Istirahat Penuh ) 0 (</span>
+                  </label>
+                )}
               </div>
             )}
 
@@ -504,9 +728,12 @@ export function InspectorSidebar({
                 }}
                 className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               >
+                <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
+                <option value="diatonis_minor">Diatonik Minor Asli</option>
+                <option value="pentatonik_mayor">Pentatonik Mayor</option>
+                <option value="pentatonik_minor">Pentatonik Minor</option>
                 <option value="slendro">Laras Sléndro</option>
                 <option value="pelog">Laras Pélog</option>
-                <option value="diatonis_umum">Diatonis Umum (12-TET)</option>
                 <option value="kustom">Embat Kustom</option>
               </select>
             </label>
@@ -684,9 +911,12 @@ export function InspectorSidebar({
                     className="px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="">Sistem: Ikut Induk</option>
+                    <option value="diatonis_umum">Diatonik Mayor</option>
+                    <option value="diatonis_minor">Diatonik Minor</option>
+                    <option value="pentatonik_mayor">Pentatonik Mayor</option>
+                    <option value="pentatonik_minor">Pentatonik Minor</option>
                     <option value="slendro">Sléndro</option>
                     <option value="pelog">Pélog</option>
-                    <option value="diatonis_umum">Diatonis 12-TET</option>
                     <option value="kustom">Embat Kustom</option>
                   </select>
                   {onOpenBiramaModal && (
