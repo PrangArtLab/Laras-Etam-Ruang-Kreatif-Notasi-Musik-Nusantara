@@ -195,6 +195,7 @@ export function QuickStartModal({
                     <option value="pentatonik_minor">Pentatonik Minor</option>
                     <option value="pelog">Laras Pélog</option>
                     <option value="slendro">Laras Sléndro</option>
+                    <option value="kustom">Bebas / Tanpa Batasan (Fleksibel)</option>
                   </select>
                 </label>
                 <label className="block space-y-1">
