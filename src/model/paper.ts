@@ -75,7 +75,7 @@ export function calcFitWidthZoom(viewportWidthPx: number, paperWidthPx: number, 
   if (!viewportWidthPx || !paperWidthPx) return 100;
   const available = Math.max(240, viewportWidthPx - horizontalPaddingPx);
   const pct = Math.round((available / paperWidthPx) * 100);
-  return Math.max(50, Math.min(200, pct));
+  return Math.max(35, Math.min(200, pct));
 }
 
 export function calcFitPageZoom(
@@ -90,7 +90,7 @@ export function calcFitPageZoom(
   const availH = Math.max(240, viewportHeightPx - paddingPx);
   const scale = Math.min(availW / paperWidthPx, availH / paperHeightPx);
   const pct = Math.round(scale * 100);
-  return Math.max(50, Math.min(200, pct));
+  return Math.max(35, Math.min(200, pct));
 }
 
 export function getPrintPageCssRule(score: Pick<Score, 'kertas' | 'orientasi' | 'marginMm'>): string {

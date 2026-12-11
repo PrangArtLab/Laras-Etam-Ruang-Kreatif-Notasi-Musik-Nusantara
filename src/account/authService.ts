@@ -1,6 +1,7 @@
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
+  getRedirectResult,
   GoogleAuthProvider,
   linkWithPopup,
   onAuthStateChanged,
@@ -10,16 +11,55 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updatePassword,
   updateProfile,
   User,
 } from 'firebase/auth';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { getFirebaseAuth } from './firebaseClient';
 import { idbGetKv, idbPutKv } from '../editor/localDb';
 
 export const GOOGLE_DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'] as const;
 const VERIFIED_SESSION_KEY = 'laras_etam_verified_session_v1';
+
+export function getFirebaseProjectId(): string {
+  return firebaseConfig.projectId;
+}
+
+export function getFirebaseAuthorizedDomainsUrl(): string {
+  return `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
+}
+
+export function getCurrentHostname(): string {
+  if (typeof window === 'undefined') return '';
+  return window.location.hostname || '';
+}
+
+export function extractFirebaseAuthCode(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const codeMatch = raw.match(/\((auth\/[a-z0-9-]+)\)/i);
+  return (
+    (error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : '') ||
+    codeMatch?.[1] ||
+    ''
+  ).toLowerCase();
+}
+
+export function isUnauthorizedDomainError(error: unknown): boolean {
+  return extractFirebaseAuthCode(error) === 'auth/unauthorized-domain';
+}
+
+export function isPopupBlockedError(error: unknown): boolean {
+  const code = extractFirebaseAuthCode(error);
+  return (
+    code === 'auth/popup-blocked' ||
+    code === 'auth/operation-not-supported-in-this-environment'
+  );
+}
 
 export interface CachedVerifiedSession {
   uid: string;
@@ -128,6 +168,26 @@ export async function signInWithGoogle(): Promise<User> {
     saveVerifiedSessionCache(cred.user);
   }
   return cred.user;
+}
+
+export async function signInWithGoogleRedirect(): Promise<void> {
+  const auth = getFirebaseAuth();
+  const provider = buildGoogleDriveProvider();
+  await signInWithRedirect(auth, provider);
+}
+
+export async function completeGoogleRedirectSignIn(): Promise<User | null> {
+  const auth = getFirebaseAuth();
+  const result = await getRedirectResult(auth);
+  if (!result) return null;
+  const oauthCred = GoogleAuthProvider.credentialFromResult(result);
+  if (oauthCred?.accessToken) {
+    cachedDriveAccessToken = oauthCred.accessToken;
+  }
+  if (result.user.emailVerified) {
+    saveVerifiedSessionCache(result.user);
+  }
+  return result.user;
 }
 
 export async function connectGoogleDrive(user: User | null): Promise<string | null> {
@@ -241,18 +301,16 @@ export function formatFirebaseAuthError(
   fallback = 'Operasi autentikasi gagal.'
 ): string {
   const raw = error instanceof Error ? error.message : String(error ?? '');
-  const codeMatch = raw.match(/\((auth\/[a-z0-9-]+)\)/i);
-  const code = (
-    (error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code) : '') ||
-    codeMatch?.[1] ||
-    ''
-  ).toLowerCase();
+  const code = extractFirebaseAuthCode(error);
+  const activeHost = getCurrentHostname();
 
   switch (code) {
     case 'auth/operation-not-allowed':
       return 'Metode masuk Email/Password belum diaktifkan di proyek Firebase ini. Aktifkan di Firebase Console → Authentication → Sign-in method.';
     case 'auth/unauthorized-domain':
-      return 'Domain situs ini belum diizinkan di Firebase Authentication. Tambahkan domain Anda di Firebase Console → Authentication → Settings → Authorized domains.';
+      return activeHost
+        ? `Domain "${activeHost}" belum terdaftar di Firebase Authentication. Tambahkan domain ini di Firebase Console → Authentication → Settings → Authorized domains.`
+        : 'Domain situs ini belum diizinkan di Firebase Authentication. Tambahkan domain Anda di Firebase Console → Authentication → Settings → Authorized domains.';
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
@@ -266,7 +324,7 @@ export function formatFirebaseAuthError(
     case 'auth/popup-closed-by-user':
       return 'Jendela masuk Google ditutup sebelum proses selesai.';
     case 'auth/popup-blocked':
-      return 'Popup login diblokir peramban. Izinkan popup untuk situs ini lalu coba lagi.';
+      return 'Popup login diblokir peramban. Izinkan popup atau gunakan tombol Masuk Tanpa Popup di bawah.';
     case 'auth/too-many-requests':
       return 'Terlalu banyak percobaan. Tunggu beberapa saat sebelum mencoba lagi.';
     case 'auth/network-request-failed':

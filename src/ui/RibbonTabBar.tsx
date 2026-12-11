@@ -3,6 +3,8 @@ import {
   ArrowLeftRight,
   ArrowUpDown,
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Copy,
   Eye,
@@ -36,7 +38,9 @@ import {
 } from '../model/types';
 import { resolveNotationContext } from '../model/notationContext';
 import { PAPER_OPTIONS } from '../model/paper';
+import { formatShortcutForOS } from '../notasi/platform';
 import { CanvasViewMode } from '../render/ScoreCanvas';
+import { FULL_INSTRUMENT_CATALOG } from '../audio/instrumentCatalog';
 
 type RibbonTabId =
   | 'beranda'
@@ -136,6 +140,7 @@ interface RibbonTabBarProps {
 
 export function RibbonTabBar(props: RibbonTabBarProps) {
   const [activeTab, setActiveTab] = useState<RibbonTabId>('beranda');
+  const [mobileBodyCollapsed, setMobileBodyCollapsed] = useState(false);
   const midiFileRef = useRef<HTMLInputElement>(null);
 
   const ctx = resolveNotationContext(props.score, props.activeSectionIdx ?? 0);
@@ -205,16 +210,19 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
   return (
     <div className="no-print bg-[#EEF1F6] dark:bg-[#25211D] border-b border-[#E2E6EE] dark:border-[#322D27] px-3 md:px-5 shrink-0">
       {/* Baris Tab + Bilah Aksi Cepat Disematkan */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto pt-1">
-        <div role="tablist" aria-label="Pita Alat Editor" className="flex items-center gap-0.5">
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <div role="tablist" aria-label="Pita Alat Editor" className="flex items-center gap-0.5 overflow-x-auto min-w-0">
           {ribbonTabs.map((t) => (
             <button
               key={t.id}
               type="button"
               role="tab"
               aria-selected={activeTab === t.id}
-              onClick={() => setActiveTab(t.id)}
-              className={`px-3 py-1.5 text-xs rounded-t-lg whitespace-nowrap shrink-0 transition-colors ${
+              onClick={() => {
+                setActiveTab(t.id);
+                setMobileBodyCollapsed(false);
+              }}
+              className={`min-h-[34px] md:min-h-0 px-3 py-1.5 text-xs rounded-t-lg whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === t.id
                   ? 'bg-white dark:bg-[#1A1815] font-semibold text-[#18181B] dark:text-[#E2A875] border-t border-x border-[#E2E6EE] dark:border-[#322D27]'
                   : 'text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
@@ -225,7 +233,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
           ))}
         </div>
 
-        <div className="hidden xl:flex items-center gap-1 pb-1">
+        <div className="flex items-center gap-1 pb-1 shrink-0">
           {quickDefs
             .filter((q) => props.pinnedActions.includes(q.id))
             .map((q) => (
@@ -233,7 +241,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                 key={q.id}
                 type="button"
                 onClick={q.run}
-                className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] text-[11px] hover:border-[#18181B] whitespace-nowrap"
+                className="hidden xl:inline-flex px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] text-[11px] hover:border-[#18181B] whitespace-nowrap"
               >
                 {q.label}
               </button>
@@ -241,16 +249,35 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
           <button
             type="button"
             onClick={props.onOpenCommandSearch}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-[11px] text-[#526075] dark:text-[#AEA598] hover:border-[#18181B] whitespace-nowrap"
+            aria-label="Cari Perintah"
+            title={`Cari Perintah (${formatShortcutForOS('Ctrl+P')})`}
+            className="inline-flex items-center gap-1 min-h-[32px] xl:min-h-0 px-2.5 py-0.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-[11px] text-[#526075] dark:text-[#AEA598] hover:border-[#18181B] whitespace-nowrap"
           >
-            <Search className="w-3 h-3" />
-            <span>Cari Perintah (Ctrl+P)</span>
+            <Search className="w-3.5 h-3.5 xl:w-3 xl:h-3" />
+            <span className="hidden xl:inline">Cari Perintah ({formatShortcutForOS('Ctrl+P')})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileBodyCollapsed((v) => !v)}
+            aria-label={mobileBodyCollapsed ? 'Tampilkan isi pita alat' : 'Lipat isi pita alat'}
+            title={mobileBodyCollapsed ? 'Tampilkan pita alat' : 'Lipat pita alat'}
+            className="md:hidden inline-flex items-center justify-center min-h-[32px] min-w-[32px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-[#526075] dark:text-[#AEA598]"
+          >
+            {mobileBodyCollapsed ? (
+              <ChevronDown className="w-4 h-4" />
+            ) : (
+              <ChevronUp className="w-4 h-4" />
+            )}
           </button>
         </div>
       </div>
 
       {/* Isi Pita Sesuai Tab */}
-      <div className="bg-white dark:bg-[#1A1815] border-t border-[#E2E6EE] dark:border-[#322D27] -mx-3 md:-mx-5 px-3 md:px-5 py-2 flex items-center gap-2 overflow-x-auto">
+      <div
+        className={`${
+          mobileBodyCollapsed ? 'hidden md:flex' : 'flex'
+        } bg-white dark:bg-[#1A1815] border-t border-[#E2E6EE] dark:border-[#322D27] -mx-3 md:-mx-5 px-3 md:px-5 py-2 items-center gap-2 overflow-x-auto`}
+      >
         {activeTab === 'beranda' && (
           <>
             <button type="button" onClick={props.onOpenQuickStart} className={btnCls}>
@@ -331,7 +358,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
             {props.onOpenInstrumentSelector && (
               <button type="button" onClick={props.onOpenInstrumentSelector} className={btnCls}>
                 <Plus className="w-3.5 h-3.5" />
-                <span>Katalog 79 Instrumen</span>
+                <span>Katalog {FULL_INSTRUMENT_CATALOG.length}+ Instrumen</span>
               </button>
             )}
             {props.onOpenCustomStudio && (
@@ -634,7 +661,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
               <span>Zoom:</span>
               <input
                 type="range"
-                min={50}
+                min={35}
                 max={200}
                 step={5}
                 value={props.zoomPercent}
@@ -643,13 +670,13 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
               />
               <input
                 type="number"
-                min={50}
+                min={35}
                 max={200}
                 step={5}
                 aria-label="Persentase Zoom"
                 value={props.zoomPercent}
                 onChange={(e) =>
-                  props.onChangeZoom(Math.max(50, Math.min(200, Number(e.target.value) || 100)))
+                  props.onChangeZoom(Math.max(35, Math.min(200, Number(e.target.value) || 100)))
                 }
                 className="w-14 px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[11px] font-mono-tabular"
               />

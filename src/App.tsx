@@ -98,6 +98,7 @@ import {
 import {
   CachedVerifiedSession,
   clearCachedDriveAccessToken,
+  completeGoogleRedirectSignIn,
   connectGoogleDrive,
   getCachedDriveAccessToken,
   hydrateVerifiedSessionCache,
@@ -408,11 +409,12 @@ export default function App() {
   const [driveConfirmPending, setDriveConfirmPending] = useState<DriveConfirmPending | null>(null);
   const [driveConfirmBusy, setDriveConfirmBusy] = useState(false);
 
-  // Pengukuran viewport untuk zoom Pas Lebar / Pas Halaman
+  // Pengukuran viewport untuk zoom Pas Lebar / Pas Halaman & adaptasi layar sempit
   const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({
     width: 0,
     height: 0,
   });
+  const userAdjustedZoomRef = useRef(false);
 
   // Mode baca-saja dari ?shared=...
   const [readOnlyShare, setReadOnlyShare] = useState(false);
@@ -527,8 +529,10 @@ export default function App() {
         : score.inputAktif ?? 'kepatihan'
       : score.notasi;
 
-  const activeInstrument =
-    score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx]?.jenis ?? 'balungan';
+  const activeTrack =
+    score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx];
+  const activeInstrument = activeTrack?.jenis ?? 'balungan';
+  const activeCatalogInstrumentId = activeTrack?.catalogInstrumentId;
 
   const handleChangeNotasi = useCallback(
     (mode: NotationMode) => {
@@ -753,8 +757,18 @@ export default function App() {
       });
   }, []);
 
-  // Langganan Firebase Auth
+  // Langganan Firebase Auth + tangkap token dari Google Redirect jika ada
   useEffect(() => {
+    void completeGoogleRedirectSignIn()
+      .then((redirectUser) => {
+        if (redirectUser?.emailVerified) {
+          setDriveConnected(Boolean(getCachedDriveAccessToken()));
+        }
+      })
+      .catch(() => {
+        // Error detail ditangani di AuthGateView saat belum masuk
+      });
+
     const unsub = subscribeAuthState((u) => {
       setUser(u);
       setAuthInitialized(true);
@@ -1368,12 +1382,24 @@ export default function App() {
           tuning,
           { sistemNada: getEffectiveSistemNada(score, activeCell.bagianIdx) }
         );
-        sharedAudioEngine.previewSingleNote(freq, pendingModifiers, activeInstrument);
+        sharedAudioEngine.previewSingleNote(
+          freq,
+          pendingModifiers,
+          activeInstrument,
+          activeCatalogInstrumentId
+        );
       } catch {
         // Abaikan jika laras tidak cocok
       }
     },
-    [score, activeCell.bagianIdx, tuning, pendingModifiers, activeInstrument]
+    [
+      score,
+      activeCell.bagianIdx,
+      tuning,
+      pendingModifiers,
+      activeInstrument,
+      activeCatalogInstrumentId,
+    ]
   );
 
   const handleOpenFromComputer = useCallback(async () => {
@@ -2342,15 +2368,37 @@ export default function App() {
     [score.kertas, score.orientasi, score.marginMm]
   );
 
+  const handleChangeZoomManual = useCallback((pct: number) => {
+    userAdjustedZoomRef.current = true;
+    setZoomPercent(Math.max(35, Math.min(200, pct)));
+  }, []);
+
   const handleFitWidth = useCallback(() => {
+    userAdjustedZoomRef.current = true;
     const paperPx = getPaperPixels(score.kertas, score.orientasi, 96);
-    setZoomPercent(calcFitWidthZoom(viewportSize.width, paperPx.widthPx));
+    const pad = viewportSize.width < 640 ? 16 : 48;
+    setZoomPercent(calcFitWidthZoom(viewportSize.width, paperPx.widthPx, pad));
   }, [score.kertas, score.orientasi, viewportSize.width]);
 
   const handleFitPage = useCallback(() => {
+    userAdjustedZoomRef.current = true;
     const paperPx = getPaperPixels(score.kertas, score.orientasi, 96);
-    setZoomPercent(calcFitPageZoom(viewportSize.width, viewportSize.height, paperPx.widthPx, paperPx.heightPx));
+    const pad = viewportSize.width < 640 ? 16 : 48;
+    setZoomPercent(
+      calcFitPageZoom(viewportSize.width, viewportSize.height, paperPx.widthPx, paperPx.heightPx, pad)
+    );
   }, [score.kertas, score.orientasi, viewportSize.width, viewportSize.height]);
+
+  useEffect(() => {
+    if (currentPage !== 'editor' || viewportSize.width <= 0 || userAdjustedZoomRef.current) return;
+    if (viewportSize.width < 900) {
+      const paperPx = getPaperPixels(score.kertas, score.orientasi, 96);
+      const pad = viewportSize.width < 640 ? 16 : 32;
+      setZoomPercent(calcFitWidthZoom(viewportSize.width, paperPx.widthPx, pad));
+    } else {
+      setZoomPercent(prefs.zoomDefault || 100);
+    }
+  }, [currentPage, viewportSize.width, score.kertas, score.orientasi, prefs.zoomDefault]);
 
   const handleSaveSnapshot = useCallback(
     (nama: string) => {
@@ -3447,7 +3495,7 @@ export default function App() {
                 })
               }
               onChangeViewMode={setViewMode}
-              onChangeZoom={setZoomPercent}
+              onChangeZoom={handleChangeZoomManual}
               onFitWidth={handleFitWidth}
               onFitPage={handleFitPage}
               onToggleFocusMode={() => {
@@ -3914,7 +3962,7 @@ export default function App() {
               activeCell={activeCell}
               playingAddress={playingAddress}
               zoomPercent={zoomPercent}
-              onChangeZoom={setZoomPercent}
+              onChangeZoom={handleChangeZoomManual}
               onSelectAddress={(addr) =>
                 dispatch({ type: 'SET_ACTIVE_CELL', address: addr })
               }
@@ -3936,6 +3984,9 @@ export default function App() {
             playingAddress={playingAddress}
             activeCell={activeCell}
             showVirtualKeyboard={showVirtualKeyboard}
+            zoomPercent={zoomPercent}
+            onChangeZoom={handleChangeZoomManual}
+            onFitWidth={handleFitWidth}
             onChangeTempo={(bpm) =>
               dispatch({
                 type: 'UPDATE_SCORE_DIRECT',
@@ -4570,11 +4621,12 @@ export default function App() {
 
       {showInstrumentModal && (
         <InstrumentSelectorModal
-          onSelectInstrument={(jenis) => {
+          onSelectInstrument={(jenis, catalogInstrumentId) => {
             dispatch({
               type: 'ADD_INSTRUMENT',
               bagianIdx: activeCell.bagianIdx,
               jenis,
+              catalogInstrumentId,
             });
           }}
           onClose={() => setShowInstrumentModal(false)}

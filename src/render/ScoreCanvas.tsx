@@ -418,7 +418,7 @@ function TokenRender({
           </span>
         )}
 
-        {/* Ekspresi di atas nada: Fermata, Staccato (tebal & terpisah jauh), Tuplet 3/5/6, Legato */}
+        {/* Ekspresi di atas nada: Fermata, Staccato, Staccatissimo, Tenuto, Accent, Marcato, Sforzando, Pizzicato, Tremolo, Trill, Pitet, Tuplet, Legato */}
         {token.ekspresi === 'fermata' && (
           <svg viewBox="0 0 24 12" width="20" height="10" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
             <path d="M 3 10 A 9 7 0 0 1 21 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -430,6 +430,53 @@ function TokenRender({
             <circle cx="5" cy="4" r="2.6" fill="currentColor" />
           </svg>
         )}
+        {token.ekspresi === 'staccatissimo' && (
+          <svg viewBox="0 0 10 12" width="8" height="10" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
+            <path d="M 2 1 L 8 1 L 5 10 Z" fill="currentColor" />
+          </svg>
+        )}
+        {token.ekspresi === 'tenuto' && (
+          <svg viewBox="0 0 16 6" width="14" height="5" className="-mt-0.5 mb-0.5 pointer-events-none text-current" aria-hidden="true">
+            <line x1="1" y1="3" x2="15" y2="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        )}
+        {token.ekspresi === 'accent' && (
+          <svg viewBox="0 0 16 10" width="13" height="8" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
+            <path d="M 2 1.5 L 14 5 L 2 8.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+        {token.ekspresi === 'marcato' && (
+          <svg viewBox="0 0 14 10" width="11" height="8" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
+            <path d="M 2 8.5 L 7 1.5 L 12 8.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+        {token.ekspresi === 'trill' && (
+          <span className="-mt-1 mb-0.5 text-[9px] font-serif italic font-bold leading-none pointer-events-none">
+            tr
+          </span>
+        )}
+        {token.ekspresi === 'tremolo' && (
+          <svg viewBox="0 0 16 10" width="14" height="8" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
+            <line x1="2" y1="8" x2="6" y2="2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="6" y1="8" x2="10" y2="2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="10" y1="8" x2="14" y2="2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        )}
+        {token.ekspresi === 'muted_pitet' && (
+          <span className="-mt-1 mb-0.5 text-[10px] font-bold leading-none pointer-events-none" title="Pitet / Redam">
+            +
+          </span>
+        )}
+        {token.ekspresi === 'pizzicato' && (
+          <span className="-mt-1 mb-0.5 text-[8px] font-serif italic leading-none pointer-events-none">
+            pizz.
+          </span>
+        )}
+        {token.ekspresi === 'sforzando' && (
+          <span className="-mt-1 mb-0.5 text-[9px] font-serif italic font-bold leading-none pointer-events-none">
+            sfz
+          </span>
+        )}
         {token.tuplet && (
           <svg viewBox="0 0 28 11" width="24" height="10" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
             <path d="M 2 9 Q 14 2 26 9" fill="none" stroke="currentColor" strokeWidth="1.2" />
@@ -438,14 +485,19 @@ function TokenRender({
             </text>
           </svg>
         )}
-        {token.legato && (
+        {(token.legato || token.ekspresi === 'legato') && (
           <svg viewBox="0 0 32 8" width="28" height="7" className="-mt-0.5 mb-0.5 pointer-events-none text-current" aria-hidden="true">
             <path d="M 1 7 Q 16 0 31 7" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
         )}
 
-        {/* Akor bertumpuk vertikal (nada terendah di bawah) + Arpeggio opsional */}
+        {/* Akor bertumpuk vertikal (nada terendah di bawah) + Arpeggio / Glissando opsional */}
         <span className="relative inline-flex items-center">
+          {token.glissando && (
+            <svg viewBox="0 0 12 18" width="9" height="15" className="mr-0.5 pointer-events-none text-[#18181B] dark:text-[#E2A875]" aria-hidden="true">
+              <line x1="2" y1="15" x2="10" y2="3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          )}
           {token.ekspresi === 'arpeggio' && (
             <svg viewBox="0 0 8 34" width="7" height="28" className="mr-0.5 pointer-events-none text-current" aria-hidden="true">
               <path
@@ -525,6 +577,38 @@ function TokenRender({
   const mods = token.mod ?? [];
   const hasHarga = mods.includes('J') || mods.includes('K') || mods.includes('L');
   const hasKempyung = Boolean(token.kempyungPasangan);
+  const kepDynText =
+    token.dinamik === 'cresc'
+      ? 'cresc.'
+      : token.dinamik === 'decresc'
+      ? 'decresc.'
+      : token.dinamik;
+  const kepExprBadge =
+    token.ekspresi === 'staccato'
+      ? '•'
+      : token.ekspresi === 'staccatissimo'
+      ? '▾'
+      : token.ekspresi === 'tenuto'
+      ? '—'
+      : token.ekspresi === 'accent'
+      ? '>'
+      : token.ekspresi === 'marcato'
+      ? '^'
+      : token.ekspresi === 'sforzando'
+      ? 'sfz'
+      : token.ekspresi === 'pizzicato'
+      ? 'pizz.'
+      : token.ekspresi === 'tremolo'
+      ? '///'
+      : token.ekspresi === 'trill'
+      ? 'tr'
+      : token.ekspresi === 'muted_pitet'
+      ? '+'
+      : token.ekspresi === 'fermata'
+      ? '𝄐'
+      : token.ekspresi === 'arpeggio'
+      ? '〰'
+      : undefined;
 
   if (useNativeFont) {
     const featureClasses = [
@@ -548,8 +632,23 @@ function TokenRender({
         }}
         data-raw-token={raw}
       >
+        {kepExprBadge && (
+          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 font-sans text-[9px] font-bold leading-none pointer-events-none">
+            {kepExprBadge}
+          </span>
+        )}
+        {token.glissando && (
+          <span className="font-sans text-[12px] text-[#18181B] dark:text-[#E2A875] mr-0.5 pointer-events-none">
+            ⁄
+          </span>
+        )}
         {raw}
         {token.plesedan && <span className="plesedan-sup">{token.plesedan}</span>}
+        {kepDynText && (
+          <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 font-serif italic text-[9px] font-bold text-[#18181B] dark:text-[#E2A875] leading-none pointer-events-none">
+            {kepDynText}
+          </span>
+        )}
         {resolvedCustomGlyph && (
           <span className={`absolute ${getAnchorPositionClass(resolvedCustomGlyph.anchor)}`}>
             <CustomSvgGlyphView
@@ -574,6 +673,11 @@ function TokenRender({
       }`}
       data-raw-token={raw}
     >
+      {kepExprBadge && (
+        <span className="text-[9px] font-bold leading-none -mt-1 mb-0.5 pointer-events-none">
+          {kepExprBadge}
+        </span>
+      )}
       {kolMarks.length > 0 && (
         <span className="text-[10px] font-semibold text-[#18181B] dark:text-[#E2A875] -mb-0.5">
           {kolMarks.map((m) => KOLOTOMIK_BADGES[m]).join('')}
@@ -592,7 +696,12 @@ function TokenRender({
           ))}
         </span>
       )}
-      <span className="relative text-[19px] font-semibold tracking-tight px-0.5">
+      <span className="relative inline-flex items-center text-[19px] font-semibold tracking-tight px-0.5">
+        {token.glissando && (
+          <span className="text-[12px] text-[#18181B] dark:text-[#E2A875] mr-0.5 pointer-events-none">
+            ⁄
+          </span>
+        )}
         {token.tipe === 'sela'
           ? '•'
           : token.tipe === 'penanda'
@@ -622,6 +731,11 @@ function TokenRender({
           </svg>
         )}
       </span>
+      {kepDynText && (
+        <span className="mt-0.5 text-[9px] italic font-serif font-bold text-[#18181B] dark:text-[#E2A875] leading-none">
+          {kepDynText}
+        </span>
+      )}
       {resolvedCustomGlyph && (
         <span className={`absolute ${getAnchorPositionClass(resolvedCustomGlyph.anchor)}`}>
           <CustomSvgGlyphView
@@ -907,7 +1021,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
     });
   };
 
-  const scaleFactor = Math.max(0.5, Math.min(2, zoomPercent / 100));
+  const scaleFactor = Math.max(0.35, Math.min(2, zoomPercent / 100));
   const isPanorama = viewMode === 'panorama';
   const effectiveSheetHeight = Math.max(paperPx.heightPx, measuredSheetHeight || paperPx.heightPx);
   const estimatedPageCount = isPanorama
@@ -917,7 +1031,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   return (
     <div
       ref={viewportRef}
-      className={`flex-1 overflow-auto p-3 sm:p-5 md:p-8 ${deskBgClass} print:bg-white print:p-0`}
+      className={`flex-1 overflow-auto p-2 sm:p-5 md:p-8 ${deskBgClass} print:bg-white print:p-0`}
     >
       <div
         className={isPanorama ? 'mx-auto w-max' : 'mx-auto'}
@@ -1494,7 +1608,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                   type="button"
                                                   data-playing-cell={playing ? 'true' : undefined}
                                                   onClick={(e) => onSelectCell(addr, e.shiftKey)}
-                                                  className={`relative w-10 min-h-[38px] rounded flex flex-col items-center justify-center transition-colors focus:outline-none ${
+                                                  className={`relative min-w-[42px] sm:w-10 min-h-[44px] sm:min-h-[38px] rounded flex flex-col items-center justify-center transition-colors focus:outline-none ${
                                                     playing
                                                       ? 'bg-[#B45309]/25 ring-2 ring-[#B45309]'
                                                       : active

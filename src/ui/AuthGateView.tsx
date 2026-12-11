@@ -1,12 +1,27 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { ArrowRight, Info, Moon, ShieldCheck, Sun } from 'lucide-react';
 import {
+  ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
+  Info,
+  Moon,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
+import {
+  completeGoogleRedirectSignIn,
   formatFirebaseAuthError,
+  getCurrentHostname,
+  getFirebaseAuthorizedDomainsUrl,
+  isPopupBlockedError,
+  isUnauthorizedDomainError,
   registerWithEmail,
   sendResetPassword,
   signInWithEmail,
   signInWithGoogle,
+  signInWithGoogleRedirect,
 } from '../account/authService';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
 import { PWAInstallButton } from './PWAInstallAndOffline';
@@ -30,14 +45,58 @@ export function AuthGateView({
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [authErrorKind, setAuthErrorKind] = useState<'unauthorized-domain' | 'popup-blocked' | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
+
+  const activeHost = getCurrentHostname();
+  const authorizedDomainsUrl = getFirebaseAuthorizedDomainsUrl();
+
+  useEffect(() => {
+    let cancelled = false;
+    void completeGoogleRedirectSignIn()
+      .then(async (u) => {
+        if (!cancelled && u) {
+          await onAuthenticated(u);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setAuthErrorKind(
+          isUnauthorizedDomainError(err)
+            ? 'unauthorized-domain'
+            : isPopupBlockedError(err)
+            ? 'popup-blocked'
+            : null
+        );
+        setStatusMsg({
+          type: 'err',
+          text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google.'),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onAuthenticated]);
+
+  const classifyError = (err: unknown) => {
+    if (isUnauthorizedDomainError(err)) {
+      setAuthErrorKind('unauthorized-domain');
+    } else if (isPopupBlockedError(err)) {
+      setAuthErrorKind('popup-blocked');
+    } else {
+      setAuthErrorKind(null);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setBusy(true);
     setStatusMsg(null);
+    setAuthErrorKind(null);
     try {
       const u = await signInWithGoogle();
       await onAuthenticated(u);
     } catch (err) {
+      classifyError(err);
       setStatusMsg({
         type: 'err',
         text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google.'),
@@ -47,10 +106,37 @@ export function AuthGateView({
     }
   };
 
+  const handleGoogleRedirectSignIn = async () => {
+    setBusy(true);
+    setStatusMsg(null);
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      classifyError(err);
+      setStatusMsg({
+        type: 'err',
+        text: formatFirebaseAuthError(err, 'Gagal mengarahkan login Google.'),
+      });
+      setBusy(false);
+    }
+  };
+
+  const handleCopyHostname = async () => {
+    if (!activeHost) return;
+    try {
+      await navigator.clipboard.writeText(activeHost);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // Abaikan jika clipboard tidak diizinkan
+    }
+  };
+
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setStatusMsg(null);
+    setAuthErrorKind(null);
     try {
       if (authTab === 'masuk') {
         const u = await signInWithEmail(email, password);
@@ -70,6 +156,7 @@ export function AuthGateView({
         });
       }
     } catch (err) {
+      classifyError(err);
       setStatusMsg({
         type: 'err',
         text: formatFirebaseAuthError(err, 'Operasi autentikasi gagal.'),
@@ -143,8 +230,8 @@ export function AuthGateView({
                 Laras Etam — Ruang Kreatif Notasi Musik Nusantara
               </h1>
               <p className="text-sm text-[#526075] dark:text-[#AEA598] leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Susun, dengarkan, dan terbitkan partitur notasi musik Nusantara maupun modern
-                secara rapi dari Windows, Mac, tablet, hingga ponsel Anda.
+                Susun, dengarkan, dan ekspor partitur notasi angka secara rapi dari Windows, Mac,
+                tablet, hingga ponsel Anda.
               </p>
             </div>
 
@@ -300,13 +387,60 @@ export function AuthGateView({
                 {statusMsg && (
                   <div
                     role="status"
-                    className={`rounded-xl px-3.5 py-2.5 text-xs leading-snug border ${
+                    className={`rounded-xl px-3.5 py-2.5 text-xs leading-snug border space-y-2 ${
                       statusMsg.type === 'err'
                         ? 'bg-[#DC2626]/10 border-[#DC2626]/30 text-[#DC2626] dark:text-[#F08A80]'
                         : 'bg-[#15803D]/10 border-[#15803D]/30 text-[#15803D] dark:text-[#7CC79A]'
                     }`}
                   >
-                    {statusMsg.text}
+                    <p>{statusMsg.text}</p>
+
+                    {authErrorKind === 'unauthorized-domain' && activeHost && (
+                      <div className="pt-2 border-t border-[#DC2626]/20 space-y-2 text-[11px] text-[#0F172A] dark:text-[#F3EFE8]">
+                        <div className="flex items-center justify-between gap-2 bg-white/80 dark:bg-[#1A1815]/80 rounded-lg px-2.5 py-1.5 border border-[#E2E6EE] dark:border-[#322D27]">
+                          <code className="font-mono-tabular truncate select-all">{activeHost}</code>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyHostname()}
+                            className="inline-flex items-center gap-1 min-h-[30px] px-2 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] font-medium shrink-0"
+                          >
+                            {copiedDomain ? (
+                              <>
+                                <Check className="w-3 h-3 text-[#15803D] dark:text-[#7CC79A]" />
+                                <span>Disalin</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" />
+                                <span>Salin Domain</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <a
+                          href={authorizedDomainsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
+                        >
+                          <span>Buka Authorized Domains Firebase Console</span>
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                        </a>
+                      </div>
+                    )}
+
+                    {authErrorKind === 'popup-blocked' && (
+                      <div className="pt-1.5">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleGoogleRedirectSignIn()}
+                          className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold text-xs hover:opacity-90 transition-opacity disabled:opacity-50"
+                        >
+                          Masuk Tanpa Popup (Redirect)
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 

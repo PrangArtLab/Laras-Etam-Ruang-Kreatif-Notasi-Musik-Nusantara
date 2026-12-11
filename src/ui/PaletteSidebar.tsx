@@ -17,6 +17,7 @@ import {
   PENANDA_SYMBOLS,
 } from '../notasi/kridhamardawa';
 import { getInstrumentsByGroup } from '../notasi/midiInstruments';
+import { FULL_INSTRUMENT_CATALOG } from '../audio/instrumentCatalog';
 
 export type KeypadLayoutId = 'nada' | 'kolotomik' | 'kendhang' | 'penanda' | 'kustom';
 
@@ -693,7 +694,7 @@ export function PaletteSidebar({
             onClick={onOpenInstrumentSelector}
             className="w-full py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-[10px] font-medium"
           >
-            Jelajahi Katalog Lengkap (79 Instrumen)...
+            Jelajahi Katalog Lengkap ({FULL_INSTRUMENT_CATALOG.length}+ Instrumen)...
           </button>
         )}
       </div>

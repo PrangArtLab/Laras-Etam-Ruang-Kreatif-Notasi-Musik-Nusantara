@@ -32,6 +32,11 @@ import {
 } from '../model/notationContext';
 import { stepNoteInLaras } from '../notasi/conversion';
 import { createDefaultMidiConfig } from '../notasi/midiInstruments';
+import {
+  inferGmProgramForCatalog,
+  isCatalogTwoHands,
+  resolveCatalogInstrument,
+} from '../audio/instrumentCatalog';
 
 export interface HistoryEntry {
   label: string;
@@ -141,7 +146,12 @@ export type EditorAction =
   | { type: 'ADD_SECTION'; label: string; notasi?: 'kepatihan' | 'angka' | 'ganda' }
   | { type: 'REMOVE_SECTION'; bagianIdx: number }
   | { type: 'MOVE_SECTION'; bagianIdx: number; delta: -1 | 1 }
-  | { type: 'ADD_INSTRUMENT'; bagianIdx: number; jenis: InstrumentType }
+  | {
+      type: 'ADD_INSTRUMENT';
+      bagianIdx: number;
+      jenis: InstrumentType;
+      catalogInstrumentId?: string;
+    }
   | { type: 'REMOVE_INSTRUMENT'; bagianIdx: number; instrumenIdx: number }
   | { type: 'REORDER_INSTRUMENT'; bagianIdx: number; instrumenIdx: number; delta: -1 | 1 }
   | {
@@ -149,6 +159,7 @@ export type EditorAction =
       bagianIdx: number;
       instrumenIdx: number;
       nextType: InstrumentType;
+      catalogInstrumentId?: string;
     }
   | { type: 'BACKSPACE' }
   | { type: 'DELETE_SELECTION' }
@@ -1129,10 +1140,16 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const count = getCellCountForTimeSignature(
         resolveEffectiveSectionTimeSignature(nextScore, bag)
       );
-      bag.instrumen.push(createInstrumentTrack(action.jenis, refCount, count));
+      const newTrack = createInstrumentTrack(
+        action.jenis,
+        refCount,
+        count,
+        action.catalogInstrumentId
+      );
+      bag.instrumen.push(newTrack);
       return pushHistory(
         state,
-        `Tambah instrumen ${getDefaultInstrumentLabel(action.jenis)}`,
+        `Tambah instrumen ${newTrack.label}`,
         nextScore
       );
     }
@@ -1167,10 +1184,30 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const nextScore = cloneScore(state.score);
       const ins = nextScore.bagian[action.bagianIdx]?.instrumen[action.instrumenIdx];
       if (!ins) return state;
+      const catInst = action.catalogInstrumentId
+        ? resolveCatalogInstrument(action.catalogInstrumentId)
+        : undefined;
       ins.jenis = action.nextType;
-      ins.label = getDefaultInstrumentLabel(action.nextType);
-      ins.midiConfig = createDefaultMidiConfig(action.nextType);
-      const twoRow = isTwoRowInstrument(action.nextType);
+      if (catInst) {
+        ins.catalogInstrumentId = catInst.id;
+        ins.label = catInst.name;
+        const baseMidi = createDefaultMidiConfig(action.nextType);
+        const inferred = inferGmProgramForCatalog(catInst);
+        ins.midiConfig = {
+          ...baseMidi,
+          gmProgram: inferred.gmProgram,
+          isPercussion: inferred.isPercussion,
+          timbreFamily: catInst.timbreProfile,
+          octaveTranspose: catInst.transposeSemitones
+            ? Math.round(catInst.transposeSemitones / 12)
+            : baseMidi.octaveTranspose,
+        };
+      } else {
+        delete ins.catalogInstrumentId;
+        ins.label = getDefaultInstrumentLabel(action.nextType);
+        ins.midiConfig = createDefaultMidiConfig(action.nextType);
+      }
+      const twoRow = catInst ? isCatalogTwoHands(catInst) : isTwoRowInstrument(action.nextType);
       if (twoRow) {
         ins.gatra.forEach((g) => {
           if (!g.selKiri) {

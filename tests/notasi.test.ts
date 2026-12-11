@@ -45,6 +45,14 @@ import { buildPlaybackPlan } from '../src/playback/scheduler';
 import { encodeWavPcm16 } from '../src/export/exportWav';
 import { importScoreFromJsonString } from '../src/export/exportJson';
 import {
+  CATALOG_BY_ID,
+  FULL_INSTRUMENT_CATALOG,
+  resolveCatalogInstrument,
+  resolveLegacyInstrumentType,
+  TimbreProfile,
+} from '../src/audio/instrumentCatalog';
+import { DYNAMIC_VELOCITY_MAP } from '../src/audio/AudioEngine';
+import {
   calculateTokenBeats,
   dedupeScoresById,
   evaluateNotAngkaTextBar,
@@ -850,6 +858,126 @@ test('No sample presets remain and proportional paper dimensions, zoom fit, and 
   assert.equal(getPrintPageCssRule({ kertas: 'B5', orientasi: 'landscape', marginMm: 12 }), '@page { size: 250mm 176mm; margin: 12mm; }');
   assert.equal(getPrintPageCssRule({ kertas: 'A4', orientasi: 'portrait', marginMm: 15 }), '@page { size: A4 portrait; margin: 15mm; }');
 });
+
+test('Tone.js Full Instrument Catalog, 20 TimbreProfiles, Dynamics ppp-fff, and Playback Articulation Scheduling', () => {
+  // 1. Verify FULL_INSTRUMENT_CATALOG covers all 4 sections and all 20 TimbreProfiles
+  assert.ok(FULL_INSTRUMENT_CATALOG.length >= 160);
+  const sections = new Set(FULL_INSTRUMENT_CATALOG.map((i) => i.section));
+  assert.equal(sections.size, 4);
+
+  const expectedProfiles: TimbreProfile[] = [
+    'piano_grand',
+    'piano_electric',
+    'harpsichord',
+    'organ_pipe',
+    'bowed_string',
+    'bowed_folk',
+    'plucked_guitar',
+    'plucked_lute',
+    'woodwind_flute',
+    'woodwind_reed',
+    'mouth_organ',
+    'brass_horn',
+    'gamelan_bronze',
+    'gamelan_gong',
+    'wood_percussion',
+    'membrane_drum',
+    'metal_percussion',
+    'jews_harp',
+    'vocal_choir',
+    'synth_lead',
+  ];
+  const presentProfiles = new Set(FULL_INSTRUMENT_CATALOG.map((i) => i.timbreProfile));
+  for (const profile of expectedProfiles) {
+    assert.ok(presentProfiles.has(profile), `Missing TimbreProfile in catalog: ${profile}`);
+  }
+
+  // 2. Verify Salamander Grand Piano mapping & Kaltim instruments
+  const grandPiano = CATALOG_BY_ID['grand_piano'];
+  assert.ok(grandPiano);
+  assert.ok(grandPiano.sampleFolder?.includes('salamander'));
+  assert.ok(grandPiano.sampleMap?.C4 === 'C4.mp3');
+
+  const sampeqCat = CATALOG_BY_ID['sampeq'];
+  assert.equal(sampeqCat?.section, 'C. Musik Tradisional Kaltim');
+  assert.equal(sampeqCat?.timbreProfile, 'plucked_lute');
+
+  // Every legacy 79-instrument ID resolves to a valid CatalogInstrument
+  for (const legacy of INSTRUMENT_CATALOG) {
+    const resolved = resolveCatalogInstrument(legacy.id);
+    assert.ok(resolved, `Legacy instrument ${legacy.id} failed to resolve to catalog`);
+  }
+  assert.equal(resolveLegacyInstrumentType('french_horn'), 'suling');
+  assert.equal(resolveLegacyInstrumentType('grand_piano'), 'piano');
+
+  // 3. Verify DYNAMIC_VELOCITY_MAP monotonicity
+  assert.ok(DYNAMIC_VELOCITY_MAP.ppp < DYNAMIC_VELOCITY_MAP.pp);
+  assert.ok(DYNAMIC_VELOCITY_MAP.pp < DYNAMIC_VELOCITY_MAP.p);
+  assert.ok(DYNAMIC_VELOCITY_MAP.p < DYNAMIC_VELOCITY_MAP.mp);
+  assert.ok(DYNAMIC_VELOCITY_MAP.mp < DYNAMIC_VELOCITY_MAP.mf);
+  assert.ok(DYNAMIC_VELOCITY_MAP.mf < DYNAMIC_VELOCITY_MAP.f);
+  assert.ok(DYNAMIC_VELOCITY_MAP.f < DYNAMIC_VELOCITY_MAP.ff);
+  assert.ok(DYNAMIC_VELOCITY_MAP.ff < DYNAMIC_VELOCITY_MAP.fff);
+  assert.equal(DYNAMIC_VELOCITY_MAP.fff, 1.0);
+
+  // 4. Verify scheduler propagates catalogInstrumentId, expanded dynamics, articulations, glissando, and trillSemitones
+  const score = makeAngkaTestScore();
+  let state = createInitialEditorState(score);
+  state = editorReducer(state, {
+    type: 'ADD_INSTRUMENT',
+    bagianIdx: 0,
+    jenis: 'biola_umum',
+    catalogInstrumentId: 'violin_1',
+  });
+  const violinTrack = state.score.bagian[0].instrumen[1];
+  assert.equal(violinTrack.catalogInstrumentId, 'violin_1');
+  assert.equal(violinTrack.label, 'Violin I');
+
+  const g0 = violinTrack.gatra[0];
+  g0.sel[0].lapisan[1] = {
+    tipe: 'nada',
+    derajat: 1,
+    oktaf: 0,
+    dinamik: 'ppp',
+    ekspresi: 'staccatissimo',
+  };
+  g0.sel[1].lapisan[1] = {
+    tipe: 'nada',
+    derajat: 3,
+    oktaf: 0,
+    dinamik: 'cresc',
+    ekspresi: 'trill',
+    trillSemitones: 1,
+  };
+  g0.sel[2].lapisan[1] = {
+    tipe: 'nada',
+    derajat: 5,
+    oktaf: 0,
+    dinamik: 'fff',
+    ekspresi: 'sforzando',
+    glissando: true,
+  };
+
+  // Preserve through JSON migration
+  const migrated = migrateScoreToCurrentVersion(JSON.parse(JSON.stringify(state.score)));
+  assert.equal(migrated.bagian[0].instrumen[1].catalogInstrumentId, 'violin_1');
+  assert.equal(migrated.bagian[0].instrumen[1].gatra[0].sel[2].lapisan[1]?.glissando, true);
+
+  const plan = buildPlaybackPlan(migrated, { countInBeats: 0 });
+  const violinEvents = plan.events.filter(
+    (e) => e.catalogInstrumentId === 'violin_1' && !e.isMetronome
+  );
+  assert.equal(violinEvents.length, 3);
+  assert.equal(violinEvents[0].dynamic, 'ppp');
+  assert.equal(violinEvents[0].articulation, 'staccatissimo');
+  assert.equal(violinEvents[1].articulation, 'trill');
+  assert.equal(violinEvents[1].trillIntervalSemitones, 1);
+  assert.ok(violinEvents[1].crescendoToVelocity !== undefined);
+  assert.equal(violinEvents[2].dynamic, 'fff');
+  assert.equal(violinEvents[2].articulation, 'sforzando');
+  assert.ok(violinEvents[2].slideFromFreqHz !== undefined);
+});
+
 
 
 

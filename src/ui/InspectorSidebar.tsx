@@ -43,6 +43,7 @@ import {
 import { formatTimeSignatureLabel } from '../model/timeSignature';
 import { HistoryEntry, SelectionFilterState } from '../editor/reducer';
 import { createDefaultMidiConfig, getInstrumentsByGroup } from '../notasi/midiInstruments';
+import { CATALOG_BY_ID } from '../audio/instrumentCatalog';
 import { resolveCustomGlyph } from '../notasi/customNotation';
 
 export type InspectorTab =
@@ -363,19 +364,21 @@ export function InspectorSidebar({
                           className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                         >
                           <option value="">Baku</option>
+                          <option value="ppp">ppp (Sangat Amat Lembut)</option>
                           <option value="pp">pp (Sangat Lembut)</option>
                           <option value="p">p (Lembut)</option>
                           <option value="mp">mp (Agak Lembut)</option>
                           <option value="mf">mf (Agak Kuat)</option>
                           <option value="f">f (Kuat)</option>
                           <option value="ff">ff (Sangat Kuat)</option>
+                          <option value="fff">fff (Sangat Amat Kuat)</option>
                           <option value="cresc">cresc.</option>
                           <option value="decresc">decresc.</option>
                         </select>
                       </label>
                       <label className="space-y-1 block">
                         <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                          Ekspresi
+                          Ekspresi / Artikulasi
                         </span>
                         <select
                           value={currentToken.ekspresi ?? ''}
@@ -390,13 +393,43 @@ export function InspectorSidebar({
                         >
                           <option value="">Normal</option>
                           <option value="staccato">Staccato (•)</option>
+                          <option value="staccatissimo">Staccatissimo (▾)</option>
+                          <option value="tenuto">Tenuto (—)</option>
+                          <option value="legato">Legato (⌒)</option>
+                          <option value="accent">Accent (&gt;)</option>
+                          <option value="marcato">Marcato (^)</option>
+                          <option value="sforzando">Sforzando (sfz)</option>
+                          <option value="pizzicato">Pizzicato (pizz.)</option>
+                          <option value="tremolo">Tremolo (///)</option>
+                          <option value="trill">Trill (tr)</option>
+                          <option value="muted_pitet">Pitet / Redam (+)</option>
                           <option value="fermata">Fermata (𝄐)</option>
                           <option value="arpeggio">Arpeggio (〰)</option>
                         </select>
                       </label>
                     </div>
 
-                    <div className="flex items-center gap-3 pt-1">
+                    {currentToken.ekspresi === 'trill' && (
+                      <label className="space-y-1 block">
+                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                          Interval Trill
+                        </span>
+                        <select
+                          value={String(currentToken.trillSemitones ?? 2)}
+                          onChange={(e) =>
+                            onUpdateSelectedNoteProps({
+                              trillSemitones: Number(e.target.value) === 1 ? 1 : 2,
+                            })
+                          }
+                          className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                        >
+                          <option value="2">Whole Step (2 semitone)</option>
+                          <option value="1">Half Step (1 semitone)</option>
+                        </select>
+                      </label>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
                       <label className="flex items-center gap-1.5">
                         <input
                           type="checkbox"
@@ -414,6 +447,16 @@ export function InspectorSidebar({
                           onChange={(e) => onUpdateSelectedNoteProps({ tie: e.target.checked })}
                         />
                         <span>Tie / Sambung</span>
+                      </label>
+                      <label className="flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(currentToken.glissando)}
+                          onChange={(e) =>
+                            onUpdateSelectedNoteProps({ glissando: e.target.checked })
+                          }
+                        />
+                        <span>Glissando / Portamento (⁄)</span>
                       </label>
                     </div>
 
@@ -1179,6 +1222,16 @@ export function InspectorSidebar({
                             <option value="ganda">Ganda</option>
                           </select>
                         </div>
+                        {ins.catalogInstrumentId && CATALOG_BY_ID[ins.catalogInstrumentId] && (
+                          <div className="text-[9px] text-[#526075] dark:text-[#B5AB9C] flex items-center justify-between gap-1 px-0.5">
+                            <span className="truncate">
+                              Katalog Audio: {CATALOG_BY_ID[ins.catalogInstrumentId].name}
+                            </span>
+                            <span className="font-mono-tabular shrink-0">
+                              {CATALOG_BY_ID[ins.catalogInstrumentId].timbreProfile}
+                            </span>
+                          </div>
+                        )}
                         {onUpdateInstrumentMidiConfig && (
                           <div className="grid grid-cols-3 gap-1 text-[9px] text-[#526075] dark:text-[#B5AB9C]">
                             <label className="space-y-0.5">

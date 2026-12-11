@@ -170,16 +170,31 @@ export interface KempyungPair {
 }
 
 export type DynamicMarking =
+  | 'ppp'
   | 'pp'
   | 'p'
   | 'mp'
   | 'mf'
   | 'f'
   | 'ff'
+  | 'fff'
   | 'cresc'
   | 'decresc';
 
-export type ExpressionMarking = 'staccato' | 'fermata' | 'arpeggio';
+export type ExpressionMarking =
+  | 'staccato'
+  | 'staccatissimo'
+  | 'tenuto'
+  | 'legato'
+  | 'accent'
+  | 'marcato'
+  | 'pizzicato'
+  | 'tremolo'
+  | 'trill'
+  | 'muted_pitet'
+  | 'sforzando'
+  | 'fermata'
+  | 'arpeggio';
 
 export interface StackedChordTone {
   derajat: 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -197,6 +212,8 @@ export interface Token {
   dinamik?: DynamicMarking;
   ekspresi?: ExpressionMarking;
   legato?: boolean;
+  glissando?: boolean;
+  trillSemitones?: 1 | 2;
   tie?: boolean;
   nadaTumpuk?: StackedChordTone[];
   isStandaloneDot?: boolean;
@@ -264,6 +281,7 @@ export interface TrackMidiConfig {
 export interface InstrumentTrack {
   id: string;
   jenis: InstrumentType;
+  catalogInstrumentId?: string;
   label: string;
   notasiTampil?: 'angka' | 'kepatihan' | 'ganda';
   lapisanAktif: LayerNumber;

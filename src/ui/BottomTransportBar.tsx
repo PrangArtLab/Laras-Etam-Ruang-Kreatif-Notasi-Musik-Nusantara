@@ -9,6 +9,8 @@ import {
   Sliders,
   Square,
   Volume2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { CellAddress, Score } from '../model/types';
 import {
@@ -32,6 +34,9 @@ interface BottomTransportBarProps {
   playingAddress: CellAddress | null;
   activeCell: CellAddress;
   showVirtualKeyboard?: boolean;
+  zoomPercent?: number;
+  onChangeZoom?: (pct: number) => void;
+  onFitWidth?: () => void;
   onChangeTempo: (bpm: number) => void;
   onTogglePlay: () => void;
   onStop: () => void;
@@ -60,6 +65,9 @@ export function BottomTransportBar({
   playingAddress,
   activeCell,
   showVirtualKeyboard,
+  zoomPercent,
+  onChangeZoom,
+  onFitWidth,
   onChangeTempo,
   onTogglePlay,
   onStop,
@@ -276,6 +284,35 @@ export function BottomTransportBar({
               {peakDb > -59 ? `${peakDb.toFixed(0)}dB` : '-∞'}
             </span>
           </div>
+
+          {typeof zoomPercent === 'number' && onChangeZoom && (
+            <div className="xl:hidden inline-flex items-center rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] overflow-hidden shrink-0">
+              <button
+                type="button"
+                onClick={() => onChangeZoom(Math.max(35, zoomPercent - 10))}
+                aria-label="Perkecil tampilan kertas"
+                className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center hover:bg-[#EEF1F6] dark:hover:bg-[#1A1815]"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => (onFitWidth ? onFitWidth() : onChangeZoom(100))}
+                title="Pas Lebar Layar"
+                className="min-h-[40px] px-2 text-[11px] font-mono-tabular font-semibold border-x border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#1A1815]"
+              >
+                {zoomPercent}%
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeZoom(Math.min(200, zoomPercent + 10))}
+                aria-label="Perbesar tampilan kertas"
+                className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center hover:bg-[#EEF1F6] dark:hover:bg-[#1A1815]"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           <button
             type="button"

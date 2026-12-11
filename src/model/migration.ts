@@ -20,6 +20,11 @@ import {
   createDefaultMidiConfig,
   getInstrumentCatalogEntry,
 } from '../notasi/midiInstruments';
+import {
+  inferGmProgramForCatalog,
+  isCatalogTwoHands,
+  resolveCatalogInstrument,
+} from '../audio/instrumentCatalog';
 import { normalizePaperSize } from './paper';
 
 export const CURRENT_SCORE_VERSION = 3;
@@ -95,19 +100,36 @@ export function getCellToken(cell: Cell | undefined, layer: LayerNumber = 1): To
 export function createInstrumentTrack(
   jenis: InstrumentType,
   gatraCount = 4,
-  cellCount = 4
+  cellCount = 4,
+  catalogInstrumentId?: string
 ): InstrumentTrack {
-  const twoRow = isTwoRowInstrument(jenis);
+  const catInst = catalogInstrumentId ? resolveCatalogInstrument(catalogInstrumentId) : undefined;
+  const twoRow = catInst ? isCatalogTwoHands(catInst) : isTwoRowInstrument(jenis);
   const gatra: Gatra[] = [];
   for (let i = 0; i < Math.max(1, gatraCount); i += 1) {
     gatra.push(createEmptyGatra(i + 1, twoRow, cellCount));
   }
+  const baseMidi = createDefaultMidiConfig(jenis);
+  const inferred = catInst ? inferGmProgramForCatalog(catInst) : null;
+  const midiConfig = catInst && inferred
+    ? {
+        ...baseMidi,
+        gmProgram: inferred.gmProgram,
+        isPercussion: inferred.isPercussion,
+        timbreFamily: catInst.timbreProfile,
+        octaveTranspose: catInst.transposeSemitones
+          ? Math.round(catInst.transposeSemitones / 12)
+          : baseMidi.octaveTranspose,
+      }
+    : baseMidi;
+
   return {
     id: genId('inst'),
     jenis,
-    label: getDefaultInstrumentLabel(jenis),
+    ...(catInst ? { catalogInstrumentId: catInst.id } : {}),
+    label: catInst ? catInst.name : getDefaultInstrumentLabel(jenis),
     lapisanAktif: 1,
-    midiConfig: createDefaultMidiConfig(jenis),
+    midiConfig,
     gatra,
   };
 }
@@ -281,9 +303,12 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
           ? (insObj.midiConfig as InstrumentTrack['midiConfig'])
           : createDefaultMidiConfig(jenis);
 
+      const rawCatalogId =
+        typeof insObj.catalogInstrumentId === 'string' ? insObj.catalogInstrumentId : undefined;
       return {
         id: typeof insObj.id === 'string' ? insObj.id : genId('inst'),
         jenis,
+        ...(rawCatalogId ? { catalogInstrumentId: rawCatalogId } : {}),
         label:
           typeof insObj.label === 'string'
             ? insObj.label

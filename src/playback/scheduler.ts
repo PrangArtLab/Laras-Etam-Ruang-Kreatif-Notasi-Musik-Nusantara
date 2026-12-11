@@ -21,6 +21,12 @@ import { getNoteFrequency, DEFAULT_TUNING } from '../notasi/tuning';
 import { getInstrumentCatalogEntry } from '../notasi/midiInstruments';
 import { resolveCustomGlyph } from '../notasi/customNotation';
 import { getDynamicGainMultiplier, resolveBarAccidentals } from '../notasi/teoriAngka';
+import { resolveCatalogInstrument } from '../audio/instrumentCatalog';
+import type {
+  ArticulationType,
+  DynamicMarking as EngineDynamicMarking,
+} from '../audio/AudioEngine';
+import type { ExpressionMarking, DynamicMarking } from '../model/types';
 
 export type LoopMode = 'none' | 'score' | 'section' | 'gongan' | 'selection';
 
@@ -31,6 +37,7 @@ export interface PlaybackEvent {
   kempyungFreqHz?: number;
   gainMultiplier?: number;
   instrument: InstrumentType;
+  catalogInstrumentId?: string;
   timbreFamily?: string;
   gmProgram?: number;
   midiChannel?: number;
@@ -47,7 +54,40 @@ export interface PlaybackEvent {
   gregelDepthCents?: number;
   gregelRateHz?: number;
   customWavDataUrl?: string;
+  dynamic?: EngineDynamicMarking;
+  articulation?: ArticulationType;
+  slideFromFreqHz?: number;
+  slideDurationSec?: number;
+  crescendoToVelocity?: number;
+  trillIntervalSemitones?: number;
   address?: CellAddress;
+}
+
+function mapExpressionToArticulation(
+  ekspresi?: ExpressionMarking,
+  legato?: boolean
+): ArticulationType {
+  switch (ekspresi) {
+    case 'staccato':
+    case 'staccatissimo':
+    case 'tenuto':
+    case 'legato':
+    case 'accent':
+    case 'marcato':
+    case 'pizzicato':
+    case 'tremolo':
+    case 'trill':
+    case 'muted_pitet':
+    case 'sforzando':
+      return ekspresi;
+    default:
+      return legato ? 'legato' : 'normal';
+  }
+}
+
+function mapDynamicToEngine(dinamik?: DynamicMarking): EngineDynamicMarking | undefined {
+  if (!dinamik || dinamik === 'cresc' || dinamik === 'decresc') return undefined;
+  return dinamik;
 }
 
 export interface TimeSigMarker {
@@ -206,6 +246,9 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
       return assigned;
     });
 
+    const lastTrackFreqByInst = new Map<string, number>();
+    const trackDynamicLevel = new Map<string, number>();
+
     for (const gIdx of gatraVisitOrder) {
       const refGatra = primaryTrack?.gatra[gIdx];
       if (refGatra?.tempoOverride && refGatra.tempoOverride >= 10) {
@@ -302,6 +345,24 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
               const extraCents =
                 glyph?.audioAction.type === 'cent_shift' ? glyph.audioAction.centShift ?? 0 : 0;
               const dynGain = getDynamicGainMultiplier(tok.dinamik);
+              const catalogInstrumentId =
+                ins.catalogInstrumentId ?? resolveCatalogInstrument(ins.jenis)?.id;
+              const articulation = mapExpressionToArticulation(tok.ekspresi, tok.legato);
+              const engineDynamic = mapDynamicToEngine(tok.dinamik);
+
+              const trackKey = `${ins.id}:${handIdx}:${ly}`;
+              let hairpinEndVel: number | undefined;
+              if (tok.dinamik === 'cresc') {
+                const prevLevel = trackDynamicLevel.get(trackKey) ?? 0.65;
+                hairpinEndVel = Math.min(1.0, prevLevel + 0.25);
+                trackDynamicLevel.set(trackKey, hairpinEndVel);
+              } else if (tok.dinamik === 'decresc') {
+                const prevLevel = trackDynamicLevel.get(trackKey) ?? 0.85;
+                hairpinEndVel = Math.max(0.2, prevLevel - 0.25);
+                trackDynamicLevel.set(trackKey, hairpinEndVel);
+              } else if (tok.dinamik) {
+                trackDynamicLevel.set(trackKey, Math.min(1.0, dynGain * 0.72));
+              }
 
               if (tok.tipe === 'kendhang' || isPerc) {
                 events.push({
@@ -310,12 +371,15 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   frequencyHz: 110,
                   gainMultiplier: dynGain,
                   instrument: ins.jenis,
+                  catalogInstrumentId,
                   timbreFamily,
                   gmProgram,
                   midiChannel: 9,
                   isPercussion: true,
                   percussionMidiNote: cat.percussionMidiNote ?? 60,
                   kendhangKode: tok.kode ?? (tok.derajat ? String(tok.derajat) : 'dhah'),
+                  dynamic: engineDynamic,
+                  articulation,
                   address: {
                     bagianIdx: bi,
                     instrumenIdx: ii,
@@ -334,10 +398,13 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   frequencyHz: 261.63,
                   gainMultiplier: dynGain,
                   instrument: ins.jenis,
+                  catalogInstrumentId,
                   timbreFamily,
                   gmProgram,
                   midiChannel,
                   customWavDataUrl: glyph.audioAction.wavDataUrl,
+                  dynamic: engineDynamic,
+                  articulation,
                   address: {
                     bagianIdx: bi,
                     instrumenIdx: ii,
@@ -397,6 +464,25 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                     )
                   : undefined;
 
+                let slideFromFreqHz: number | undefined;
+                if (tok.plesedan) {
+                  slideFromFreqHz = getNoteFrequency(
+                    tok.plesedan,
+                    tok.oktaf ?? 0,
+                    activeLaras,
+                    activePathet,
+                    score.nadaDasar,
+                    tuning,
+                    {
+                      sistemNada: activeSistem,
+                      octaveTranspose: octShift,
+                    }
+                  );
+                } else if (tok.glissando) {
+                  slideFromFreqHz = lastTrackFreqByInst.get(trackKey);
+                }
+                lastTrackFreqByInst.set(trackKey, freq);
+
                 const mods = tok.mod ?? [];
                 const lastCellIdx = Math.max(0, gtr.sel.length - 1);
                 const isGong =
@@ -429,9 +515,15 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
 
                 const isKethuk = mods.includes('=');
                 const noteDuration =
-                  tok.ekspresi === 'staccato'
-                    ? Math.max(0.12, beatDurationSec * 0.52)
-                    : Math.max(0.18, beatDurationSec * 1.1);
+                  articulation === 'staccato'
+                    ? Math.max(0.08, beatDurationSec * 0.42)
+                    : articulation === 'staccatissimo'
+                    ? Math.max(0.05, beatDurationSec * 0.22)
+                    : articulation === 'muted_pitet'
+                    ? Math.min(0.18, beatDurationSec * 0.35)
+                    : articulation === 'legato'
+                    ? Math.max(0.2, beatDurationSec * 1.06)
+                    : Math.max(0.18, beatDurationSec);
 
                 events.push({
                   startTimeSec: cursorSec,
@@ -440,6 +532,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   ...(kempyungFreq ? { kempyungFreqHz: kempyungFreq } : {}),
                   gainMultiplier: dynGain,
                   instrument: ins.jenis,
+                  catalogInstrumentId,
                   timbreFamily,
                   gmProgram,
                   midiChannel,
@@ -449,6 +542,11 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   isKempul,
                   isKethuk,
                   isSuwuk: suwukHere,
+                  dynamic: engineDynamic,
+                  articulation,
+                  ...(slideFromFreqHz ? { slideFromFreqHz, slideDurationSec: Math.min(0.12, beatDurationSec * 0.35) } : {}),
+                  ...(hairpinEndVel !== undefined ? { crescendoToVelocity: hairpinEndVel } : {}),
+                  ...(tok.trillSemitones ? { trillIntervalSemitones: tok.trillSemitones } : {}),
                   ...(glyph?.audioAction.type === 'gregel'
                     ? {
                         gregelDepthCents: glyph.audioAction.gregelDepthCents ?? 25,
@@ -490,10 +588,13 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                       frequencyHz: stFreq,
                       gainMultiplier: dynGain * 0.78,
                       instrument: ins.jenis,
+                      catalogInstrumentId,
                       timbreFamily,
                       gmProgram,
                       midiChannel,
                       isPercussion: false,
+                      dynamic: engineDynamic,
+                      articulation,
                       address: {
                         bagianIdx: bi,
                         instrumenIdx: ii,

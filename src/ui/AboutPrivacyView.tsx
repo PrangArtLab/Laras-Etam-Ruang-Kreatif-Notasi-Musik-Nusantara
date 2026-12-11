@@ -76,6 +76,18 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
           <strong>Pengaturan</strong> (melalui menu Profil di kanan atas) untuk disimpan langsung
           di IndexedDB perangkat Anda.
         </p>
+        <div className="pt-2 border-t border-[#E2E6EE] dark:border-[#322D27] space-y-1">
+          <h3 className="font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+            Kredit Mesin Audio &amp; Sampel Instrumen
+          </h3>
+          <p className="text-[#526075] dark:text-[#AEA598] leading-relaxed">
+            Pemutaran audio partitur ekspresif ditenagai oleh mesin sintesis{' '}
+            <strong>Tone.js (Web Audio API)</strong> dengan dukungan 20 profil timbre instrumen
+            dunia dan Nusantara, serta sampel{' '}
+            <strong>Salamander Grand Piano</strong> oleh Alexander Holm yang dilisensikan di
+            bawah <strong>Creative Commons Attribution 3.0 (CC-BY 3.0)</strong>.
+          </p>
+        </div>
       </section>
 
       {/* Privasi & UU No. 27 Tahun 2022 */}

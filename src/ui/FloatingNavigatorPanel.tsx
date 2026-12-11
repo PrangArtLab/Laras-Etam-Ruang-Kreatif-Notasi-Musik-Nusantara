@@ -22,7 +22,7 @@ export function FloatingNavigatorPanel({
   onClose,
 }: FloatingNavigatorPanelProps) {
   return (
-    <div className="no-print fixed bottom-24 right-5 z-30 w-64 rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-xl text-xs overflow-hidden">
+    <div className="no-print fixed bottom-20 sm:bottom-24 inset-x-3 sm:inset-x-auto sm:right-5 z-30 w-auto sm:w-64 max-w-sm mx-auto sm:mx-0 rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-xl text-xs overflow-hidden">
       <div className="px-3 py-2 bg-[#EEF1F6] dark:bg-[#27221C] border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between">
         <div className="flex items-center gap-1.5 font-semibold text-[#18181B] dark:text-[#E2A875]">
           <Compass className="w-3.5 h-3.5" />
@@ -69,7 +69,7 @@ export function FloatingNavigatorPanel({
                           barisTangan: 'kanan',
                         })
                       }
-                      className={`w-6 h-5 rounded text-[10px] font-mono-tabular border ${
+                      className={`min-w-[30px] h-7 sm:min-w-0 sm:w-6 sm:h-5 rounded text-[11px] sm:text-[10px] font-mono-tabular border ${
                         isPlay
                           ? 'bg-[#15803D] text-white border-[#15803D]'
                           : isCurrent
@@ -91,9 +91,9 @@ export function FloatingNavigatorPanel({
         <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">Zoom</span>
         <input
           type="range"
-          min={50}
+          min={35}
           max={200}
-          step={10}
+          step={5}
           value={zoomPercent}
           onChange={(e) => onChangeZoom(Number(e.target.value))}
           className="flex-1 accent-[#18181B]"

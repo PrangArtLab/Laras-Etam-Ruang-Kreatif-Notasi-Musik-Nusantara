@@ -9,6 +9,8 @@ import { getInstrumentCatalogEntry } from '../notasi/midiInstruments';
 import { DEFAULT_TUNING } from '../notasi/tuning';
 import { PlaybackEvent, PlaybackPlan } from './scheduler';
 import { sharedWebMidiOutput } from './webMidiOutput';
+import { ArticulationType, universalAudioEngine } from '../audio/AudioEngine';
+import { resolveCatalogInstrument } from '../audio/instrumentCatalog';
 
 export const DEFAULT_CHANNEL_CONFIG: MixerChannelState = {
   volume: 0.82,
@@ -136,6 +138,7 @@ export class GamelanAudioEngine {
       convolver.connect(wetGain);
       wetGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
+      universalAudioEngine.attachHostAudio(this.ctx, this.masterGain);
     }
 
     if (this.ctx.state === 'suspended') {
@@ -185,7 +188,9 @@ export class GamelanAudioEngine {
   public previewSingleNote(
     freqHz: number,
     mods: string[] = [],
-    instrument: InstrumentType = 'balungan'
+    instrument: InstrumentType = 'balungan',
+    catalogInstrumentId?: string,
+    articulation: ArticulationType = 'normal'
   ): void {
     const ctx = this.ensureContext();
     if (!this.masterGain) return;
@@ -196,6 +201,7 @@ export class GamelanAudioEngine {
       durationSec: 0.7,
       frequencyHz: freqHz,
       instrument,
+      catalogInstrumentId: catalogInstrumentId ?? resolveCatalogInstrument(instrument)?.id,
       timbreFamily: cat.timbreFamily,
       gmProgram: cat.gmProgram,
       isPercussion: cat.isPercussion,
@@ -204,6 +210,7 @@ export class GamelanAudioEngine {
       isKenong: mods.includes('N') || mods.includes('SJ'),
       isKempul: mods.includes('P'),
       isKethuk: mods.includes('='),
+      articulation,
     };
     this.triggerEvent(ctx, this.masterGain, ev, now, this.wetBus ?? undefined);
     if (this.webMidiOutEnabled) {
@@ -264,6 +271,7 @@ export class GamelanAudioEngine {
   }
 
   private fadeAllActive(fadeSec: number): void {
+    universalAudioEngine.releaseAllActive();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     this.activeVoices.forEach((v) => v.stopAt(now, fadeSec));
@@ -468,7 +476,39 @@ export class GamelanAudioEngine {
       return;
     }
 
-    // Main pitch (+ kempyung)
+    // Live playback & preview menggunakan Tone.js UniversalScoreAudioEngine (20 TimbreProfile + Sampler + Expression)
+    const isLiveSession = !offlineTrackMap && typeof window !== 'undefined';
+    const targetCatalogId = ev.catalogInstrumentId ?? resolveCatalogInstrument(ev.instrument)?.id;
+    if (isLiveSession && targetCatalogId) {
+      const vel = Math.max(0.08, Math.min(1.0, ch.volume * (ev.gainMultiplier ?? 1) * 0.78));
+      const freqs = ev.kempyungFreqHz ? [ev.frequencyHz, ev.kempyungFreqHz] : [ev.frequencyHz];
+      freqs.forEach((f, idx) => {
+        universalAudioEngine.triggerAtContextTime({
+          instrumentId: targetCatalogId,
+          frequencyHz: f,
+          durationSec: ev.durationSec,
+          startTimeCtx: startTime,
+          velocity: idx === 0 ? vel : vel * 0.75,
+          dynamic: ev.dynamic,
+          articulation: ev.articulation,
+          slideFromFreqHz: idx === 0 ? ev.slideFromFreqHz : undefined,
+          slideDurationSec: ev.slideDurationSec,
+          crescendoToVelocity: ev.crescendoToVelocity,
+          trillIntervalSemitones: ev.trillIntervalSemitones,
+          pan: ch.pan,
+          reverbSend: ch.reverbSend,
+          isGong: idx === 0 ? ev.isGong : false,
+          isKenong: idx === 0 ? ev.isKenong : false,
+          isKempul: idx === 0 ? ev.isKempul : false,
+          isKethuk: idx === 0 ? ev.isKethuk : false,
+          gregelDepthCents: ev.gregelDepthCents,
+          gregelRateHz: ev.gregelRateHz,
+        });
+      });
+      return;
+    }
+
+    // Fallback sintesis WebAudio (untuk renderPlanOffline WAV export)
     const freqs = ev.kempyungFreqHz ? [ev.frequencyHz, ev.kempyungFreqHz] : [ev.frequencyHz];
     const isBowedOrWind =
       family === 'bowed_string' ||
@@ -478,13 +518,15 @@ export class GamelanAudioEngine {
     const isBaliShimmer = family === 'bali_bronze_shimmer';
 
     const oscType: OscillatorType =
-      family === 'wood_mallet' || family === 'keyboard_piano'
+      ev.articulation === 'pizzicato'
+        ? 'triangle'
+        : family === 'wood_mallet' || family === 'keyboard_piano'
         ? 'triangle'
         : family === 'bowed_string' || family === 'wind_reed' || family === 'acoustic_bass'
         ? 'sawtooth'
         : 'sine';
 
-    const decayDur =
+    let decayDur =
       family === 'wood_mallet'
         ? 0.42
         : isBowedOrWind
@@ -492,6 +534,19 @@ export class GamelanAudioEngine {
         : family === 'plucked_oud' || family === 'plucked_sampeq' || family === 'plucked_string'
         ? 0.9
         : Math.max(0.85, ev.durationSec * 1.5);
+
+    let ampScale = 1.0;
+    if (ev.articulation === 'staccato') decayDur = Math.max(0.05, ev.durationSec * 0.4);
+    else if (ev.articulation === 'staccatissimo') decayDur = Math.max(0.03, ev.durationSec * 0.2);
+    else if (ev.articulation === 'muted_pitet') decayDur = Math.min(0.16, ev.durationSec * 0.35);
+    else if (ev.articulation === 'pizzicato') decayDur = Math.min(ev.durationSec, 0.35);
+    else if (ev.articulation === 'accent') ampScale = 1.3;
+    else if (ev.articulation === 'marcato') {
+      ampScale = 1.4;
+      decayDur = Math.max(0.1, ev.durationSec * 0.65);
+    } else if (ev.articulation === 'sforzando') {
+      ampScale = 1.45;
+    }
 
     const stoppers: Array<(t: number, fade: number) => void> = [];
     freqs.forEach((f) => {
@@ -502,8 +557,8 @@ export class GamelanAudioEngine {
         startTime,
         decayDur,
         oscType,
-        ev.kempyungFreqHz ? 0.24 : 0.34,
-        isBowedOrWind,
+        (ev.kempyungFreqHz ? 0.24 : 0.34) * ampScale,
+        isBowedOrWind && ev.articulation !== 'pizzicato',
         isBaliShimmer,
         ev.gregelDepthCents,
         ev.gregelRateHz

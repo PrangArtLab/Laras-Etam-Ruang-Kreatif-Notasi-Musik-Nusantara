@@ -1,6 +1,7 @@
 import {
   Cell,
   DynamicMarking,
+  ExpressionMarking,
   Gatra,
   LayerNumber,
   Score,
@@ -311,6 +312,8 @@ export function resolveBarAccidentals(
 
 export function getDynamicGainMultiplier(dinamik?: DynamicMarking): number {
   switch (dinamik) {
+    case 'ppp':
+      return 0.22;
     case 'pp':
       return 0.42;
     case 'p':
@@ -323,6 +326,8 @@ export function getDynamicGainMultiplier(dinamik?: DynamicMarking): number {
       return 1.18;
     case 'ff':
       return 1.38;
+    case 'fff':
+      return 1.54;
     case 'cresc':
       return 1.12;
     case 'decresc':
@@ -346,7 +351,7 @@ export interface NeutralNotAngkaNote {
   tie: boolean;
   lirik: string | null;
   dinamik?: DynamicMarking | null;
-  ekspresi?: 'staccato' | 'fermata' | 'arpeggio' | null;
+  ekspresi?: ExpressionMarking | null;
 }
 
 export interface NeutralNotAngkaBar {
