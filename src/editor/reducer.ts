@@ -3,6 +3,7 @@ import {
   CellAddress,
   CustomNotationPack,
   Gatra,
+  InstrumentTrack,
   InstrumentType,
   LayerNumber,
   Score,
@@ -160,6 +161,7 @@ export type EditorAction =
       instrumenIdx: number;
       nextType: InstrumentType;
       catalogInstrumentId?: string;
+      applyToAllSections?: boolean;
     }
   | { type: 'BACKSPACE' }
   | { type: 'DELETE_SELECTION' }
@@ -1182,40 +1184,75 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
     case 'CHANGE_INSTRUMENT_TYPE': {
       const nextScore = cloneScore(state.score);
-      const ins = nextScore.bagian[action.bagianIdx]?.instrumen[action.instrumenIdx];
-      if (!ins) return state;
+      const targetBag = nextScore.bagian[action.bagianIdx];
+      const primaryIns = targetBag?.instrumen[action.instrumenIdx];
+      if (!primaryIns) return state;
+      const prevJenis = primaryIns.jenis;
+      const prevCatalogId = primaryIns.catalogInstrumentId;
       const catInst = action.catalogInstrumentId
         ? resolveCatalogInstrument(action.catalogInstrumentId)
         : undefined;
-      ins.jenis = action.nextType;
-      if (catInst) {
-        ins.catalogInstrumentId = catInst.id;
-        ins.label = catInst.name;
-        const baseMidi = createDefaultMidiConfig(action.nextType);
-        const inferred = inferGmProgramForCatalog(catInst);
-        ins.midiConfig = {
-          ...baseMidi,
-          gmProgram: inferred.gmProgram,
-          isPercussion: inferred.isPercussion,
-          timbreFamily: catInst.timbreProfile,
-          octaveTranspose: catInst.transposeSemitones
-            ? Math.round(catInst.transposeSemitones / 12)
-            : baseMidi.octaveTranspose,
-        };
-      } else {
-        delete ins.catalogInstrumentId;
-        ins.label = getDefaultInstrumentLabel(action.nextType);
-        ins.midiConfig = createDefaultMidiConfig(action.nextType);
-      }
       const twoRow = catInst ? isCatalogTwoHands(catInst) : isTwoRowInstrument(action.nextType);
-      if (twoRow) {
-        ins.gatra.forEach((g) => {
-          if (!g.selKiri) {
-            g.selKiri = g.sel.map((_, p) => createEmptyCell(p));
-          }
+
+      const applyToTrack = (ins: InstrumentTrack) => {
+        ins.jenis = action.nextType;
+        if (catInst) {
+          ins.catalogInstrumentId = catInst.id;
+          ins.label = catInst.name;
+          const baseMidi = createDefaultMidiConfig(action.nextType);
+          const inferred = inferGmProgramForCatalog(catInst);
+          ins.midiConfig = {
+            ...baseMidi,
+            gmProgram: inferred.gmProgram,
+            isPercussion: inferred.isPercussion,
+            timbreFamily: catInst.timbreProfile,
+            octaveTranspose: catInst.transposeSemitones
+              ? Math.round(catInst.transposeSemitones / 12)
+              : baseMidi.octaveTranspose,
+          };
+        } else {
+          delete ins.catalogInstrumentId;
+          ins.label = getDefaultInstrumentLabel(action.nextType);
+          ins.midiConfig = createDefaultMidiConfig(action.nextType);
+        }
+        if (twoRow) {
+          ins.gatra.forEach((g) => {
+            if (!g.selKiri) {
+              g.selKiri = g.sel.map((_, p) => createEmptyCell(p));
+            }
+          });
+        }
+      };
+
+      applyToTrack(primaryIns);
+      if (action.applyToAllSections) {
+        nextScore.bagian.forEach((bag, bi) => {
+          if (bi === action.bagianIdx) return;
+          const match =
+            bag.instrumen[action.instrumenIdx]?.jenis === prevJenis &&
+            bag.instrumen[action.instrumenIdx]?.catalogInstrumentId === prevCatalogId
+              ? bag.instrumen[action.instrumenIdx]
+              : bag.instrumen.find(
+                  (t) => t.jenis === prevJenis && t.catalogInstrumentId === prevCatalogId
+                );
+          if (match) applyToTrack(match);
         });
       }
-      return pushHistory(state, `Ubah instrumen ke ${ins.label}`, nextScore);
+
+      const needResetHand =
+        !twoRow &&
+        state.activeCell.barisTangan === 'kiri' &&
+        (action.applyToAllSections ||
+          (state.activeCell.bagianIdx === action.bagianIdx &&
+            state.activeCell.instrumenIdx === action.instrumenIdx));
+
+      const nextState = pushHistory(state, `Ganti instrumen ke ${primaryIns.label}`, nextScore);
+      return needResetHand
+        ? {
+            ...nextState,
+            activeCell: { ...nextState.activeCell, barisTangan: 'kanan' },
+          }
+        : nextState;
     }
 
     case 'BACKSPACE': {

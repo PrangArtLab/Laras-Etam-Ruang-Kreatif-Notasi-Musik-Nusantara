@@ -320,9 +320,8 @@ export const FULL_INSTRUMENT_CATALOG: CatalogInstrument[] = [
   // 14. Kendang
   item('kendang_ageng', 'Kendang Ageng', 'B. Gamelan Jawa', '14. Kendang', 'membrane_drum', { transposeSemitones: -7 }),
   item('kendang_ciblon', 'Kendang Ciblon', 'B. Gamelan Jawa', '14. Kendang', 'membrane_drum'),
-  item('kendang_kensang_sabet', 'Kendang Kensang Sabet', 'B. Gamelan Jawa', '14. Kendang', 'membrane_drum'),
+  item('kendang_kensang_sabet', 'Kendang Sabet', 'B. Gamelan Jawa', '14. Kendang', 'membrane_drum'),
   item('kendang_ketipung', 'Kendang Ketipung', 'B. Gamelan Jawa', '14. Kendang', 'membrane_drum', { transposeSemitones: 5 }),
-  item('kendang_wayangan', 'Kendang Wayangan', 'B. Gamelan Jawa', '14. Kendang', 'membrane_drum'),
 
   // 15. Instrumen Tambahan & Pendukung
   item('angklung_jawa', 'Angklung', 'B. Gamelan Jawa', '15. Tambahan & Pendukung', 'wood_percussion'),
@@ -336,7 +335,7 @@ export const FULL_INSTRUMENT_CATALOG: CatalogInstrument[] = [
   // =========================================================================
   // 16. Instrumen Petik
   item('gambus_kutai', 'Gambus Kutai', 'C. Musik Tradisional Kaltim', '16. Instrumen Petik', 'plucked_lute'),
-  item('sampeq', 'Sampeq / Sape', 'C. Musik Tradisional Kaltim', '16. Instrumen Petik', 'plucked_lute'),
+  item('sampeq', 'Sampeq', 'C. Musik Tradisional Kaltim', '16. Instrumen Petik', 'plucked_lute'),
 
   // 17. Instrumen Gesek
   item('piul', 'Piul', 'C. Musik Tradisional Kaltim', '17. Instrumen Gesek', 'bowed_folk'),
@@ -349,7 +348,7 @@ export const FULL_INSTRUMENT_CATALOG: CatalogInstrument[] = [
 
   // 19. Instrumen Pukul Ritmis
   item('gimar', 'Gimar', 'C. Musik Tradisional Kaltim', '19. Instrumen Pukul Ritmis', 'membrane_drum'),
-  item('babon', 'Babon', 'C. Musik Tradisional Kaltim', '19. Instrumen Pukul Ritmis', 'membrane_drum', { transposeSemitones: -5 }),
+  item('babon', 'Babon Kutai', 'C. Musik Tradisional Kaltim', '19. Instrumen Pukul Ritmis', 'membrane_drum', { transposeSemitones: -5 }),
   item('gendang_kutai', 'Gendang Kutai', 'C. Musik Tradisional Kaltim', '19. Instrumen Pukul Ritmis', 'membrane_drum'),
   item('rebana', 'Rebana', 'C. Musik Tradisional Kaltim', '19. Instrumen Pukul Ritmis', 'membrane_drum', { transposeSemitones: 4 }),
   item('tar', 'Tar', 'C. Musik Tradisional Kaltim', '19. Instrumen Pukul Ritmis', 'membrane_drum', { transposeSemitones: 7 }),
@@ -524,6 +523,7 @@ export const LEGACY_TO_CATALOG_ID: Record<InstrumentType, string> = {
 
 export function resolveCatalogInstrument(idOrLegacy: string | undefined): CatalogInstrument | undefined {
   if (!idOrLegacy) return undefined;
+  if (idOrLegacy === 'kendang_sabet') return CATALOG_BY_ID['kendang_kensang_sabet'];
   if (CATALOG_BY_ID[idOrLegacy]) return CATALOG_BY_ID[idOrLegacy];
   const mappedId = LEGACY_TO_CATALOG_ID[idOrLegacy as InstrumentType];
   return mappedId ? CATALOG_BY_ID[mappedId] : undefined;
@@ -589,7 +589,6 @@ export function resolveLegacyInstrumentType(catalogId: string): InstrumentType {
     case 'kendang_ageng':
       return 'kendhang_ageng';
     case 'kendang_ciblon':
-    case 'kendang_wayangan':
     case 'kendang_kensang_sabet':
     case 'gendang_kutai':
       return 'kendhang_batangan_ciblon';

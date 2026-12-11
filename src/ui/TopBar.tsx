@@ -2,27 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
-  Clock,
   Download,
   FileAudio,
   FileCode,
   FileText,
   FolderOpen,
+  HardDrive,
   Home,
   Info,
   LogOut,
   Moon,
   Music2,
-  PenTool,
   Printer,
   RefreshCw,
   Save,
   Settings,
-  Share2,
+  SlidersHorizontal,
   Sun,
   UserCircle2,
 } from 'lucide-react';
-import { NotationMode } from '../model/types';
 
 export type AppPage = 'home' | 'editor' | 'account' | 'settings' | 'about' | 'fonttest';
 
@@ -35,12 +33,9 @@ interface TopBarProps {
   userDisplayName: string | null;
   userVerified: boolean;
   hasValidationErrors: boolean;
-  canShareCloud: boolean;
-  notationMode?: NotationMode;
-  biramaLabel?: string;
-  onChangeNotasi?: (mode: NotationMode) => void;
-  onOpenBirama?: () => void;
-  onOpenCustomStudio?: () => void;
+  instrumentPanelOpen?: boolean;
+  activeTrackLabel?: string;
+  onToggleInstrumentPanel?: () => void;
   onNavigatePage: (page: AppPage) => void;
   onChangeTitle: (nextTitle: string) => void;
   onToggleDarkMode: () => void;
@@ -55,13 +50,13 @@ interface TopBarProps {
   onExportNeutralAngkaJson?: () => void;
   onExportWav: (sampleRate: 44100 | 48000) => void;
   onExportMidi: () => void;
-  onShareReadOnly: () => void;
   onOpenPrintPreview: () => void;
   onOpenDownloadCenter: () => void;
   onLogout: () => void;
   dirtyCount?: number;
   isSyncing?: boolean;
   isOnline?: boolean;
+  driveConnected?: boolean;
   onSyncNow?: () => void;
 }
 
@@ -74,12 +69,9 @@ export function TopBar({
   userDisplayName,
   userVerified,
   hasValidationErrors,
-  canShareCloud,
-  notationMode,
-  biramaLabel,
-  onChangeNotasi,
-  onOpenBirama,
-  onOpenCustomStudio,
+  instrumentPanelOpen = false,
+  activeTrackLabel,
+  onToggleInstrumentPanel,
   onNavigatePage,
   onChangeTitle,
   onToggleDarkMode,
@@ -94,13 +86,13 @@ export function TopBar({
   onExportNeutralAngkaJson,
   onExportWav,
   onExportMidi,
-  onShareReadOnly,
   onOpenPrintPreview,
   onOpenDownloadCenter,
   onLogout,
   dirtyCount = 0,
   isSyncing = false,
   isOnline = true,
+  driveConnected = false,
   onSyncNow,
 }: TopBarProps) {
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
@@ -223,67 +215,41 @@ export function TopBar({
               {saveStatusText}
               {localFileName ? ` · ${localFileName}` : ''}
             </span>
-            {onOpenBirama && biramaLabel && notationMode !== 'kepatihan' && (
-              <button
-                type="button"
-                onClick={onOpenBirama}
-                title="Atur tanda birama manual"
-                className="hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] font-mono-tabular hover:border-[#18181B] dark:hover:border-[#E2A875] whitespace-nowrap"
-              >
-                <Clock className="w-3 h-3 text-[#18181B] dark:text-[#E2A875]" />
-                <span>{biramaLabel}</span>
-              </button>
-            )}
-            {onChangeNotasi && notationMode && (
-              <div className="hidden xl:inline-flex rounded-lg border border-[#E2E6EE] dark:border-[#322D27] overflow-hidden shrink-0">
-                {(
-                  [
-                    ['kepatihan', 'Kepatihan'],
-                    ['angka', 'Angka'],
-                    ['gabungan', 'Blend'],
-                  ] as const
-                ).map(([m, lbl]) => {
-                  const isActive =
-                    m === 'gabungan'
-                      ? notationMode === 'gabungan' || notationMode === 'ganda' || notationMode === 'umum'
-                      : notationMode === m;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => onChangeNotasi(m)}
-                      className={`px-2 py-1 text-[11px] font-medium whitespace-nowrap ${
-                        isActive
-                          ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E]'
-                          : 'bg-white dark:bg-[#1A1815] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
-                      }`}
-                    >
-                      {lbl}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {onOpenCustomStudio && (
-              <button
-                type="button"
-                onClick={onOpenCustomStudio}
-                title="Studio Notasi Kustom (.npack)"
-                className="hidden 2xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] hover:border-[#18181B] dark:hover:border-[#E2A875] whitespace-nowrap"
-              >
-                <PenTool className="w-3 h-3 text-[#18181B] dark:text-[#E2A875]" />
-                <span>.npack</span>
-              </button>
-            )}
           </div>
         ) : (
           <div className="hidden sm:block" />
         )}
 
-        {/* Kanan: Kontrol Berkas/Ekspor (di Editor), Toggle Tema, Menu Akun */}
+        {/* Kanan: Instrumen Floating, Berkas/Ekspor (di Editor), Sinkron Drive, Tema, Menu Akun */}
         <div className="flex items-center gap-1.5 shrink-0">
           {currentPage === 'editor' && (
             <>
+              {onToggleInstrumentPanel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFileMenuOpen(false);
+                    setExportMenuOpen(false);
+                    setUserMenuOpen(false);
+                    onToggleInstrumentPanel();
+                  }}
+                  aria-expanded={instrumentPanelOpen}
+                  title="Buka panel instrumen mengambang (Ganti / Tambah Instrumen)"
+                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    instrumentPanelOpen
+                      ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#11100E] dark:border-[#E2A875]'
+                      : 'border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                  <span>Instrumen</span>
+                  {activeTrackLabel && (
+                    <span className="hidden xl:inline text-[10px] font-normal opacity-75 max-w-[110px] truncate">
+                      · {activeTrackLabel}
+                    </span>
+                  )}
+                </button>
+              )}
               {/* Dropdown Berkas Lokal */}
               <div className="relative">
                 <button
@@ -477,29 +443,13 @@ export function TopBar({
                       <Music2 className="w-3.5 h-3.5" />
                       <span>Berkas MIDI (.mid)</span>
                     </button>
-                    {canShareCloud && (
-                      <>
-                        <div className="my-1 border-t border-[#E2E6EE] dark:border-[#322D27]" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setExportMenuOpen(false);
-                            onShareReadOnly();
-                          }}
-                          className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2.5 text-[#18181B] dark:text-[#E2A875] font-medium hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
-                        >
-                          <Share2 className="w-3.5 h-3.5" />
-                          <span>Bagikan Tautan Baca-Saja</span>
-                        </button>
-                      </>
-                    )}
                   </div>
                 )}
               </div>
             </>
           )}
 
-          {/* Tombol Sinkron Cloud & Google Drive */}
+          {/* Tombol Sinkron Google Drive */}
           {onSyncNow && (
             <button
               type="button"
@@ -507,20 +457,28 @@ export function TopBar({
               onClick={onSyncNow}
               title={
                 !isOnline
-                  ? 'Perangkat sedang luring — perubahan tersimpan lokal'
+                  ? 'Perangkat sedang luring — semua perubahan aman tersimpan lokal'
+                  : !driveConnected
+                  ? 'Hubungkan dan cadangkan ke folder Google Drive Laras Etam'
                   : dirtyCount > 0
-                  ? `${dirtyCount} partitur menunggu sinkronisasi ke Cloud & Google Drive`
-                  : 'Sinkronkan dengan Cloud & Google Drive'
+                  ? `${dirtyCount} partitur menunggu dicadangkan ke Google Drive`
+                  : 'Sinkronkan partitur dengan Google Drive Anda'
               }
-              className="hidden sm:inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-medium hover:bg-[#EEF1F6] dark:hover:bg-[#25211D] disabled:opacity-45 whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-medium hover:bg-[#EEF1F6] dark:hover:bg-[#25211D] disabled:opacity-45 whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              {isSyncing ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <HardDrive className="w-3.5 h-3.5" />
+              )}
               <span>
                 {isSyncing
                   ? 'Sinkron...'
                   : dirtyCount > 0
-                  ? `Sinkron (${dirtyCount})`
-                  : 'Sinkron'}
+                  ? `Drive (${dirtyCount})`
+                  : driveConnected
+                  ? 'Sinkron Drive'
+                  : 'Drive'}
               </span>
             </button>
           )}
@@ -569,7 +527,9 @@ export function TopBar({
                     {userDisplayName || 'Pengguna Laras Etam'}
                   </div>
                   <div className="text-[11px] text-[#526075] dark:text-[#AEA598]">
-                    {userVerified ? 'Sinkronisasi Cloud Aktif' : 'Menunggu Verifikasi Email'}
+                    {userVerified
+                      ? 'Lokal (Offline) & Google Drive'
+                      : 'Menunggu Verifikasi Email'}
                   </div>
                 </div>
                 <button
@@ -581,7 +541,7 @@ export function TopBar({
                   className="w-full min-h-[40px] px-3.5 py-2 text-left flex items-center gap-2.5 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
                 >
                   <UserCircle2 className="w-4 h-4" />
-                  <span>Profil &amp; Akun Cloud</span>
+                  <span>Profil &amp; Google Drive</span>
                 </button>
                 <button
                   type="button"

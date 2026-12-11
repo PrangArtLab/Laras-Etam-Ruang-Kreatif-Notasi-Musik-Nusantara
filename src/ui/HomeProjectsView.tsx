@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  CheckCircle2,
   ClipboardPaste,
-  Cloud,
   Download,
   ExternalLink,
   FilePlus2,
@@ -22,12 +22,12 @@ import { PWAInstallButton } from './PWAInstallAndOffline';
 interface HomeProjectsViewProps {
   currentScoreId: string;
   projects: Score[];
-  isCloudUser: boolean;
   isLoading: boolean;
   loadError: string | null;
   dirtyProjectIds?: string[];
   driveConnected?: boolean;
   driveFolderUrl?: string | null;
+  driveSyncMode?: 'auto' | 'manual';
   isOnline?: boolean;
   isSyncing?: boolean;
   onSyncNow?: () => void;
@@ -47,12 +47,12 @@ interface HomeProjectsViewProps {
 export function HomeProjectsView({
   currentScoreId,
   projects,
-  isCloudUser,
   isLoading,
   loadError,
   dirtyProjectIds = [],
   driveConnected = false,
   driveFolderUrl = null,
+  driveSyncMode = 'auto',
   isOnline = true,
   isSyncing = false,
   onSyncNow,
@@ -108,8 +108,8 @@ export function HomeProjectsView({
             Laras Etam — Ruang Kreatif Notasi Musik Nusantara
           </h1>
           <p className="text-sm text-[#526075] dark:text-[#AEA598] leading-relaxed">
-            Susun, sunting, dengarkan pemutaran audio multi-instrumen, dan cetak partitur notasi
-            musik Nusantara maupun modern secara rapi dari desktop hingga perangkat sentuh.
+            Susun, dengarkan, dan ekspor partitur notasi angka secara rapi dari Windows, Mac, tablet,
+            hingga ponsel Anda. Seluruh proyek tersimpan luring di perangkat dan dicadangkan mandiri ke Google Drive Anda.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <button
@@ -192,63 +192,58 @@ export function HomeProjectsView({
             className="h-20 sm:h-28 w-auto object-contain drop-shadow-[0_4px_12px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]"
           />
           <PWAInstallButton />
-          {!isCloudUser ? (
-            <button
-              type="button"
-              onClick={onGoToAccount}
-              className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#18181B]/35 dark:border-[#E2A875]/35 text-[11px] font-medium text-[#18181B] dark:text-[#E2A875] hover:bg-[#18181B]/10 transition-colors"
-            >
-              Verifikasi Email untuk Sync Cloud
-            </button>
-          ) : (
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
-              {driveConnected ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-[#15803D] dark:text-[#7CC79A] font-medium">
-                  <Cloud className="w-3.5 h-3.5" />
-                  <span>Drive &ldquo;Laras Etam&rdquo; aktif</span>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {driveConnected ? (
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#15803D] dark:text-[#7CC79A] font-medium">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Drive &ldquo;Laras Etam&rdquo; ({driveSyncMode === 'auto' ? 'Otomatis' : 'Manual'})</span>
+              </span>
+            ) : onConnectDrive && isOnline ? (
+              <button
+                type="button"
+                onClick={onConnectDrive}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#18181B]/35 dark:border-[#E2A875]/35 text-[11px] font-medium hover:bg-[#18181B]/10"
+              >
+                Hubungkan Google Drive
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onGoToAccount}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] font-medium text-[#526075] dark:text-[#AEA598]"
+              >
+                Mode Luring · Pengaturan Drive
+              </button>
+            )}
+            {driveFolderUrl && (
+              <a
+                href={driveFolderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] text-[#526075] dark:text-[#AEA598] hover:underline"
+              >
+                <span>Buka Drive</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {onSyncNow && (
+              <button
+                type="button"
+                disabled={!isOnline || isSyncing}
+                onClick={onSyncNow}
+                className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] font-medium hover:border-[#18181B] disabled:opacity-45"
+              >
+                <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>
+                  {isSyncing
+                    ? 'Menyinkron...'
+                    : dirtyProjectIds.length > 0
+                    ? `Sinkron Drive (${dirtyProjectIds.length})`
+                    : 'Sinkron Drive'}
                 </span>
-              ) : (
-                onConnectDrive &&
-                isOnline && (
-                  <button
-                    type="button"
-                    onClick={onConnectDrive}
-                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#18181B]/35 dark:border-[#E2A875]/35 text-[11px] font-medium hover:bg-[#18181B]/10"
-                  >
-                    Hubungkan Google Drive
-                  </button>
-                )
-              )}
-              {driveFolderUrl && (
-                <a
-                  href={driveFolderUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] text-[#526075] dark:text-[#AEA598] hover:underline"
-                >
-                  <span>Buka Drive</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
-              {onSyncNow && (
-                <button
-                  type="button"
-                  disabled={!isOnline || isSyncing}
-                  onClick={onSyncNow}
-                  className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] font-medium hover:border-[#18181B] disabled:opacity-45"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
-                  <span>
-                    {isSyncing
-                      ? 'Menyinkron...'
-                      : dirtyProjectIds.length > 0
-                      ? `Sinkron (${dirtyProjectIds.length})`
-                      : 'Sinkronkan'}
-                  </span>
-                </button>
-              )}
-            </div>
-          )}
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -318,7 +313,7 @@ export function HomeProjectsView({
           <div className="rounded-2xl border border-[#DC2626]/40 bg-white dark:bg-[#1A1815] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3 text-xs text-[#DC2626] dark:text-[#F08A80]">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <span>Gagal memuat daftar proyek cloud: {loadError}</span>
+              <span>Gagal memuat daftar proyek lokal / Drive: {loadError}</span>
             </div>
             <button
               type="button"
@@ -357,22 +352,22 @@ export function HomeProjectsView({
                       <span
                         title={
                           isDirty
-                            ? 'Perubahan lokal menunggu sinkronisasi'
-                            : isCloudUser
-                            ? 'Tersinkron di Cloud / Drive'
-                            : 'Tersimpan Lokal'
+                            ? 'Tersimpan lokal — menunggu cadangan ke Google Drive'
+                            : driveConnected
+                            ? 'Tersimpan luring & tercadangkan ke Google Drive'
+                            : 'Tersimpan luring di perangkat'
                         }
                         className="inline-flex items-center gap-1 text-[11px] font-medium text-[#526075] dark:text-[#AEA598] shrink-0 pt-0.5"
                       >
                         {isDirty ? (
                           <>
                             <HardDrive className="w-3.5 h-3.5 text-[#B45309] dark:text-[#F0C070]" />
-                            <span className="text-[#B45309] dark:text-[#F0C070]">Perlu Sinkron</span>
+                            <span className="text-[#B45309] dark:text-[#F0C070]">Antre Drive</span>
                           </>
-                        ) : isCloudUser ? (
+                        ) : driveConnected ? (
                           <>
-                            <Cloud className="w-3.5 h-3.5 text-[#18181B] dark:text-[#E2A875]" />
-                            <span>{driveConnected ? 'Cloud + Drive' : 'Cloud'}</span>
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] dark:text-[#7CC79A]" />
+                            <span>Lokal + Drive</span>
                           </>
                         ) : (
                           <>

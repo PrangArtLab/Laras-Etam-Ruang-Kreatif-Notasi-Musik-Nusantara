@@ -40,7 +40,6 @@ import { resolveNotationContext } from '../model/notationContext';
 import { PAPER_OPTIONS } from '../model/paper';
 import { formatShortcutForOS } from '../notasi/platform';
 import { CanvasViewMode } from '../render/ScoreCanvas';
-import { FULL_INSTRUMENT_CATALOG } from '../audio/instrumentCatalog';
 
 type RibbonTabId =
   | 'beranda'
@@ -353,12 +352,6 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
               <button type="button" onClick={props.onOpenBirama} className={btnCls}>
                 <Music className="w-3.5 h-3.5" />
                 <span>Birama ({props.score.birama})</span>
-              </button>
-            )}
-            {props.onOpenInstrumentSelector && (
-              <button type="button" onClick={props.onOpenInstrumentSelector} className={btnCls}>
-                <Plus className="w-3.5 h-3.5" />
-                <span>Katalog {FULL_INSTRUMENT_CATALOG.length}+ Instrumen</span>
               </button>
             )}
             {props.onOpenCustomStudio && (

@@ -88,7 +88,13 @@ interface InspectorSidebarProps {
   onSelectAddress: (addr: CellAddress) => void;
   onJumpToHistory: (historyIndex: number) => void;
   onReorderInstrument: (bagianIdx: number, instrumenIdx: number, delta: -1 | 1) => void;
-  onChangeInstrumentType: (bagianIdx: number, instrumenIdx: number, nextType: InstrumentType) => void;
+  onChangeInstrumentType: (
+    bagianIdx: number,
+    instrumenIdx: number,
+    nextType: InstrumentType,
+    catalogInstrumentId?: string
+  ) => void;
+  onOpenInstrumentPickerForTrack?: (bagianIdx: number, instrumenIdx: number) => void;
   onSetInstrumentNotation: (
     bagianIdx: number,
     instrumenIdx: number,
@@ -154,6 +160,7 @@ export function InspectorSidebar({
   onJumpToHistory,
   onReorderInstrument,
   onChangeInstrumentType,
+  onOpenInstrumentPickerForTrack,
   onSetInstrumentNotation,
   onUpdateInstrumentMidiConfig,
   onRemoveInstrument,
@@ -1205,6 +1212,16 @@ export function InspectorSidebar({
                               </optgroup>
                             ))}
                           </select>
+                          {onOpenInstrumentPickerForTrack && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenInstrumentPickerForTrack(bi, ii)}
+                              title="Buka pemilih instrumen lengkap untuk track ini"
+                              className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[10px] font-medium shrink-0"
+                            >
+                              Katalog
+                            </button>
+                          )}
                           <select
                             value={ins.notasiTampil ?? ''}
                             onChange={(e) =>

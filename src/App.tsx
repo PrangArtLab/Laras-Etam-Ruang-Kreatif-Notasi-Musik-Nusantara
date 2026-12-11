@@ -68,7 +68,6 @@ import {
   hasCompletedTour,
   hydrateWorkspaceFromIdb,
   loadDirtyProjectIds,
-  loadDirtySettingsFlags,
   loadFloatingPadState,
   loadPerangkatProfiles,
   loadSavedMotifs,
@@ -86,10 +85,9 @@ import {
   saveScoreSnapshot,
   saveSymbolFavorites,
   saveTuning,
-  setDirtySettingsFlag,
   upsertProject,
 } from './editor/storage';
-import { idbGetAllProjects, idbPutProject } from './editor/localDb';
+import { idbGetAllProjects } from './editor/localDb';
 import {
   FilePickerHandle,
   openLocalScoreFile,
@@ -107,19 +105,6 @@ import {
   subscribeAuthState,
 } from './account/authService';
 import {
-  CloudProjectRecord,
-  createReadOnlyShareLink,
-  deleteProjectFromCloud,
-  ensureUserProfileDoc,
-  fetchUserCloudProjectsOnce,
-  loadPerangkatFromCloud,
-  loadSharedScoreById,
-  loadUserSettingsBundle,
-  savePerangkatToCloud,
-  saveProjectToCloud,
-  saveUserSettingsDoc,
-} from './account/cloudStore';
-import {
   clearDriveFolderCache,
   createDriveScoreFile,
   deleteDriveScoreFile,
@@ -127,8 +112,13 @@ import {
   DRIVE_FOLDER_NAME,
   DriveApiError,
   DriveScoreFileMeta,
+  DriveSyncMode,
+  DriveUserSetup,
   ensureLarasEtamFolder,
+  hydrateDriveUserSetup,
   listDriveScores,
+  loadDriveUserSetup,
+  saveDriveUserSetup,
   updateDriveScoreFile,
 } from './account/googleDriveStore';
 import { buildPlaybackPlan, LoopMode } from './playback/scheduler';
@@ -170,24 +160,23 @@ import { AccountView } from './ui/AccountView';
 import { SettingsView } from './ui/SettingsView';
 import { AboutPrivacyView } from './ui/AboutPrivacyView';
 import { AuthGateView } from './ui/AuthGateView';
+import { DriveSetupGateView } from './ui/DriveSetupGateView';
 import { FontTestView } from './ui/FontTestView';
 import { ScoreHeaderModal } from './ui/ScoreHeaderModal';
 import { LarasSwitchModal } from './ui/LarasSwitchModal';
 import { HelpModal } from './ui/HelpModal';
 import { ManualBiramaPopover } from './ui/ManualBiramaPopover';
 import { CustomNotationModal } from './ui/CustomNotationModal';
-import { InstrumentSelectorModal } from './ui/InstrumentSelectorModal';
+import { InstrumentPanelMode, InstrumentSelectorModal } from './ui/InstrumentSelectorModal';
 import { formatShortcutForOS } from './notasi/platform';
 import {
   ClipboardImportModal,
   CommandItem,
   CommandSearchModal,
-  ConflictModal,
   DriveConfirmModal,
   DriveConfirmPending,
   FindReplaceModal,
   GotoGatraModal,
-  GuestImportModal,
   InsertTextModal,
   MacroModal,
   MotifLibraryModal,
@@ -386,20 +375,22 @@ export default function App() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [guestProjects, setGuestProjects] = useState<Score[]>(() => loadSavedProjects());
-  const [cloudProjects, setCloudProjects] = useState<CloudProjectRecord[]>([]);
   const [dirtyProjectIds, setDirtyProjectIds] = useState<string[]>(() => loadDirtyProjectIds());
-  const [cloudLoading, setCloudLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [cloudError, setCloudError] = useState<string | null>(null);
-  const [cloudConflict, setCloudConflict] = useState<CloudProjectRecord | null>(null);
-  const [showGuestImport, setShowGuestImport] = useState(false);
-  const guestPromptShownForUidRef = useRef<string | null>(null);
-  const syncedOnceUidRef = useRef<string | null>(null);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const autoSyncedUidRef = useRef<string | null>(null);
   const syncInFlightRef = useRef<boolean>(false);
   const skipNextAutoSaveRef = useRef<boolean>(false);
   const lastLocalEditMsRef = useRef<number>(0);
 
-  // Google Drive Folder "Laras Etam"
+  // Google Drive Folder "Laras Etam" & Setup Wajib Pasca Login Pertama
+  const initialSessionUid = user?.uid ?? cachedSession?.uid ?? null;
+  const [driveSetup, setDriveSetup] = useState<DriveUserSetup | null>(() =>
+    initialSessionUid ? loadDriveUserSetup(initialSessionUid) : null
+  );
+  const [driveSetupLoaded, setDriveSetupLoaded] = useState<boolean>(() =>
+    initialSessionUid ? Boolean(loadDriveUserSetup(initialSessionUid)) : true
+  );
   const [driveConnected, setDriveConnected] = useState<boolean>(() =>
     Boolean(getCachedDriveAccessToken())
   );
@@ -446,7 +437,13 @@ export default function App() {
     gatraIdx?: number;
   } | null>(null);
   const [showCustomStudio, setShowCustomStudio] = useState(false);
-  const [showInstrumentModal, setShowInstrumentModal] = useState(false);
+  const [instrumentPickerState, setInstrumentPickerState] = useState<{
+    isOpen: boolean;
+    mode: InstrumentPanelMode;
+    bagianIdx: number;
+    instrumenIdx: number;
+  } | null>(null);
+  const showInstrumentModal = Boolean(instrumentPickerState?.isOpen);
   const [openTabs, setOpenTabs] = useState<Score[]>(() => [state.score]);
   const [insertTextKind, setInsertTextKind] = useState<'staf' | 'sistem' | null>(null);
   const [tourStep, setTourStep] = useState<number | null>(null);
@@ -485,37 +482,11 @@ export default function App() {
     toast,
   } = state;
 
-  const isCloudVerified = Boolean(user && user.emailVerified);
+  const isAuthVerified = Boolean(user && user.emailVerified);
   const isOfflineVerified = Boolean(!user && !isOnline && cachedSession?.emailVerified);
-  const isSessionAuthorized = Boolean(isCloudVerified || isOfflineVerified);
-  const projectsForHome = useMemo(() => {
-    const dirtySet = new Set(dirtyProjectIds);
-    const localMap = new Map<string, Score>();
-    guestProjects.forEach((s) => localMap.set(s.id, s));
-    if (!isCloudVerified) {
-      return dedupeScoresById(guestProjects);
-    }
-    const merged: Score[] = [];
-    const seen = new Set<string>();
-    for (const local of guestProjects) {
-      const cloud = cloudProjects.find((c) => c.projectId === local.id)?.score;
-      if (cloud && !dirtySet.has(local.id)) {
-        const localTs = Date.parse(local.diperbarui || '') || 0;
-        const cloudTs = Date.parse(cloud.diperbarui || '') || 0;
-        merged.push(cloudTs > localTs ? cloud : local);
-      } else {
-        merged.push(local);
-      }
-      seen.add(local.id);
-    }
-    for (const rec of cloudProjects) {
-      if (!seen.has(rec.projectId)) {
-        merged.push(rec.score);
-        seen.add(rec.projectId);
-      }
-    }
-    return dedupeScoresById(merged);
-  }, [isCloudVerified, cloudProjects, guestProjects, dirtyProjectIds]);
+  const isSessionAuthorized = Boolean(isAuthVerified || isOfflineVerified);
+  const activeSessionUid = user?.uid ?? cachedSession?.uid ?? null;
+  const projectsForHome = useMemo(() => dedupeScoresById(guestProjects), [guestProjects]);
 
   const activeSectionNotasi = score.bagian[activeCell.bagianIdx]?.notasi;
   const activeInputMode: 'angka' | 'kepatihan' =
@@ -730,34 +701,51 @@ export default function App() {
     };
   }, []);
 
-  // Muat tautan ?shared=... jika ada di URL
+  // Pemberitahuan bersih bila ada parameter ?shared= (cloud share dinonaktifkan demi mode offline-only)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const shareId = params.get('shared');
-    if (!shareId) return;
-    void loadSharedScoreById(shareId)
-      .then((sharedScore) => {
-        if (sharedScore) {
-          skipNextAutoSaveRef.current = true;
-          rawDispatch({ type: 'LOAD_SCORE', score: sharedScore });
-          setReadOnlyShare(true);
-          setCurrentPage('editor');
-        } else {
-          rawDispatch({
-            type: 'SET_TOAST',
-            toast: { type: 'error', message: 'Tautan partitur bersama tidak ditemukan.' },
-          });
-        }
-      })
-      .catch(() => {
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: { type: 'error', message: 'Gagal memuat partitur bersama.' },
-        });
+    if (params.get('shared')) {
+      window.history.replaceState({}, '', window.location.pathname);
+      rawDispatch({
+        type: 'SET_TOAST',
+        toast: {
+          type: 'info',
+          message: 'Aplikasi menggunakan penyimpanan luring & Google Drive pribadi Anda.',
+        },
       });
+    }
   }, []);
 
-  // Langganan Firebase Auth + tangkap token dari Google Redirect jika ada
+  // Hidrasi pengaturan Google Drive wajib per pengguna setelah masuk
+  useEffect(() => {
+    if (!activeSessionUid) {
+      setDriveSetup(null);
+      setDriveSetupLoaded(true);
+      return;
+    }
+    const sync = loadDriveUserSetup(activeSessionUid);
+    if (sync) {
+      setDriveSetup(sync);
+      if (sync.folderId) setDriveFolderId(sync.folderId);
+      if (sync.folderUrl) setDriveFolderUrl(sync.folderUrl);
+      setDriveSetupLoaded(true);
+      return;
+    }
+    let cancelled = false;
+    setDriveSetupLoaded(false);
+    void hydrateDriveUserSetup(activeSessionUid).then((res) => {
+      if (cancelled) return;
+      setDriveSetup(res);
+      if (res?.folderId) setDriveFolderId(res.folderId);
+      if (res?.folderUrl) setDriveFolderUrl(res.folderUrl);
+      setDriveSetupLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSessionUid]);
+
+  // Langganan Firebase Auth ONLY (zero Firestore) + tangkap token Google Drive
   useEffect(() => {
     void completeGoogleRedirectSignIn()
       .then((redirectUser) => {
@@ -785,85 +773,63 @@ export default function App() {
       }
       if (u && !wasSignedInRef.current) {
         wasSignedInRef.current = true;
-        const params = new URLSearchParams(window.location.search);
-        if (!params.get('shared')) {
-          setCurrentPage('home');
-        }
+        setCurrentPage('home');
         setUnauthView('login');
       } else if (!u) {
         wasSignedInRef.current = false;
-        syncedOnceUidRef.current = null;
+        autoSyncedUidRef.current = null;
       }
     });
     return () => unsub();
   }, []);
 
-  // Sinkronisasi profil & preferensi Cloud Firestore saat online
-  const syncUserProfileAndSettings = useCallback(async (u: User) => {
-    if (!u.emailVerified || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
-    try {
-      await ensureUserProfileDoc(u);
-      const [bundle, cloudPerangkat] = await Promise.all([
-        loadUserSettingsBundle(u),
-        loadPerangkatFromCloud(u),
-      ]);
-      const dirtySettings = loadDirtySettingsFlags();
-      if (bundle.preferences && !dirtySettings.preferences) {
-        setPrefs((prev) => ({
-          ...prev,
-          ...bundle.preferences,
-          pintasan: { ...prev.pintasan, ...(bundle.preferences?.pintasan ?? {}) },
-        }));
-      }
-      if (bundle.shortcuts) {
-        setPrefs((prev) => ({
-          ...prev,
-          pintasan: { ...prev.pintasan, ...bundle.shortcuts },
-        }));
-      }
-      if (bundle.motifs && bundle.motifs.length > 0 && !dirtySettings.motifs) {
-        setMotifs(bundle.motifs);
-        saveMotifs(bundle.motifs);
-      }
-      if (cloudPerangkat.length > 0) {
-        setPerangkatList((prev) => {
-          const map = new Map<string, PerangkatProfile>();
-          prev.forEach((p) => map.set(p.id, p));
-          cloudPerangkat.forEach((cp) => map.set(cp.id, cp));
-          const merged = Array.from(map.values());
-          savePerangkatProfiles(merged);
-          return merged;
-        });
-      }
-    } catch {
-      // Ditangani oleh fallback lokal / toast bila perlu
-    }
-  }, []);
-
-  // Sinkronisasi hemat kuota: baca 1x per sesi / tombol sinkron / online + upload kotor + Google Drive Folder "Laras Etam"
+  // Sinkronisasi 100% Lokal (IndexedDB/localStorage) + Google Drive Folder "Laras Etam" (Nol Firestore)
   const syncWorkspaceNow = useCallback(
     async (explicitUser?: User | null, opts?: { silent?: boolean; promptOverwrite?: boolean }) => {
       const activeUser = explicitUser ?? user;
       const onlineNow = typeof navigator === 'undefined' ? true : navigator.onLine;
-      if (!onlineNow || !activeUser || !activeUser.emailVerified) {
-        if (!opts?.silent && !onlineNow) {
+      if (!onlineNow) {
+        if (!opts?.silent) {
           rawDispatch({
             type: 'SET_TOAST',
             toast: {
               type: 'info',
-              message: 'Perangkat sedang luring. Perubahan disimpan lokal dan akan disinkronkan saat tersambung.',
+              message: 'Perangkat sedang luring. Semua partitur tersimpan aman secara lokal di perangkat.',
             },
           });
         }
         return;
       }
+
+      let driveToken = getCachedDriveAccessToken();
+      if (!driveToken) {
+        if (!opts?.silent) {
+          try {
+            driveToken = await connectGoogleDrive(activeUser ?? null);
+            if (driveToken) {
+              setDriveConnected(true);
+            }
+          } catch (err) {
+            rawDispatch({
+              type: 'SET_TOAST',
+              toast: {
+                type: 'error',
+                message: err instanceof Error ? err.message : 'Gagal menghubungkan Google Drive.',
+              },
+            });
+            return;
+          }
+        }
+        if (!driveToken) return;
+      }
+
       if (syncInFlightRef.current) return;
       syncInFlightRef.current = true;
       setIsSyncing(true);
-      setCloudError(null);
+      setWorkspaceError(null);
 
       try {
-        // 1. Kumpulkan semua proyek lokal
+        // 1. Kumpulkan seluruh partitur dari IndexedDB & localStorage
         const idbList = await idbGetAllProjects();
         const lsList = loadSavedProjects();
         const localMap = new Map<string, Score>();
@@ -871,170 +837,127 @@ export default function App() {
         idbList.forEach((p) => localMap.set(p.id, p));
         localMap.set(score.id, score);
 
-        // 2. Dorong pengaturan yang tertunda saat luring
-        const dirtySettings = loadDirtySettingsFlags();
-        if (dirtySettings.preferences) {
-          await saveUserSettingsDoc(activeUser, 'preferences', prefs as unknown as Record<string, unknown>);
-          setDirtySettingsFlag('preferences', false);
-        }
-        if (dirtySettings.motifs) {
-          await saveUserSettingsDoc(activeUser, 'motifs', { items: motifs });
-          setDirtySettingsFlag('motifs', false);
+        // 2. Pastikan folder "Laras Etam" di Google Drive pengguna tersedia
+        const folder = await ensureLarasEtamFolder(driveToken);
+        setDriveConnected(true);
+        setDriveFolderId(folder.folderId);
+        const resolvedFolderUrl =
+          folder.webViewLink ?? `https://drive.google.com/drive/folders/${folder.folderId}`;
+        setDriveFolderUrl(resolvedFolderUrl);
+
+        if (activeSessionUid && driveSetup && (!driveSetup.folderId || driveSetup.deferredOffline)) {
+          const updatedSetup: DriveUserSetup = {
+            ...driveSetup,
+            folderId: folder.folderId,
+            folderUrl: resolvedFolderUrl,
+            deferredOffline: false,
+          };
+          saveDriveUserSetup(activeSessionUid, updatedSetup);
+          setDriveSetup(updatedSetup);
         }
 
-        // 3. Dorong proyek yang ditandai kotor ke Firestore
+        const driveFiles = await listDriveScores(driveToken, folder.folderId);
+        const driveMap: Record<string, DriveScoreFileMeta> = {};
+        for (const f of driveFiles) {
+          const key = f.scoreId || f.id;
+          driveMap[key] = f;
+        }
+
+        // 3. Unduh partitur dari Google Drive jika belum ada di perangkat ini
+        let importedFromDrive = 0;
+        for (const f of driveFiles) {
+          if (f.scoreId && !localMap.has(f.scoreId)) {
+            try {
+              const downloaded = await downloadDriveScore(driveToken, f.id);
+              upsertProject(downloaded, false);
+              localMap.set(downloaded.id, downloaded);
+              driveMap[downloaded.id] = f;
+              importedFromDrive += 1;
+            } catch {
+              // Abaikan berkas rusak / tidak dapat dibaca
+            }
+          }
+        }
+
+        // 4. Unggah berkas baru & antrekan berkas lama yang berubah untuk konfirmasi timpa
         const dirtyIds = loadDirtyProjectIds();
-        const pushedDirtyScores: Score[] = [];
-        for (const id of dirtyIds) {
-          const targetScore = localMap.get(id);
-          if (!targetScore) {
-            clearProjectDirty(id);
-            continue;
-          }
-          await saveProjectToCloud(activeUser, targetScore);
-          clearProjectDirty(id);
-          pushedDirtyScores.push(targetScore);
-        }
+        const dirtySet = new Set(dirtyIds);
+        const overwriteQueue: DriveConfirmPending['items'] = [];
+        let uploadedNewCount = 0;
 
-        // 4. Baca satu kali daftar proyek dari Cloud Firestore (tanpa onSnapshot terus-menerus)
-        const cloudRecs = await fetchUserCloudProjectsOnce(activeUser);
-        setCloudProjects(cloudRecs);
-
-        const remainingDirty = new Set(loadDirtyProjectIds());
-        for (const rec of cloudRecs) {
-          const localMatch = localMap.get(rec.projectId);
-          const localTs = localMatch ? Date.parse(localMatch.diperbarui || '') || 0 : 0;
-          if (!localMatch || (!remainingDirty.has(rec.projectId) && rec.updatedAtMs > localTs + 1500)) {
-            upsertProject(rec.score, false);
-            localMap.set(rec.projectId, rec.score);
-          }
-          if (
-            rec.projectId === score.id &&
-            !remainingDirty.has(rec.projectId) &&
-            rec.updatedAtMs > lastLocalEditMsRef.current + 3500 &&
-            JSON.stringify(rec.score.bagian) !== JSON.stringify(score.bagian)
-          ) {
-            setCloudConflict(rec);
+        for (const item of localMap.values()) {
+          const existingMeta = driveMap[item.id];
+          if (!existingMeta) {
+            const createdMeta = await createDriveScoreFile(driveToken, folder.folderId, item);
+            driveMap[item.id] = createdMeta;
+            clearProjectDirty(item.id);
+            uploadedNewCount += 1;
+          } else if (dirtySet.has(item.id) || opts?.promptOverwrite) {
+            overwriteQueue.push({
+              id: item.id,
+              title: item.judul || 'Tanpa Judul',
+              driveFileId: existingMeta.id,
+              fileName: existingMeta.name,
+              score: item,
+            });
           }
         }
 
-        // 5. Sinkronisasi ke folder Google Drive "Laras Etam" bila token tersedia di memori
-        const driveToken = getCachedDriveAccessToken();
-        if (driveToken) {
-          try {
-            const folder = await ensureLarasEtamFolder(driveToken);
-            setDriveConnected(true);
-            setDriveFolderId(folder.folderId);
-            setDriveFolderUrl(folder.webViewLink ?? `https://drive.google.com/drive/folders/${folder.folderId}`);
-
-            const driveFiles = await listDriveScores(driveToken, folder.folderId);
-            const driveMap: Record<string, DriveScoreFileMeta> = {};
-            for (const f of driveFiles) {
-              const key = f.scoreId || f.id;
-              driveMap[key] = f;
-            }
-
-            // Unduh partitur dari Drive bila belum ada di lokal maupun Cloud
-            for (const f of driveFiles) {
-              if (f.scoreId && !localMap.has(f.scoreId)) {
-                try {
-                  const downloaded = await downloadDriveScore(driveToken, f.id);
-                  upsertProject(downloaded, false);
-                  localMap.set(downloaded.id, downloaded);
-                  driveMap[downloaded.id] = f;
-                } catch {
-                  // Abaikan berkas rusak / tidak dapat dibaca
-                }
-              }
-            }
-
-            // Unggah otomatis berkas BARU ke folder "Laras Etam" & minta konfirmasi untuk timpa file lama
-            const overwriteQueue: DriveConfirmPending['items'] = [];
-            const dirtySet = new Set(dirtyIds);
-            for (const item of localMap.values()) {
-              const existingMeta = driveMap[item.id];
-              if (!existingMeta) {
-                const createdMeta = await createDriveScoreFile(driveToken, folder.folderId, item);
-                driveMap[item.id] = createdMeta;
-              } else if (dirtySet.has(item.id) || opts?.promptOverwrite) {
-                overwriteQueue.push({
-                  id: item.id,
-                  title: item.judul || 'Tanpa Judul',
-                  driveFileId: existingMeta.id,
-                  fileName: existingMeta.name,
-                  score: item,
-                });
-              }
-            }
-
-            setDriveFilesByScoreId(driveMap);
-            if (overwriteQueue.length > 0 && !opts?.silent) {
-              setDriveConfirmPending({
-                action: 'overwrite',
-                items: overwriteQueue,
-              });
-            }
-          } catch (driveErr) {
-            if (driveErr instanceof DriveApiError && driveErr.status === 401) {
-              clearCachedDriveAccessToken();
-              clearDriveFolderCache();
-              setDriveConnected(false);
-              rawDispatch({
-                type: 'SET_TOAST',
-                toast: {
-                  type: 'warning',
-                  message: `Sesi Google Drive kedaluwarsa. Hubungkan ulang Google Drive di Beranda atau Akun untuk menyinkronkan folder "${DRIVE_FOLDER_NAME}".`,
-                },
-              });
-            } else if (!opts?.silent) {
-              rawDispatch({
-                type: 'SET_TOAST',
-                toast: {
-                  type: 'warning',
-                  message: driveErr instanceof Error ? driveErr.message : 'Gagal menyinkronkan Google Drive.',
-                },
-              });
-            }
-          }
+        setDriveFilesByScoreId(driveMap);
+        if (overwriteQueue.length > 0 && !opts?.silent) {
+          setDriveConfirmPending({
+            action: 'overwrite',
+            items: overwriteQueue,
+          });
         }
 
         const mergedList = dedupeScoresById(Array.from(localMap.values()));
         setGuestProjects(mergedList);
         setDirtyProjectIds(loadDirtyProjectIds());
-        setSaveStatusText(
-          getCachedDriveAccessToken()
-            ? 'Tersinkronisasi Cloud & Drive'
-            : 'Tersinkronisasi Cloud'
-        );
+        setSaveStatusText('Tersimpan Lokal & Drive');
 
-        if (!opts?.silent) {
+        if (!opts?.silent && overwriteQueue.length === 0) {
           rawDispatch({
             type: 'SET_TOAST',
             toast: {
               type: 'info',
               message:
-                pushedDirtyScores.length > 0
-                  ? `${pushedDirtyScores.length} partitur disinkronkan ke Cloud.`
-                  : 'Semua partitur sudah mutakhir.',
+                uploadedNewCount > 0 || importedFromDrive > 0
+                  ? `Sinkron Drive selesai (${uploadedNewCount} diunggah, ${importedFromDrive} dimuat).`
+                  : 'Seluruh partitur sudah selaras dengan Google Drive Anda.',
             },
           });
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Gagal menyinkronkan proyek Cloud.';
-        setCloudError(msg);
-        if (!opts?.silent) {
-          rawDispatch({
-            type: 'SET_TOAST',
-            toast: { type: 'error', message: msg },
-          });
+        if (err instanceof DriveApiError && err.status === 401) {
+          clearCachedDriveAccessToken();
+          clearDriveFolderCache();
+          setDriveConnected(false);
+          if (!opts?.silent) {
+            rawDispatch({
+              type: 'SET_TOAST',
+              toast: {
+                type: 'warning',
+                message: `Sesi Google Drive berakhir. Hubungkan ulang Google Drive untuk menyinkronkan folder "${DRIVE_FOLDER_NAME}".`,
+              },
+            });
+          }
+        } else {
+          const msg = err instanceof Error ? err.message : 'Gagal menyinkronkan Google Drive.';
+          setWorkspaceError(msg);
+          if (!opts?.silent) {
+            rawDispatch({
+              type: 'SET_TOAST',
+              toast: { type: 'error', message: msg },
+            });
+          }
         }
       } finally {
         syncInFlightRef.current = false;
         setIsSyncing(false);
-        setCloudLoading(false);
       }
     },
-    [user, score, prefs, motifs]
+    [user, score, activeSessionUid, driveSetup]
   );
 
   // Hubungkan atau perbarui izin Google Drive folder "Laras Etam"
@@ -1088,7 +1011,9 @@ export default function App() {
           if (!item.score) continue;
           const updated = await updateDriveScoreFile(token, item.driveFileId, item.score);
           nextMap[item.id] = updated;
+          clearProjectDirty(item.id);
         }
+        setDirtyProjectIds(loadDirtyProjectIds());
         rawDispatch({
           type: 'SET_TOAST',
           toast: {
@@ -1138,54 +1063,31 @@ export default function App() {
     }
   }, [driveConfirmPending, driveFilesByScoreId]);
 
-  // Sinkronisasi awal terikat 1x saat masuk online (hemat kuota Firestore)
+  // Sinkronisasi awal ke Google Drive (hanya jika setup selesai, mode = auto, dan token Drive aktif)
   useEffect(() => {
-    if (!user || !user.emailVerified) {
-      setCloudProjects([]);
-      setCloudLoading(false);
-      setCloudError(null);
-      return;
-    }
-
-    if (!isOnline) {
-      setCloudLoading(false);
-      return;
-    }
-
-    const localGuest = loadSavedProjects();
-    if (localGuest.length > 0 && guestPromptShownForUidRef.current !== user.uid && dirtyProjectIds.length === 0) {
-      // Hanya tampilkan jika benar-benar ada proyek lokal pra-masuk; hindari prompt berulang
-      guestPromptShownForUidRef.current = user.uid;
-    }
-
-    if (syncedOnceUidRef.current !== user.uid) {
-      syncedOnceUidRef.current = user.uid;
-      setCloudLoading(true);
-      void syncUserProfileAndSettings(user);
+    if (!user || !driveSetup || driveSetup.syncMode !== 'auto') return;
+    if (!isOnline || !getCachedDriveAccessToken()) return;
+    if (autoSyncedUidRef.current !== user.uid) {
+      autoSyncedUidRef.current = user.uid;
       void syncWorkspaceNow(user, { silent: true });
     }
-  }, [user, isOnline, syncUserProfileAndSettings, syncWorkspaceNow, dirtyProjectIds.length]);
+  }, [user, isOnline, driveSetup, syncWorkspaceNow]);
 
-  // Sinkronisasi otomatis saat kembali online atau tab disembunyikan jika ada antrean kotor
+  // Sinkronisasi otomatis ke Drive saat kembali online hanya jika mode sinkronisasi = auto
   useEffect(() => {
-    if (!user || !user.emailVerified) return;
+    if (!user || !driveSetup || driveSetup.syncMode !== 'auto') return;
     const handleBackOnline = () => {
-      void syncWorkspaceNow(user, { silent: true });
-    };
-    const handleVisibility = () => {
-      if (document.visibilityState === 'hidden' && navigator.onLine && loadDirtyProjectIds().length > 0) {
+      if (getCachedDriveAccessToken()) {
         void syncWorkspaceNow(user, { silent: true });
       }
     };
     window.addEventListener('online', handleBackOnline);
-    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       window.removeEventListener('online', handleBackOnline);
-      document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [user, syncWorkspaceNow]);
+  }, [user, driveSetup, syncWorkspaceNow]);
 
-  // Auto-save LOKAL debounce 800 ms (IndexedDB + localStorage) & tandai dirty tanpa menulis Firestore terus-menerus
+  // Auto-save LOKAL debounce 800 ms (IndexedDB + localStorage) — sepenuhnya luring tanpa kuota server
   useEffect(() => {
     if (readOnlyShare) {
       setSaveStatusText('Mode Baca-Saja');
@@ -1196,11 +1098,11 @@ export default function App() {
       const dirty = loadDirtyProjectIds().includes(score.id);
       setSaveStatusText(
         dirty
-          ? isOnline
-            ? 'Tersimpan Lokal (Perlu Sinkron)'
+          ? isOnline && driveConnected
+            ? 'Tersimpan Lokal (Antre Drive)'
             : 'Tersimpan Lokal (Offline)'
-          : isCloudVerified
-            ? 'Tersinkronisasi'
+          : driveConnected
+            ? 'Tersimpan Lokal & Drive'
             : 'Tersimpan Lokal'
       );
       return;
@@ -1212,11 +1114,15 @@ export default function App() {
       if (res.data) setGuestProjects(res.data);
       markProjectDirty(score.id);
       setDirtyProjectIds(loadDirtyProjectIds());
-      setSaveStatusText(isOnline ? 'Tersimpan Lokal (Belum Sinkron)' : 'Tersimpan Lokal (Offline)');
+      setSaveStatusText(
+        isOnline && driveConnected
+          ? 'Tersimpan Lokal (Siap ke Drive)'
+          : 'Tersimpan Lokal (Offline)'
+      );
     }, 800);
 
     return () => window.clearTimeout(timer);
-  }, [score, isOnline, isCloudVerified, readOnlyShare]);
+  }, [score, isOnline, driveConnected, readOnlyShare]);
 
   // Timeout sekuens 8->7 / 9->7
   useEffect(() => {
@@ -1490,82 +1396,63 @@ export default function App() {
       }
     }
 
-    if (user && user.emailVerified && isOnline) {
+    const driveToken = getCachedDriveAccessToken();
+    if (isOnline && driveToken) {
       try {
-        await saveProjectToCloud(user, score);
-        clearProjectDirty(score.id);
-        setDirtyProjectIds(loadDirtyProjectIds());
-        lastLocalEditMsRef.current = Date.now();
-        setSaveStatusText('Tersinkronisasi Cloud');
-
-        const driveToken = getCachedDriveAccessToken();
-        if (driveToken) {
-          try {
-            const folder = driveFolderId
-              ? { folderId: driveFolderId }
-              : await ensureLarasEtamFolder(driveToken);
-            const existingDrive = driveFilesByScoreId[score.id];
-            if (!existingDrive) {
-              const createdMeta = await createDriveScoreFile(driveToken, folder.folderId, score);
-              setDriveFilesByScoreId((prev) => ({ ...prev, [score.id]: createdMeta }));
-              setSaveStatusText('Tersinkronisasi Cloud & Drive');
-            } else {
-              setDriveConfirmPending({
-                action: 'overwrite',
-                items: [
-                  {
-                    id: score.id,
-                    title: score.judul || 'Tanpa Judul',
-                    driveFileId: existingDrive.id,
-                    fileName: existingDrive.name,
-                    score,
-                  },
-                ],
-              });
-            }
-          } catch (driveErr) {
-            if (driveErr instanceof DriveApiError && driveErr.status === 401) {
-              clearCachedDriveAccessToken();
-              clearDriveFolderCache();
-              setDriveConnected(false);
-            }
-          }
+        const folder = driveFolderId
+          ? { folderId: driveFolderId }
+          : await ensureLarasEtamFolder(driveToken);
+        const existingDrive = driveFilesByScoreId[score.id];
+        if (!existingDrive) {
+          const createdMeta = await createDriveScoreFile(driveToken, folder.folderId, score);
+          setDriveFilesByScoreId((prev) => ({ ...prev, [score.id]: createdMeta }));
+          clearProjectDirty(score.id);
+          setDirtyProjectIds(loadDirtyProjectIds());
+          setSaveStatusText('Tersimpan Lokal & Drive');
+        } else {
+          setDriveConfirmPending({
+            action: 'overwrite',
+            items: [
+              {
+                id: score.id,
+                title: score.judul || 'Tanpa Judul',
+                driveFileId: existingDrive.id,
+                fileName: existingDrive.name,
+                score,
+              },
+            ],
+          });
         }
-
         rawDispatch({
           type: 'SET_TOAST',
           toast: {
             type: 'info',
             message: savedDiskFileName
-              ? `Tersimpan ke Cloud, IndexedDB & file "${savedDiskFileName}".`
-              : 'Partitur tersimpan ke Cloud Firestore & IndexedDB.',
+              ? `Tersimpan lokal, Google Drive & file "${savedDiskFileName}".`
+              : 'Partitur tersimpan lokal di perangkat & Google Drive.',
           },
         });
-      } catch {
-        setSaveStatusText('Tersimpan Lokal (Offline)');
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'info',
-            message: savedDiskFileName
-              ? `Tersimpan lokal ke IndexedDB & file "${savedDiskFileName}".`
-              : 'Tersimpan lokal di IndexedDB (offline).',
-          },
-        });
+        return;
+      } catch (driveErr) {
+        if (driveErr instanceof DriveApiError && driveErr.status === 401) {
+          clearCachedDriveAccessToken();
+          clearDriveFolderCache();
+          setDriveConnected(false);
+        }
       }
-    } else {
-      setSaveStatusText(isOnline ? 'Tersimpan Lokal' : 'Tersimpan Lokal (Offline)');
-      rawDispatch({
-        type: 'SET_TOAST',
-        toast: {
-          type: 'info',
-          message: savedDiskFileName
-            ? `Partitur tersimpan ke IndexedDB & file "${savedDiskFileName}".`
-            : 'Partitur tersimpan lokal di IndexedDB.',
-        },
-      });
     }
-  }, [readOnlyShare, user, score, isOnline, driveFolderId, driveFilesByScoreId]);
+
+    setSaveStatusText(isOnline ? 'Tersimpan Lokal' : 'Tersimpan Lokal (Offline)');
+    rawDispatch({
+      type: 'SET_TOAST',
+      toast: {
+        type: 'info',
+        message: savedDiskFileName
+          ? `Tersimpan lokal ke perangkat & file "${savedDiskFileName}".`
+          : 'Partitur tersimpan aman di perangkat (luring).',
+      },
+    });
+  }, [readOnlyShare, score, isOnline, driveFolderId, driveFilesByScoreId]);
 
   // Handler Keyboard Global (Windows Ctrl & macOS Cmd + Editor)
   useEffect(() => {
@@ -1714,7 +1601,7 @@ export default function App() {
           setShowWorksheetModal(false);
           setBiramaModalTarget(null);
           setShowCustomStudio(false);
-          setShowInstrumentModal(false);
+          setInstrumentPickerState(null);
           setInsertTextKind(null);
           setTourStep(null);
           setLarasSwitchConflicts(null);
@@ -2061,24 +1948,12 @@ export default function App() {
     const next = { ...prefs, ...patch };
     setPrefs(next);
     savePreferences(next);
-    if (user && user.emailVerified && isOnline) {
-      void saveUserSettingsDoc(user, 'preferences', next as unknown as Record<string, unknown>).catch(() => {
-        setDirtySettingsFlag('preferences', true);
-      });
-    } else {
-      setDirtySettingsFlag('preferences', true);
-    }
   };
 
   const handleUpdateShortcuts = (nextMap: EditorShortcutMap) => {
     const nextPrefs = { ...prefs, pintasan: nextMap };
     setPrefs(nextPrefs);
     savePreferences(nextPrefs);
-    if (user && user.emailVerified && isOnline) {
-      void saveUserSettingsDoc(user, 'shortcuts', nextMap as unknown as Record<string, unknown>);
-    } else {
-      setDirtySettingsFlag('preferences', true);
-    }
   };
 
   const handleImportJsonFile = async (file: File) => {
@@ -2207,51 +2082,17 @@ export default function App() {
     }
   };
 
-  const handleShareReadOnly = async () => {
-    if (!user || !user.emailVerified) return;
-    try {
-      const { url } = await createReadOnlyShareLink(user, score);
-      await navigator.clipboard?.writeText(url);
-      rawDispatch({
-        type: 'SET_TOAST',
-        toast: { type: 'info', message: `Tautan baca-saja disalin: ${url}` },
-      });
-    } catch (err) {
-      rawDispatch({
-        type: 'SET_TOAST',
-        toast: {
-          type: 'error',
-          message: err instanceof Error ? err.message : 'Gagal membuat tautan bersama.',
-        },
-      });
-    }
-  };
-
   const handleDeleteProject = async (id: string) => {
     const targetScore = projectsForHome.find((p) => p.id === id);
     const remaining = deleteSavedProject(id);
     setGuestProjects(remaining);
     clearProjectDirty(id);
     setDirtyProjectIds(loadDirtyProjectIds());
-    setCloudProjects((prev) => prev.filter((c) => c.projectId !== id));
 
-    if (isCloudVerified && user && isOnline) {
-      try {
-        await deleteProjectFromCloud(user, id);
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: { type: 'info', message: 'Proyek dihapus dari perangkat & Cloud.' },
-        });
-      } catch (err) {
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'error',
-            message: err instanceof Error ? err.message : 'Gagal menghapus proyek Cloud.',
-          },
-        });
-      }
-    }
+    rawDispatch({
+      type: 'SET_TOAST',
+      toast: { type: 'info', message: 'Partitur dihapus dari penyimpanan perangkat.' },
+    });
 
     const driveMeta = driveFilesByScoreId[id];
     if (driveMeta && getCachedDriveAccessToken() && isOnline) {
@@ -2269,27 +2110,6 @@ export default function App() {
     }
   };
 
-  const handleImportAllGuestToCloud = async () => {
-    if (!user || !user.emailVerified || !isOnline) return;
-    const localList = loadSavedProjects();
-    for (const p of localList) {
-      await saveProjectToCloud(user, p);
-      clearProjectDirty(p.id);
-    }
-    setDirtyProjectIds(loadDirtyProjectIds());
-    clearGuestProjects();
-    setGuestProjects([]);
-    setShowGuestImport(false);
-    await syncWorkspaceNow(user, { silent: true });
-    rawDispatch({
-      type: 'SET_TOAST',
-      toast: {
-        type: 'info',
-        message: `${localList.length} proyek lokal diimpor ke Cloud Firestore.`,
-      },
-    });
-  };
-
   const handleSaveCurrentGatraAsMotif = (nama: string) => {
     const gtr = score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx]?.gatra[
       activeCell.gatraIdx
@@ -2305,26 +2125,12 @@ export default function App() {
     const next = [item, ...motifs];
     setMotifs(next);
     saveMotifs(next);
-    if (user && user.emailVerified && isOnline) {
-      void saveUserSettingsDoc(user, 'motifs', { items: next }).catch(() => {
-        setDirtySettingsFlag('motifs', true);
-      });
-    } else {
-      setDirtySettingsFlag('motifs', true);
-    }
   };
 
   const handleDeleteMotif = (id: string) => {
     const next = motifs.filter((m) => m.id !== id);
     setMotifs(next);
     saveMotifs(next);
-    if (user && user.emailVerified && isOnline) {
-      void saveUserSettingsDoc(user, 'motifs', { items: next }).catch(() => {
-        setDirtySettingsFlag('motifs', true);
-      });
-    } else {
-      setDirtySettingsFlag('motifs', true);
-    }
   };
 
   const handleToggleMacroRecord = () => {
@@ -2639,9 +2445,15 @@ export default function App() {
       },
       {
         id: 'cmd-instrument-catalog',
-        label: 'Jelajahi Katalog 79 Instrumen Nusantara & Umum',
+        label: 'Buka Panel Instrumen (Ganti / Tambah Instrumen)',
         kategori: 'Input Notasi',
-        run: () => setShowInstrumentModal(true),
+        run: () =>
+          setInstrumentPickerState({
+            isOpen: true,
+            mode: 'replace',
+            bagianIdx: activeCell.bagianIdx,
+            instrumenIdx: activeCell.instrumenIdx,
+          }),
       },
       {
         id: 'cmd-settings',
@@ -2731,8 +2543,64 @@ export default function App() {
         onToggleDarkMode={() =>
           handleUpdatePrefs({ tema: prefs.tema === 'dark' ? 'light' : 'dark' })
         }
-        onAuthenticated={syncUserProfileAndSettings}
+        onAuthenticated={async () => {
+          setDriveConnected(Boolean(getCachedDriveAccessToken()));
+        }}
         onOpenAbout={() => setUnauthView('about')}
+      />
+    );
+  }
+
+  if (activeSessionUid && !driveSetupLoaded) {
+    return (
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8] px-4">
+        <img
+          src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
+          alt="Laras Etam"
+          className="h-14 w-auto object-contain animate-pulse"
+        />
+        <p className="text-xs font-medium text-[#526075] dark:text-[#AEA598]">
+          Memuat pengaturan Google Drive...
+        </p>
+      </div>
+    );
+  }
+
+  if (activeSessionUid && !driveSetup) {
+    return (
+      <DriveSetupGateView
+        user={user}
+        uid={activeSessionUid}
+        displayName={user?.displayName ?? cachedSession?.displayName ?? null}
+        email={user?.email ?? cachedSession?.email ?? null}
+        darkMode={prefs.tema === 'dark'}
+        isOnline={isOnline}
+        onToggleDarkMode={() =>
+          handleUpdatePrefs({ tema: prefs.tema === 'dark' ? 'light' : 'dark' })
+        }
+        onDriveConnected={async (token) => {
+          if (token) setDriveConnected(true);
+        }}
+        onCompleteSetup={(setup) => {
+          saveDriveUserSetup(activeSessionUid, setup);
+          setDriveSetup(setup);
+          if (setup.folderId) setDriveFolderId(setup.folderId);
+          if (setup.folderUrl) setDriveFolderUrl(setup.folderUrl);
+          if (setup.syncMode === 'auto' && isOnline && getCachedDriveAccessToken()) {
+            autoSyncedUidRef.current = activeSessionUid;
+            void syncWorkspaceNow(user, { silent: false });
+          }
+        }}
+        onLogout={() => {
+          stopPlayback();
+          setCachedSession(null);
+          setDriveConnected(false);
+          setDriveFolderId(null);
+          setDriveFolderUrl(null);
+          setDriveFilesByScoreId({});
+          clearDriveFolderCache();
+          void logoutUser();
+        }}
       />
     );
   }
@@ -2810,7 +2678,12 @@ export default function App() {
     },
     onOpenInstrumentSelector: () => {
       setMobileDrawer('none');
-      setShowInstrumentModal(true);
+      setInstrumentPickerState({
+        isOpen: true,
+        mode: 'add',
+        bagianIdx: activeCell.bagianIdx,
+        instrumenIdx: activeCell.instrumenIdx,
+      });
     },
     onSetPlesedan: (deg) => dispatch({ type: 'SET_PLESEDAN', degree: deg }),
     onStartKempyung: () => dispatch({ type: 'START_KEMPYUNG' }),
@@ -2906,13 +2779,23 @@ export default function App() {
         instrumenIdx,
         delta,
       }),
-    onChangeInstrumentType: (bagianIdx, instrumenIdx, nextType) =>
+    onChangeInstrumentType: (bagianIdx, instrumenIdx, nextType, catalogInstrumentId) =>
       dispatch({
         type: 'CHANGE_INSTRUMENT_TYPE',
         bagianIdx,
         instrumenIdx,
         nextType,
+        catalogInstrumentId,
       }),
+    onOpenInstrumentPickerForTrack: (bagianIdx, instrumenIdx) => {
+      setMobileDrawer('none');
+      setInstrumentPickerState({
+        isOpen: true,
+        mode: 'replace',
+        bagianIdx,
+        instrumenIdx,
+      });
+    },
     onSetInstrumentNotation: (bagianIdx, instrumenIdx, mode) =>
       dispatch({
         type: 'UPDATE_SCORE_DIRECT',
@@ -3084,10 +2967,26 @@ export default function App() {
           }
           userVerified={Boolean(user?.emailVerified || isOfflineVerified)}
           hasValidationErrors={hasValidationErrors}
-          canShareCloud={isCloudVerified && isOnline}
+          instrumentPanelOpen={showInstrumentModal}
+          activeTrackLabel={
+            score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx]?.label
+          }
+          onToggleInstrumentPanel={() =>
+            setInstrumentPickerState((prev) =>
+              prev?.isOpen
+                ? null
+                : {
+                    isOpen: true,
+                    mode: 'replace',
+                    bagianIdx: activeCell.bagianIdx,
+                    instrumenIdx: activeCell.instrumenIdx,
+                  }
+            )
+          }
           dirtyCount={dirtyProjectIds.length}
           isSyncing={isSyncing}
           isOnline={isOnline}
+          driveConnected={driveConnected}
           onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
           onNavigatePage={(p) => {
             setFocusMode(false);
@@ -3127,17 +3026,12 @@ export default function App() {
           onExportNeutralAngkaJson={() => downloadNeutralAngkaJson(score)}
           onExportWav={(sr) => void handleExportWav(sr)}
           onExportMidi={() => downloadScoreMidi(score, tuning)}
-          onShareReadOnly={() => void handleShareReadOnly()}
-          notationMode={score.notasi}
-          biramaLabel={score.birama}
-          onChangeNotasi={handleChangeNotasi}
-          onOpenBirama={() => setBiramaModalTarget({ scope: 'score' })}
-          onOpenCustomStudio={() => setShowCustomStudio(true)}
           onOpenPrintPreview={() => setShowPrintPreview(true)}
           onOpenDownloadCenter={() => setShowDownloadCenter(true)}
           onLogout={() => {
             stopPlayback();
             setCachedSession(null);
+            setDriveSetup(null);
             setDriveConnected(false);
             setDriveFolderId(null);
             setDriveFolderUrl(null);
@@ -3185,22 +3079,17 @@ export default function App() {
         <HomeProjectsView
           currentScoreId={score.id}
           projects={projectsForHome}
-          isCloudUser={isCloudVerified}
-          isLoading={cloudLoading}
-          loadError={cloudError}
+          isLoading={false}
+          loadError={workspaceError}
           dirtyProjectIds={dirtyProjectIds}
           driveConnected={driveConnected}
           driveFolderUrl={driveFolderUrl}
+          driveSyncMode={driveSetup?.syncMode ?? 'auto'}
           isOnline={isOnline}
           isSyncing={isSyncing}
           onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
           onConnectDrive={() => void handleConnectDrive()}
-          onRetryLoad={() => {
-            if (user) {
-              void syncUserProfileAndSettings(user);
-              void syncWorkspaceNow(user, { silent: false });
-            }
-          }}
+          onRetryLoad={() => void syncWorkspaceNow(user, { silent: false })}
           onOpenScore={(proj) => {
             stopPlayback();
             setReadOnlyShare(false);
@@ -3227,13 +3116,26 @@ export default function App() {
           user={user}
           offlineSessionName={cachedSession?.displayName ?? null}
           offlineSessionEmail={cachedSession?.email ?? null}
-          guestProjectCount={guestProjects.length}
-          cloudProjectCount={cloudProjects.length}
+          localProjectCount={projectsForHome.length}
           driveConnected={driveConnected}
           driveFolderUrl={driveFolderUrl}
+          driveSetup={driveSetup}
           dirtyCount={dirtyProjectIds.length}
           isOnline={isOnline}
-          onSyncUserProfile={syncUserProfileAndSettings}
+          onUpdateDriveSyncMode={(mode: DriveSyncMode) => {
+            if (!activeSessionUid) return;
+            const next: DriveUserSetup = {
+              ...(driveSetup ?? {
+                uid: activeSessionUid,
+                configuredAt: new Date().toISOString(),
+                folderName: DRIVE_FOLDER_NAME,
+                syncMode: mode,
+              }),
+              syncMode: mode,
+            };
+            saveDriveUserSetup(activeSessionUid, next);
+            setDriveSetup(next);
+          }}
           onDriveConnected={async (token) => {
             if (token) {
               setDriveConnected(true);
@@ -3241,13 +3143,19 @@ export default function App() {
             }
           }}
           onSyncNow={() => syncWorkspaceNow(user, { silent: false })}
-          onImportGuestProjectsToCloud={handleImportAllGuestToCloud}
+          onRefreshUser={async (refreshed) => {
+            setUser(refreshed);
+          }}
           onAccountDeleted={() => {
-            setCloudProjects([]);
             clearGuestProjects();
             setGuestProjects([]);
             setDirtyProjectIds([]);
             setCachedSession(null);
+            setDriveSetup(null);
+            setDriveConnected(false);
+            setDriveFolderId(null);
+            setDriveFolderUrl(null);
+            setDriveFilesByScoreId({});
           }}
         />
       )}
@@ -3534,7 +3442,14 @@ export default function App() {
               onStartTour={() => setTourStep(0)}
               onOpenBirama={() => setBiramaModalTarget({ scope: 'score' })}
               onOpenCustomStudio={() => setShowCustomStudio(true)}
-              onOpenInstrumentSelector={() => setShowInstrumentModal(true)}
+              onOpenInstrumentSelector={() =>
+                setInstrumentPickerState({
+                  isOpen: true,
+                  mode: 'add',
+                  bagianIdx: activeCell.bagianIdx,
+                  instrumenIdx: activeCell.instrumenIdx,
+                })
+              }
               onExportNeutralAngkaJson={() => downloadNeutralAngkaJson(score)}
             />
           )}
@@ -3840,6 +3755,14 @@ export default function App() {
                     }),
                   })
                 }
+                onOpenInstrumentPickerForTrack={(bagianIdx, instrumenIdx) =>
+                  setInstrumentPickerState({
+                    isOpen: true,
+                    mode: 'replace',
+                    bagianIdx,
+                    instrumenIdx,
+                  })
+                }
                 onOpenHeaderModal={() => setShowHeaderModal(true)}
               />
             </main>
@@ -4097,13 +4020,6 @@ export default function App() {
           onUpdateDictionary={(nextDict) =>
             handleUpdatePrefs({ kamusPemutaran: nextDict })
           }
-          onSavePerangkatCloud={
-            isCloudVerified && user
-              ? async (profile) => {
-                  await savePerangkatToCloud(user, profile);
-                }
-              : undefined
-          }
           onClose={() => setMixerModalTab(null)}
         />
       )}
@@ -4270,36 +4186,6 @@ export default function App() {
           jenis={insertTextKind}
           onSave={(isi) => dispatch({ type: 'INSERT_TEKS', isi, jenis: insertTextKind })}
           onClose={() => setInsertTextKind(null)}
-        />
-      )}
-
-      {cloudConflict && (
-        <ConflictModal
-          cloudTitle={cloudConflict.judul}
-          onLoadCloudVersion={() => {
-            skipNextAutoSaveRef.current = true;
-            lastLocalEditMsRef.current = Date.now();
-            rawDispatch({ type: 'LOAD_SCORE', score: cloudConflict.score });
-            setCloudConflict(null);
-          }}
-          onSaveLocalAsCopy={() => {
-            const copyScore: Score = {
-              ...(JSON.parse(JSON.stringify(score)) as Score),
-              id: genId('score'),
-              judul: `${score.judul} (Salinan Lokal)`,
-              diperbarui: new Date().toISOString(),
-            };
-            rawDispatch({ type: 'LOAD_SCORE', score: copyScore });
-            setCloudConflict(null);
-          }}
-        />
-      )}
-
-      {showGuestImport && guestProjects.length > 0 && isCloudVerified && (
-        <GuestImportModal
-          guestCount={guestProjects.length}
-          onImportAll={() => void handleImportAllGuestToCloud()}
-          onSkip={() => setShowGuestImport(false)}
         />
       )}
 
@@ -4619,19 +4505,58 @@ export default function App() {
         />
       )}
 
-      {showInstrumentModal && (
-        <InstrumentSelectorModal
-          onSelectInstrument={(jenis, catalogInstrumentId) => {
-            dispatch({
-              type: 'ADD_INSTRUMENT',
-              bagianIdx: activeCell.bagianIdx,
-              jenis,
-              catalogInstrumentId,
-            });
-          }}
-          onClose={() => setShowInstrumentModal(false)}
-        />
-      )}
+      {instrumentPickerState?.isOpen && (() => {
+        const pickerSection =
+          score.bagian[instrumentPickerState.bagianIdx] ?? score.bagian[0];
+        return (
+          <InstrumentSelectorModal
+            mode={instrumentPickerState.mode}
+            tracks={pickerSection?.instrumen ?? []}
+            targetTrackIdx={instrumentPickerState.instrumenIdx}
+            activeSectionLabel={pickerSection?.label}
+            hasMultipleSections={score.bagian.length > 1}
+            onChangeMode={(mode) =>
+              setInstrumentPickerState((prev) => (prev ? { ...prev, mode } : null))
+            }
+            onChangeTargetTrackIdx={(idx) =>
+              setInstrumentPickerState((prev) =>
+                prev ? { ...prev, instrumenIdx: idx } : null
+              )
+            }
+            onRemoveTrack={(idx) =>
+              dispatch({
+                type: 'REMOVE_INSTRUMENT',
+                bagianIdx: instrumentPickerState.bagianIdx,
+                instrumenIdx: idx,
+              })
+            }
+            onSelectInstrument={(jenis, catalogInstrumentId, applyToAllSections) => {
+              if (instrumentPickerState.mode === 'replace') {
+                dispatch({
+                  type: 'CHANGE_INSTRUMENT_TYPE',
+                  bagianIdx: instrumentPickerState.bagianIdx,
+                  instrumenIdx: instrumentPickerState.instrumenIdx,
+                  nextType: jenis,
+                  catalogInstrumentId,
+                  applyToAllSections,
+                });
+                rawDispatch({
+                  type: 'SET_TOAST',
+                  toast: { type: 'info', message: 'Instrumen track berhasil diganti.' },
+                });
+              } else {
+                dispatch({
+                  type: 'ADD_INSTRUMENT',
+                  bagianIdx: instrumentPickerState.bagianIdx,
+                  jenis,
+                  catalogInstrumentId,
+                });
+              }
+            }}
+            onClose={() => setInstrumentPickerState(null)}
+          />
+        );
+      })()}
 
       {driveConfirmPending && (
         <DriveConfirmModal

@@ -68,6 +68,12 @@ import {
   scoreToNeutralAngkaJson,
   TEMPO_TERMS,
 } from '../src/notasi/teoriAngka';
+import {
+  clearDriveUserSetup,
+  DRIVE_FOLDER_NAME,
+  loadDriveUserSetup,
+  saveDriveUserSetup,
+} from '../src/account/googleDriveStore';
 
 function makeKeyCtx(overrides: Partial<KeymapContext> = {}): KeymapContext {
   return {
@@ -976,6 +982,138 @@ test('Tone.js Full Instrument Catalog, 20 TimbreProfiles, Dynamics ppp-fff, and 
   assert.equal(violinEvents[2].dynamic, 'fff');
   assert.equal(violinEvents[2].articulation, 'sforzando');
   assert.ok(violinEvents[2].slideFromFreqHz !== undefined);
+});
+
+test('Cleaned Kalimantan & Kendang Sabet instrument names and complete removal of kendang_wayangan', () => {
+  // Check exact cleaned labels in FULL_INSTRUMENT_CATALOG
+  assert.equal(CATALOG_BY_ID['gambus_kutai']?.name, 'Gambus Kutai');
+  assert.equal(resolveCatalogInstrument('gaus_kutai')?.name, 'Gambus Kutai');
+  assert.equal(CATALOG_BY_ID['sampeq']?.name, 'Sampeq');
+  assert.equal(CATALOG_BY_ID['gimar']?.name, 'Gimar');
+  assert.equal(CATALOG_BY_ID['kelentangan']?.name, 'Kelentangan');
+  assert.equal(CATALOG_BY_ID['babon']?.name, 'Babon Kutai');
+  assert.equal(resolveCatalogInstrument('babon_kutai')?.name, 'Babon Kutai');
+  assert.equal(CATALOG_BY_ID['piul']?.name, 'Piul');
+  assert.equal(CATALOG_BY_ID['kendang_kensang_sabet']?.name, 'Kendang Sabet');
+  assert.equal(resolveCatalogInstrument('kendang_sabet')?.name, 'Kendang Sabet');
+
+  // Ensure kendang_wayangan and deprecated wording are completely gone
+  assert.equal(CATALOG_BY_ID['kendang_wayangan'], undefined);
+  assert.equal(
+    FULL_INSTRUMENT_CATALOG.some((item) => item.id === 'kendang_wayangan'),
+    false
+  );
+  assert.equal(
+    INSTRUMENT_CATALOG.some((item) => (item.id as string) === 'kendang_wayangan'),
+    false
+  );
+
+  // Check midiInstruments cleaned labels
+  assert.equal(getInstrumentCatalogEntry('gaus_kutai').label, 'Gambus Kutai');
+  assert.equal(getInstrumentCatalogEntry('sampeq').label, 'Sampeq');
+  assert.equal(getInstrumentCatalogEntry('gimar').label, 'Gimar');
+  assert.equal(getInstrumentCatalogEntry('kelentangan').label, 'Kelentangan');
+  assert.equal(getInstrumentCatalogEntry('babon_kutai').label, 'Babon Kutai');
+  assert.equal(getInstrumentCatalogEntry('piul').label, 'Piul');
+});
+
+test('CHANGE_INSTRUMENT_TYPE replaces track instrument while preserving notes and supports all sections + two hands', () => {
+  const base = createBlankScore({ notasi: 'angka', laras: 'pelog' });
+  base.bagian.push({
+    ...JSON.parse(JSON.stringify(base.bagian[0])),
+    id: genId('bagian'),
+    label: 'Reff',
+  });
+  // Write a note on track 0 in both sections
+  base.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1] = {
+    tipe: 'nada',
+    derajat: 3,
+    oktaf: 0,
+  };
+  base.bagian[1].instrumen[0].gatra[0].sel[0].lapisan[1] = {
+    tipe: 'nada',
+    derajat: 5,
+    oktaf: 0,
+  };
+
+  let state = createInitialEditorState(base);
+  // First: replace track 0 across all matching sections -> Sampeq
+  state = editorReducer(state, {
+    type: 'CHANGE_INSTRUMENT_TYPE',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    nextType: 'sampeq',
+    catalogInstrumentId: 'sampeq',
+    applyToAllSections: true,
+  });
+
+  assert.equal(state.score.bagian[0].instrumen[0].jenis, 'sampeq');
+  assert.equal(state.score.bagian[0].instrumen[0].catalogInstrumentId, 'sampeq');
+  assert.equal(state.score.bagian[0].instrumen[0].label, 'Sampeq');
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1]?.derajat, 3);
+  assert.equal(state.score.bagian[1].instrumen[0].jenis, 'sampeq');
+  assert.equal(state.score.bagian[1].instrumen[0].catalogInstrumentId, 'sampeq');
+  assert.equal(state.score.bagian[1].instrumen[0].gatra[0].sel[0].lapisan[1]?.derajat, 5);
+
+  // Next: replace track 0 on section 0 only -> Grand Piano (adds selKiri, preserves section 1 as Sampeq)
+  state = editorReducer(state, {
+    type: 'CHANGE_INSTRUMENT_TYPE',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    nextType: 'piano',
+    catalogInstrumentId: 'grand_piano',
+    applyToAllSections: false,
+  });
+
+  const sec0Track = state.score.bagian[0].instrumen[0];
+  const sec1Track = state.score.bagian[1].instrumen[0];
+  assert.equal(sec0Track.jenis, 'piano');
+  assert.equal(sec0Track.catalogInstrumentId, 'grand_piano');
+  assert.equal(sec0Track.label, 'Grand Piano');
+  assert.equal(sec0Track.gatra[0].sel[0].lapisan[1]?.tipe, 'nada');
+  assert.equal(sec0Track.gatra[0].sel[0].lapisan[1]?.derajat, 3);
+  assert.ok(Array.isArray(sec0Track.gatra[0].selKiri) && sec0Track.gatra[0].selKiri.length === 4);
+  assert.equal(sec1Track.jenis, 'sampeq');
+  assert.equal(sec1Track.catalogInstrumentId, 'sampeq');
+});
+
+test('DriveUserSetup persistence stores and clears per-UID sync preferences cleanly', () => {
+  const prevWindow = (globalThis as Record<string, unknown>).window;
+  const store = new Map<string, string>();
+  (globalThis as Record<string, unknown>).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    },
+  };
+  try {
+    assert.equal(loadDriveUserSetup('uid-alpha'), null);
+    saveDriveUserSetup('uid-alpha', {
+      uid: 'uid-alpha',
+      configuredAt: '2026-12-11T00:00:00.000Z',
+      folderName: DRIVE_FOLDER_NAME,
+      syncMode: 'manual',
+    });
+    const loadedA = loadDriveUserSetup('uid-alpha');
+    assert.ok(loadedA);
+    assert.equal(loadedA?.syncMode, 'manual');
+    assert.equal(loadedA?.folderName, DRIVE_FOLDER_NAME);
+    assert.equal(loadDriveUserSetup('uid-beta'), null);
+
+    clearDriveUserSetup('uid-alpha');
+    assert.equal(loadDriveUserSetup('uid-alpha'), null);
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+    }
+  }
 });
 
 

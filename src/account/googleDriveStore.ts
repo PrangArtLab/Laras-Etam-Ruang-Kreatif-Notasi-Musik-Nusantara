@@ -1,15 +1,98 @@
 import { migrateScoreToCurrentVersion } from '../model/migration';
 import type { Score } from '../model/types';
+import { idbGetKv, idbPutKv } from '../editor/localDb';
 
 export const DRIVE_FOLDER_NAME = 'Laras Etam';
 const DRIVE_FILES_ENDPOINT = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_ENDPOINT = 'https://www.googleapis.com/upload/drive/v3/files';
+const DRIVE_SETUP_KEY_PREFIX = 'laras_etam_drive_setup_v1:';
+
+export type DriveSyncMode = 'auto' | 'manual';
+
+export interface DriveUserSetup {
+  uid: string;
+  configuredAt: string;
+  folderName: string;
+  folderId?: string;
+  folderUrl?: string;
+  syncMode: DriveSyncMode;
+  deferredOffline?: boolean;
+}
+
+export function loadDriveUserSetup(uid: string): DriveUserSetup | null {
+  if (!uid || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(`${DRIVE_SETUP_KEY_PREFIX}${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DriveUserSetup>;
+    if (parsed && parsed.uid === uid && (parsed.syncMode === 'auto' || parsed.syncMode === 'manual')) {
+      return {
+        uid,
+        configuredAt: parsed.configuredAt || new Date().toISOString(),
+        folderName: parsed.folderName || DRIVE_FOLDER_NAME,
+        folderId: parsed.folderId,
+        folderUrl: parsed.folderUrl,
+        syncMode: parsed.syncMode,
+        deferredOffline: Boolean(parsed.deferredOffline),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function hydrateDriveUserSetup(uid: string): Promise<DriveUserSetup | null> {
+  if (!uid) return null;
+  const sync = loadDriveUserSetup(uid);
+  if (sync) return sync;
+  try {
+    const fromIdb = await idbGetKv<DriveUserSetup>(`${DRIVE_SETUP_KEY_PREFIX}${uid}`);
+    if (fromIdb && fromIdb.uid === uid) {
+      try {
+        window.localStorage.setItem(`${DRIVE_SETUP_KEY_PREFIX}${uid}`, JSON.stringify(fromIdb));
+      } catch {
+        // Abaikan jika localStorage penuh
+      }
+      return fromIdb;
+    }
+  } catch {
+    // Abaikan error IndexedDB
+  }
+  return null;
+}
+
+export function saveDriveUserSetup(uid: string, setup: DriveUserSetup): void {
+  if (!uid || typeof window === 'undefined') return;
+  const normalized: DriveUserSetup = {
+    ...setup,
+    uid,
+    folderName: setup.folderName || DRIVE_FOLDER_NAME,
+  };
+  try {
+    window.localStorage.setItem(`${DRIVE_SETUP_KEY_PREFIX}${uid}`, JSON.stringify(normalized));
+  } catch {
+    // Abaikan jika localStorage penuh
+  }
+  void idbPutKv(`${DRIVE_SETUP_KEY_PREFIX}${uid}`, normalized);
+}
+
+export function clearDriveUserSetup(uid: string): void {
+  if (!uid || typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(`${DRIVE_SETUP_KEY_PREFIX}${uid}`);
+  } catch {
+    // Abaikan
+  }
+  void idbPutKv(`${DRIVE_SETUP_KEY_PREFIX}${uid}`, null);
+}
 
 export interface DriveScoreFileMeta {
   id: string;
   name: string;
   modifiedTime?: string;
   webViewLink?: string;
+  webContentLink?: string;
   scoreId?: string;
 }
 

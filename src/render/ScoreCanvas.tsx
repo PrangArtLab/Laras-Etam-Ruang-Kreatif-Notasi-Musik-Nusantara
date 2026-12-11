@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   Copy,
   CornerDownLeft,
   FilePlus2,
@@ -41,6 +42,7 @@ import { resolveCustomGlyph } from '../notasi/customNotation';
 import { tokenToAngkaText, tokenToKridhamardawaRaw } from '../notasi/conversion';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
 import { INSTRUMENT_CATALOG, isRebabInstrument, isVocalInstrument } from '../notasi/midiInstruments';
+import { CATALOG_BY_ID, isCatalogTwoHands } from '../audio/instrumentCatalog';
 import {
   formatKeySignatureLabel,
   formatTempoDisplay,
@@ -101,6 +103,7 @@ interface ScoreCanvasProps {
   onAddCellInGatra?: (bagianIdx: number, instrumenIdx: number, gatraIdx: number) => void;
   onRemoveCellInGatra?: (bagianIdx: number, instrumenIdx: number, gatraIdx: number) => void;
   onRemoveInstrument: (bagianIdx: number, instrumenIdx: number) => void;
+  onOpenInstrumentPickerForTrack?: (bagianIdx: number, instrumenIdx: number) => void;
   onRemoveSection: (bagianIdx: number) => void;
   onAddSection: (notasi?: 'kepatihan' | 'angka' | 'ganda', label?: string) => void;
   onUpdateSectionLabel: (bagianIdx: number, label: string) => void;
@@ -862,6 +865,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   onAddCellInGatra,
   onRemoveCellInGatra,
   onRemoveInstrument,
+  onOpenInstrumentPickerForTrack,
   onRemoveSection,
   onAddSection,
   onUpdateSectionLabel,
@@ -1348,7 +1352,12 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                 <div className="space-y-5">
                   {orderedEntries.map(({ ins, ii }) => {
                     const effectiveNotasi = ins.notasiTampil ?? bagNotasi;
-                    const twoRow = isTwoRowInstrument(ins.jenis);
+                    const catEntry = ins.catalogInstrumentId
+                      ? CATALOG_BY_ID[ins.catalogInstrumentId]
+                      : undefined;
+                    const twoRow = catEntry
+                      ? isCatalogTwoHands(catEntry)
+                      : isTwoRowInstrument(ins.jenis);
                     const trackVocal = isVocalInstrument(ins.jenis);
                     const trackRebab = isRebabInstrument(ins.jenis);
 
@@ -1405,6 +1414,17 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                           </div>
                           {!readOnly && (
                             <div className="no-print flex items-center gap-1">
+                              {onOpenInstrumentPickerForTrack && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenInstrumentPickerForTrack(bi, ii)}
+                                  title="Ganti instrumen track ini"
+                                  className="px-2 py-0.5 text-[11px] rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] dark:hover:border-[#E2A875] inline-flex items-center gap-1 text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]"
+                                >
+                                  <ArrowLeftRight className="w-3 h-3" />
+                                  <span>Ganti</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => onAddGatra(bi, ii)}

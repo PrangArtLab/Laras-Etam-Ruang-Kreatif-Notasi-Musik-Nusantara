@@ -1,6 +1,16 @@
-import { useMemo, useState } from 'react';
-import { Music2, Search, Volume2, X } from 'lucide-react';
-import { InstrumentType } from '../model/types';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeftRight,
+  Check,
+  GripHorizontal,
+  Music2,
+  Plus,
+  Search,
+  Trash2,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { InstrumentTrack, InstrumentType } from '../model/types';
 import {
   ALL_INSTRUMENT_GROUPS,
   GM_PROGRAM_NAMES,
@@ -19,8 +29,22 @@ import {
 import { universalAudioEngine } from '../audio/AudioEngine';
 import { sharedAudioEngine } from '../playback/audioEngine';
 
+export type InstrumentPanelMode = 'replace' | 'add';
+
 interface InstrumentSelectorModalProps {
-  onSelectInstrument: (jenis: InstrumentType, catalogInstrumentId?: string) => void;
+  mode?: InstrumentPanelMode;
+  tracks?: InstrumentTrack[];
+  targetTrackIdx?: number;
+  activeSectionLabel?: string;
+  hasMultipleSections?: boolean;
+  onChangeMode?: (mode: InstrumentPanelMode) => void;
+  onChangeTargetTrackIdx?: (idx: number) => void;
+  onRemoveTrack?: (idx: number) => void;
+  onSelectInstrument: (
+    jenis: InstrumentType,
+    catalogInstrumentId?: string,
+    applyToAllSections?: boolean
+  ) => void;
   onClose: () => void;
 }
 
@@ -50,14 +74,97 @@ const TIMBRE_LABELS: Record<string, string> = {
 };
 
 export function InstrumentSelectorModal({
+  mode = 'add',
+  tracks = [],
+  targetTrackIdx = 0,
+  activeSectionLabel,
+  hasMultipleSections = false,
+  onChangeMode,
+  onChangeTargetTrackIdx,
+  onRemoveTrack,
   onSelectInstrument,
   onClose,
 }: InstrumentSelectorModalProps) {
+  const [internalMode, setInternalMode] = useState<InstrumentPanelMode>(mode);
+  const [internalTrackIdx, setInternalTrackIdx] = useState(targetTrackIdx);
+  const [applyToAllSections, setApplyToAllSections] = useState(false);
   const [query, setQuery] = useState('');
   const [sectionTab, setSectionTab] = useState<SectionTab>('Semua');
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [nusantaraGroup, setNusantaraGroup] = useState<string>('Semua');
   const [previewingId, setPreviewingId] = useState<string | null>(null);
+
+  // Dragging offset untuk tampilan floating workstation desktop/tablet (Avid-style)
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setInternalMode(mode);
+  }, [mode]);
+
+  useEffect(() => {
+    setInternalTrackIdx(targetTrackIdx);
+  }, [targetTrackIdx]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const effectiveMode = onChangeMode ? mode : internalMode;
+  const safeTrackIdx =
+    tracks.length > 0 ? Math.max(0, Math.min(tracks.length - 1, onChangeTargetTrackIdx ? targetTrackIdx : internalTrackIdx)) : 0;
+  const targetTrack = tracks[safeTrackIdx];
+
+  const handleModeSwitch = (next: InstrumentPanelMode) => {
+    if (onChangeMode) onChangeMode(next);
+    else setInternalMode(next);
+  };
+
+  const handleTrackSwitch = (idx: number) => {
+    if (onChangeTargetTrackIdx) onChangeTargetTrackIdx(idx);
+    else setInternalTrackIdx(idx);
+  };
+
+  const handleHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Abaikan jika klik pada tombol di dalam header
+    if ((e.target as HTMLElement).closest('button')) return;
+    if (typeof window !== 'undefined' && window.innerWidth < 640) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: dragOffset.x,
+      origY: dragOffset.y,
+    };
+  };
+
+  const handleHeaderPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    const maxX = typeof window !== 'undefined' ? window.innerWidth * 0.45 : 420;
+    const maxY = typeof window !== 'undefined' ? window.innerHeight * 0.55 : 420;
+    setDragOffset({
+      x: Math.max(-maxX, Math.min(80, dragRef.current.origX + dx)),
+      y: Math.max(-24, Math.min(maxY, dragRef.current.origY + dy)),
+    });
+  };
+
+  const handleHeaderPointerUp = () => {
+    dragRef.current = null;
+  };
 
   const sectionCategories = useMemo(() => {
     if (sectionTab === 'Semua' || sectionTab === 'Nusantara79') return [];
@@ -134,300 +241,437 @@ export function InstrumentSelectorModal({
     }, 320);
   };
 
+  const handlePickCatalog = (entry: CatalogInstrument) => {
+    const legacyJenis = resolveLegacyInstrumentType(entry.id);
+    onSelectInstrument(legacyJenis, entry.id, effectiveMode === 'replace' ? applyToAllSections : false);
+    if (effectiveMode === 'add') {
+      onClose();
+    }
+  };
+
+  const handlePickNusantara = (jenis: InstrumentType) => {
+    const mapped = resolveCatalogInstrument(jenis);
+    onSelectInstrument(jenis, mapped?.id, effectiveMode === 'replace' ? applyToAllSections : false);
+    if (effectiveMode === 'add') {
+      onClose();
+    }
+  };
+
   return (
     <div
+      ref={panelRef}
       role="dialog"
-      aria-modal="true"
-      aria-label="Katalog Lengkap Instrumen Musik Dunia dan Nusantara"
-      className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      aria-modal="false"
+      aria-label="Panel Instrumen Mengambang"
+      style={{
+        transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
+      }}
+      className="no-print fixed top-[56px] sm:top-[62px] right-2 sm:right-5 z-40 w-[calc(100vw-1rem)] sm:w-[680px] max-w-[740px] max-h-[calc(100dvh-5rem)] flex flex-col rounded-2xl border border-[#D4DAE4] dark:border-[#3A342C] bg-white/98 dark:bg-[#1E1A16]/98 backdrop-blur-md shadow-[0_24px_60px_rgba(15,23,42,0.22)] text-xs overflow-hidden"
     >
-      <div className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Music2 className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
-            <div>
-              <h2 className="font-display text-lg font-bold">
-                Katalog Lengkap Instrumen ({FULL_INSTRUMENT_CATALOG.length} Instrumen +{' '}
-                {INSTRUMENT_CATALOG.length} Nusantara)
+      {/* Header Floating (Dapat digeser di desktop) */}
+      <div
+        onPointerDown={handleHeaderPointerDown}
+        onPointerMove={handleHeaderPointerMove}
+        onPointerUp={handleHeaderPointerUp}
+        className="px-4 py-2.5 bg-[#F5F7FA] dark:bg-[#25211C] border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between gap-2 sm:cursor-grab active:sm:cursor-grabbing select-none"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <GripHorizontal className="hidden sm:block w-4 h-4 text-[#526075] dark:text-[#AEA598] shrink-0" />
+          <Music2 className="w-4 h-4 text-[#18181B] dark:text-[#E2A875] shrink-0" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-sm font-bold truncate">
+                Kelola &amp; Pilih Instrumen
               </h2>
-              <p className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
-                Pilih instrumen orkestra Barat, Gamelan Jawa, musik tradisional Kalimantan Timur,
-                World &amp; Ethnic, atau ensambel Nusantara lengkap dengan pratinjau audio langsung.
-              </p>
+              {activeSectionLabel && (
+                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#1E1A16] border border-[#E2E6EE] dark:border-[#3A342C] text-[10px] text-[#526075] dark:text-[#B5AB9C] truncate max-w-[140px]">
+                  {activeSectionLabel}
+                </span>
+              )}
+            </div>
+            <p className="text-[10px] text-[#526075] dark:text-[#B5AB9C] truncate">
+              {effectiveMode === 'replace'
+                ? 'Klik instrumen di bawah untuk mengganti track yang dipilih tanpa menghapus not.'
+                : 'Klik instrumen di bawah untuk menambahkan track baru ke partitur.'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup panel instrumen"
+          className="p-1.5 rounded-lg hover:bg-[#E2E6EE] dark:hover:bg-[#3A342C] shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Switch Mode Avid-style: Ganti Track vs Tambah Instrumen + Pilihan Track Target */}
+      <div className="px-4 py-2.5 bg-[#FAFBFD] dark:bg-[#1A1714] border-b border-[#E2E6EE] dark:border-[#3A342C] space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#EEF1F6] dark:bg-[#27221C] p-0.5">
+            {tracks.length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleModeSwitch('replace')}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                  effectiveMode === 'replace'
+                    ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#15120F]'
+                    : 'text-[#526075] dark:text-[#B5AB9C] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
+                }`}
+              >
+                <ArrowLeftRight className="w-3 h-3" />
+                <span>Ganti Instrumen Track</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('add')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                effectiveMode === 'add'
+                  ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#15120F]'
+                  : 'text-[#526075] dark:text-[#B5AB9C] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
+              }`}
+            >
+              <Plus className="w-3 h-3" />
+              <span>Tambah Instrumen Baru</span>
+            </button>
+          </div>
+
+          {effectiveMode === 'replace' && hasMultipleSections && (
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#526075] dark:text-[#B5AB9C] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={applyToAllSections}
+                onChange={(e) => setApplyToAllSections(e.target.checked)}
+                className="accent-[#18181B] dark:accent-[#E2A875]"
+              />
+              <span>Terapkan ke semua bagian (index sama)</span>
+            </label>
+          )}
+        </div>
+
+        {/* Strip daftar track di bagian aktif saat mode Ganti */}
+        {effectiveMode === 'replace' && tracks.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-[10px] font-medium text-[#526075] dark:text-[#B5AB9C]">
+              Pilih track partitur yang ingin diganti:
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {tracks.map((tr, idx) => {
+                const isSelected = idx === safeTrackIdx;
+                return (
+                  <div
+                    key={tr.id}
+                    className={`inline-flex items-center rounded-lg border text-[11px] shrink-0 transition-colors ${
+                      isSelected
+                        ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F] dark:border-[#E2A875] font-semibold'
+                        : 'bg-white dark:bg-[#1E1A16] border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleTrackSwitch(idx)}
+                      className="px-2.5 py-1 text-left flex items-center gap-1.5"
+                    >
+                      <span className="opacity-65 font-mono-tabular">#{idx + 1}</span>
+                      <span className="truncate max-w-[140px]">{tr.label}</span>
+                    </button>
+                    {onRemoveTrack && tracks.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveTrack(idx)}
+                        title={`Hapus track ${tr.label}`}
+                        aria-label={`Hapus track ${tr.label}`}
+                        className={`pr-2 pl-1 py-1 opacity-70 hover:opacity-100 ${
+                          isSelected ? 'hover:text-red-300 dark:hover:text-red-700' : 'hover:text-[#DC2626]'
+                        }`}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
+        )}
+      </div>
+
+      {/* Pencarian & Filter Kategori */}
+      <div className="px-4 py-2.5 border-b border-[#E2E6EE] dark:border-[#3A342C] space-y-2">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#526075]" />
+          <input
+            type="text"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari instrumen (Gambus Kutai, Sampeq, Kendang Sabet, Piano, Biola...)..."
+            className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] focus:outline-none focus:border-[#18181B] dark:focus:border-[#E2A875]"
+          />
+        </div>
+
+        {/* Filter Bagian Utama */}
+        <div className="flex flex-wrap gap-1">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Tutup pemilih instrumen"
-            className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
+            onClick={() => handleSelectSection('Semua')}
+            className={`px-2 py-1 rounded-md text-[10px] font-medium border ${
+              sectionTab === 'Semua'
+                ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+            }`}
           >
-            <X className="w-4 h-4" />
+            Semua ({FULL_INSTRUMENT_CATALOG.length})
+          </button>
+          {ALL_CATALOG_SECTIONS.map((sec) => (
+            <button
+              key={sec}
+              type="button"
+              onClick={() => handleSelectSection(sec)}
+              className={`px-2 py-1 rounded-md text-[10px] font-medium border ${
+                sectionTab === sec
+                  ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                  : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+              }`}
+            >
+              {sec.replace(/^[A-D]\.\s*/, '')}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => handleSelectSection('Nusantara79')}
+            className={`px-2 py-1 rounded-md text-[10px] font-medium border ${
+              sectionTab === 'Nusantara79'
+                ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+            }`}
+          >
+            Tradisi Nusantara ({INSTRUMENT_CATALOG.length})
           </button>
         </div>
 
-        <div className="px-5 py-3 border-b border-[#E2E6EE] dark:border-[#3A342C] space-y-2.5">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#526075]" />
-            <input
-              type="text"
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari nama instrumen, kategori, profil suara, atau tradisi..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            />
-          </div>
-
-          {/* Filter Bagian Utama */}
-          <div className="flex flex-wrap gap-1.5">
+        {/* Filter Sub-kategori per Bagian */}
+        {sectionCategories.length > 1 && (
+          <div className="flex flex-wrap gap-1">
             <button
               type="button"
-              onClick={() => handleSelectSection('Semua')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-medium border ${
-                sectionTab === 'Semua'
-                  ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                  : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+              onClick={() => setSelectedCategory('Semua')}
+              className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                selectedCategory === 'Semua'
+                  ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875] text-[#0F172A] dark:text-[#F3EFE8]'
+                  : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
               }`}
             >
-              Semua Katalog ({FULL_INSTRUMENT_CATALOG.length})
+              Semua Kategori
             </button>
-            {ALL_CATALOG_SECTIONS.map((sec) => (
+            {sectionCategories.map((cat) => (
               <button
-                key={sec}
+                key={cat}
                 type="button"
-                onClick={() => handleSelectSection(sec)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border ${
-                  sectionTab === sec
-                    ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                    : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
-                }`}
-              >
-                {sec}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => handleSelectSection('Nusantara79')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-medium border ${
-                sectionTab === 'Nusantara79'
-                  ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                  : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
-              }`}
-            >
-              Tradisi Nusantara (Bali/Sunda/Betawi · {INSTRUMENT_CATALOG.length})
-            </button>
-          </div>
-
-          {/* Filter Sub-kategori per Bagian */}
-          {sectionCategories.length > 1 && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('Semua')}
+                onClick={() => setSelectedCategory(cat)}
                 className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
-                  selectedCategory === 'Semua'
+                  selectedCategory === cat
                     ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875] text-[#0F172A] dark:text-[#F3EFE8]'
                     : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
                 }`}
               >
-                Semua Kategori
+                {cat}
               </button>
-              {sectionCategories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
-                    selectedCategory === cat
-                      ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875] text-[#0F172A] dark:text-[#F3EFE8]'
-                      : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
+        )}
 
-          {sectionTab === 'Nusantara79' && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
+        {sectionTab === 'Nusantara79' && (
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              onClick={() => setNusantaraGroup('Semua')}
+              className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                nusantaraGroup === 'Semua'
+                  ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875]'
+                  : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
+              }`}
+            >
+              Semua Daerah
+            </button>
+            {ALL_INSTRUMENT_GROUPS.map((g) => (
               <button
+                key={g}
                 type="button"
-                onClick={() => setNusantaraGroup('Semua')}
+                onClick={() => setNusantaraGroup(g)}
                 className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
-                  nusantaraGroup === 'Semua'
+                  nusantaraGroup === g
                     ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875]'
                     : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
                 }`}
               >
-                Semua Daerah
+                {g}
               </button>
-              {ALL_INSTRUMENT_GROUPS.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setNusantaraGroup(g)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
-                    nusantaraGroup === g
-                      ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875]'
-                      : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Daftar Kartu Instrumen */}
+      <div className="flex-1 overflow-y-auto p-3.5 sm:p-4">
+        {sectionTab !== 'Nusantara79' ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {filteredCatalog.map((entry) => {
+                const twoHands = isCatalogTwoHands(entry);
+                const gm = inferGmProgramForCatalog(entry);
+                const isPreviewing = previewingId === entry.id;
+                const isCurrentTarget =
+                  effectiveMode === 'replace' &&
+                  targetTrack &&
+                  (targetTrack.catalogInstrumentId === entry.id ||
+                    (!targetTrack.catalogInstrumentId &&
+                      targetTrack.label.toLowerCase() === entry.name.toLowerCase()));
+                return (
+                  <div
+                    key={entry.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handlePickCatalog(entry)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handlePickCatalog(entry);
+                      }
+                    }}
+                    className={`cursor-pointer text-left rounded-xl border p-2.5 space-y-1 transition-colors ${
+                      isCurrentTarget
+                        ? 'border-[#18181B] dark:border-[#E2A875] bg-[#18181B]/5 dark:bg-[#E2A875]/10'
+                        : 'border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA]/70 dark:bg-[#27221C]/70 hover:border-[#18181B] dark:hover:border-[#E2A875]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8] flex items-center gap-1.5 truncate">
+                          <span className="truncate">{entry.name}</span>
+                          {isCurrentTarget && (
+                            <Check className="w-3 h-3 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
+                          )}
+                        </span>
+                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block truncate">
+                          {entry.category}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handlePreviewCatalog(entry);
+                        }}
+                        title="Dengar pratinjau suara instrumen"
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] shrink-0 transition-colors ${
+                          isPreviewing
+                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                            : 'border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#18181B]'
+                        }`}
+                      >
+                        <Volume2 className="w-3 h-3" />
+                        <span>Dengar</span>
+                      </button>
+                    </div>
+
+                    <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] flex items-center justify-between gap-2 flex-wrap">
+                      <span>{TIMBRE_LABELS[entry.timbreProfile] ?? entry.timbreProfile}</span>
+                      <span className="font-mono-tabular flex items-center gap-1.5">
+                        {entry.sampleFolder && (
+                          <span className="text-[9px] font-sans font-medium text-[#15803D] dark:text-[#7CC79A]">
+                            Sample HD
+                          </span>
+                        )}
+                        {twoHands && (
+                          <span className="text-[#18181B] dark:text-[#E2A875]">2 baris</span>
+                        )}
+                        <span>{gm.isPercussion ? 'Perkusi' : `GM #${gm.gmProgram}`}</span>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          )}
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-5">
-          {sectionTab !== 'Nusantara79' ? (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {filteredCatalog.map((entry) => {
-                  const twoHands = isCatalogTwoHands(entry);
-                  const gm = inferGmProgramForCatalog(entry);
-                  const isPreviewing = previewingId === entry.id;
-                  return (
-                    <div
-                      key={entry.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
-                        const legacyJenis = resolveLegacyInstrumentType(entry.id);
-                        onSelectInstrument(legacyJenis, entry.id);
-                        onClose();
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          const legacyJenis = resolveLegacyInstrumentType(entry.id);
-                          onSelectInstrument(legacyJenis, entry.id);
-                          onClose();
-                        }
-                      }}
-                      className="cursor-pointer text-left rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA]/70 dark:bg-[#27221C]/70 hover:border-[#18181B] dark:hover:border-[#E2A875] p-3 space-y-1.5 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8] block truncate">
-                            {entry.name}
-                          </span>
-                          <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block truncate">
-                            {entry.category}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handlePreviewCatalog(entry);
-                          }}
-                          title="Dengar pratinjau suara instrumen"
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] shrink-0 transition-colors ${
-                            isPreviewing
-                              ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                              : 'border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#18181B]'
-                          }`}
-                        >
-                          <Volume2 className="w-3 h-3" />
-                          <span>Dengar</span>
-                        </button>
-                      </div>
-
-                      <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] flex items-center justify-between gap-2 flex-wrap">
-                        <span>{TIMBRE_LABELS[entry.timbreProfile] ?? entry.timbreProfile}</span>
-                        <span className="font-mono-tabular flex items-center gap-1.5">
-                          {entry.sampleFolder && (
-                            <span className="text-[9px] font-sans font-medium text-[#15803D] dark:text-[#7CC79A]">
-                              Salamander CC-BY 3.0
-                            </span>
-                          )}
-                          {twoHands && (
-                            <span className="text-[#18181B] dark:text-[#E2A875]">2 baris</span>
-                          )}
-                          <span>
-                            {gm.isPercussion ? 'Perkusi' : `GM #${gm.gmProgram}`}
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+            {filteredCatalog.length === 0 && (
+              <div className="py-8 text-center text-[#526075] dark:text-[#B5AB9C]">
+                Tidak ada instrumen yang cocok dengan kata kunci &ldquo;{query}&rdquo;.
               </div>
-              {filteredCatalog.length === 0 && (
-                <div className="py-10 text-center text-[#526075] dark:text-[#B5AB9C]">
-                  Tidak ada instrumen yang cocok dengan kata kunci &ldquo;{query}&rdquo;.
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {filteredNusantara.map((entry) => {
-                  const mapped = resolveCatalogInstrument(entry.id);
-                  const isPreviewing = previewingId === entry.id;
-                  return (
-                    <div
-                      key={entry.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
-                        onSelectInstrument(entry.id, mapped?.id);
-                        onClose();
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onSelectInstrument(entry.id, mapped?.id);
-                          onClose();
-                        }
-                      }}
-                      className="cursor-pointer text-left rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA]/70 dark:bg-[#27221C]/70 hover:border-[#18181B] dark:hover:border-[#E2A875] p-3 space-y-1.5 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
-                          {entry.label}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handlePreviewNusantara(entry.id);
-                          }}
-                          title="Dengar pratinjau suara instrumen"
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] shrink-0 transition-colors ${
-                            isPreviewing
-                              ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                              : 'border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#18181B]'
-                          }`}
-                        >
-                          <Volume2 className="w-3 h-3" />
-                          <span>Dengar</span>
-                        </button>
-                      </div>
-                      <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] flex items-center justify-between gap-2">
-                        <span>{entry.group}</span>
-                        <span className="font-mono-tabular">
-                          {entry.twoHands ? '2 baris · ' : ''}
-                          {entry.isPercussion
-                            ? `Ch 10 · Note ${entry.percussionMidiNote ?? 36}`
-                            : `GM #${entry.gmProgram}`}
-                        </span>
-                      </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {filteredNusantara.map((entry) => {
+                const isPreviewing = previewingId === entry.id;
+                const isCurrentTarget =
+                  effectiveMode === 'replace' &&
+                  targetTrack &&
+                  targetTrack.jenis === entry.id;
+                return (
+                  <div
+                    key={entry.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handlePickNusantara(entry.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handlePickNusantara(entry.id);
+                      }
+                    }}
+                    className={`cursor-pointer text-left rounded-xl border p-2.5 space-y-1 transition-colors ${
+                      isCurrentTarget
+                        ? 'border-[#18181B] dark:border-[#E2A875] bg-[#18181B]/5 dark:bg-[#E2A875]/10'
+                        : 'border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA]/70 dark:bg-[#27221C]/70 hover:border-[#18181B] dark:hover:border-[#E2A875]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8] flex items-center gap-1.5">
+                        <span>{entry.label}</span>
+                        {isCurrentTarget && (
+                          <Check className="w-3 h-3 text-[#15803D] dark:text-[#7CC79A]" />
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePreviewNusantara(entry.id);
+                        }}
+                        title="Dengar pratinjau suara instrumen"
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] shrink-0 transition-colors ${
+                          isPreviewing
+                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+                            : 'border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#18181B]'
+                        }`}
+                      >
+                        <Volume2 className="w-3 h-3" />
+                        <span>Dengar</span>
+                      </button>
                     </div>
-                  );
-                })}
+                    <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] flex items-center justify-between gap-2">
+                      <span>{entry.group}</span>
+                      <span className="font-mono-tabular">
+                        {entry.twoHands ? '2 baris · ' : ''}
+                        {entry.isPercussion
+                          ? `Ch 10 · Note ${entry.percussionMidiNote ?? 36}`
+                          : `GM #${entry.gmProgram}`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {filteredNusantara.length === 0 && (
+              <div className="py-8 text-center text-[#526075] dark:text-[#B5AB9C]">
+                Tidak ada instrumen yang cocok dengan kata kunci &ldquo;{query}&rdquo;.
               </div>
-              {filteredNusantara.length === 0 && (
-                <div className="py-10 text-center text-[#526075] dark:text-[#B5AB9C]">
-                  Tidak ada instrumen yang cocok dengan kata kunci &ldquo;{query}&rdquo;.
-                </div>
-              )}
-            </>
-          )}
-        </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
           <p className="text-xs text-[#526075] dark:text-[#AEA598] leading-relaxed">
             Laras Etam dikembangkan oleh <strong>PrangArt Lab + Tajau Cultural Archives</strong>{' '}
             sebagai ruang kreasi dan pengarsipan digital partitur musik Nusantara serta modern
-            dengan dukungan sinkronisasi cloud dan operasi luring penuh.
+            dengan dukungan operasi luring penuh dan pencadangan mandiri ke Google Drive pengguna.
           </p>
         </div>
       </section>
@@ -98,19 +98,18 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
         </div>
         <ul className="list-disc pl-5 space-y-2 text-[#526075] dark:text-[#AEA598] leading-relaxed">
           <li>
-            <strong>Akses Terautentikasi:</strong> Masuk akun diperlukan untuk membuka studio
-            Laras Etam dan mengelola partitur Anda secara aman.
+            <strong>Autentikasi Masuk Saja:</strong> Akun digunakan hanya untuk verifikasi identitas
+            masuk. Aplikasi tidak membaca atau menulis kuota basis data server untuk data musik Anda.
           </li>
           <li>
-            <strong>Sinkronisasi Cloud &amp; Cadangan Lokal:</strong> Bila Anda masuk dengan akun
-            terverifikasi, partitur disimpan pada dokumen pribadi Firestore Anda (
-            <code>users/{'{uid}'}</code>) yang hanya dapat diakses oleh akun Anda sendiri, sekaligus
-            tersimpan lokal di IndexedDB perangkat untuk kesiapan offline.
+            <strong>Penyimpanan Luring &amp; Google Drive Mandiri:</strong> Seluruh partitur
+            disimpan langsung secara luring di IndexedDB perangkat Anda dan dicadangkan mandiri ke
+            folder <strong>Laras Etam</strong> di Google Drive pribadi Anda sesuai pengaturan.
           </li>
           <li>
-            <strong>Hak Portabilitas &amp; Penghapusan:</strong> Di halaman <strong>Akun</strong>,
-            Anda dapat mengunduh arsip JSON seluruh data cloud Anda atau menghapus akun beserta
-            seluruh data secara permanen kapan saja.
+            <strong>Hak Portabilitas &amp; Penghapusan:</strong> Di halaman <strong>Profil &amp; Google Drive</strong>,
+            Anda dapat mengunduh arsip JSON seluruh data lokal Anda atau menghapus akun serta
+            membersihkan data lokal kapan saja.
           </li>
         </ul>
       </section>

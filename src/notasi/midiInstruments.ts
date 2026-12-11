@@ -783,7 +783,7 @@ export const INSTRUMENT_CATALOG: InstrumentCatalogEntry[] = [
   // E. Tradisi Kutai & Kalimantan Timur
   {
     id: 'gaus_kutai',
-    label: 'Gaus Kutai / Gambus Kutai',
+    label: 'Gambus Kutai',
     group: 'Tradisi Kutai & Kaltim',
     gmProgram: 24,
     gmName: 'Acoustic Guitar (Nylon)',
@@ -807,7 +807,7 @@ export const INSTRUMENT_CATALOG: InstrumentCatalogEntry[] = [
   },
   {
     id: 'babon_kutai',
-    label: 'Babon Kutai (Gendang Induk)',
+    label: 'Babon Kutai',
     group: 'Tradisi Kutai & Kaltim',
     gmProgram: 0,
     gmName: 'Ch 10 Note 41',
@@ -820,7 +820,7 @@ export const INSTRUMENT_CATALOG: InstrumentCatalogEntry[] = [
   },
   {
     id: 'piul',
-    label: 'Piul (Biola Kutai / Melayu)',
+    label: 'Piul',
     group: 'Tradisi Kutai & Kaltim',
     gmProgram: 40,
     gmName: 'Violin',
@@ -831,7 +831,7 @@ export const INSTRUMENT_CATALOG: InstrumentCatalogEntry[] = [
   },
   {
     id: 'sampeq',
-    label: 'Sampeq (Dayak Kaltim)',
+    label: 'Sampeq',
     group: 'Tradisi Kutai & Kaltim',
     gmProgram: 46,
     gmName: 'Orchestral Harp',
@@ -842,7 +842,7 @@ export const INSTRUMENT_CATALOG: InstrumentCatalogEntry[] = [
   },
   {
     id: 'kelentangan',
-    label: 'Kelentangan (Benuaq & Tunjung)',
+    label: 'Kelentangan',
     group: 'Tradisi Kutai & Kaltim',
     gmProgram: 14,
     gmName: 'Tubular Bells',
@@ -853,7 +853,7 @@ export const INSTRUMENT_CATALOG: InstrumentCatalogEntry[] = [
   },
   {
     id: 'gimar',
-    label: 'Gimar (Gendang Panjang)',
+    label: 'Gimar',
     group: 'Tradisi Kutai & Kaltim',
     gmProgram: 0,
     gmName: 'Ch 10 Note 45',
