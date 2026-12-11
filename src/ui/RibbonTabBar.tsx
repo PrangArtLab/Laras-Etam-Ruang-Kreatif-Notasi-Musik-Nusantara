@@ -35,6 +35,7 @@ import {
   Score,
 } from '../model/types';
 import { resolveNotationContext } from '../model/notationContext';
+import { PAPER_OPTIONS } from '../model/paper';
 import { CanvasViewMode } from '../render/ScoreCanvas';
 
 type RibbonTabId =
@@ -105,6 +106,8 @@ interface RibbonTabBarProps {
   onUpdateScore: (patch: Partial<Score>, label?: string) => void;
   onChangeViewMode: (mode: CanvasViewMode) => void;
   onChangeZoom: (pct: number) => void;
+  onFitWidth?: () => void;
+  onFitPage?: () => void;
   onToggleFocusMode: () => void;
   onToggleInspector: () => void;
   onOpenGotoGatra: () => void;
@@ -529,15 +532,17 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                 }
                 className="px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[11px]"
               >
-                <option value="A4">A4</option>
-                <option value="F4">F4 (Folio)</option>
-                <option value="Letter">Letter</option>
+                {PAPER_OPTIONS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="inline-flex items-center gap-1 text-[11px] shrink-0">
               <span>Orientasi:</span>
               <select
-                value={props.score.orientasi}
+                value={props.score.orientasi ?? 'portrait'}
                 onChange={(e) =>
                   props.onUpdateScore(
                     { orientasi: e.target.value as 'portrait' | 'landscape' },
@@ -550,6 +555,34 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                 <option value="landscape">Lanskap</option>
               </select>
             </label>
+            <label className="inline-flex items-center gap-1 text-[11px] shrink-0">
+              <span>Margin (mm):</span>
+              <input
+                type="number"
+                min={8}
+                max={35}
+                value={props.score.marginMm ?? 15}
+                onChange={(e) =>
+                  props.onUpdateScore(
+                    { marginMm: Math.max(8, Math.min(35, Number(e.target.value) || 15)) },
+                    'Ubah margin kertas'
+                  )
+                }
+                className="w-14 px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[11px] font-mono-tabular"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                props.onUpdateScore(
+                  { tampilkanGarisMargin: props.score.tampilkanGarisMargin === false },
+                  'Ubah tampilan garis margin'
+                )
+              }
+              className={props.score.tampilkanGarisMargin !== false ? activeBtnCls : btnCls}
+            >
+              <span>Garis Margin</span>
+            </button>
             <label className="inline-flex items-center gap-1 text-[11px] shrink-0">
               <span>{ctx.isBlendScore ? 'Gatra/Birama per Baris:' : `${ctx.terms.unitSingular}/Baris:`}</span>
               <input
@@ -603,13 +636,35 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                 type="range"
                 min={50}
                 max={200}
-                step={10}
+                step={5}
                 value={props.zoomPercent}
                 onChange={(e) => props.onChangeZoom(Number(e.target.value))}
-                className="w-24 accent-[#18181B]"
+                className="w-20 accent-[#18181B]"
               />
-              <span className="font-mono-tabular w-10">{props.zoomPercent}%</span>
+              <input
+                type="number"
+                min={50}
+                max={200}
+                step={5}
+                aria-label="Persentase Zoom"
+                value={props.zoomPercent}
+                onChange={(e) =>
+                  props.onChangeZoom(Math.max(50, Math.min(200, Number(e.target.value) || 100)))
+                }
+                className="w-14 px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[11px] font-mono-tabular"
+              />
+              <span className="text-[10px]">%</span>
             </label>
+            {props.onFitWidth && (
+              <button type="button" onClick={props.onFitWidth} className={btnCls}>
+                <span>Pas Lebar</span>
+              </button>
+            )}
+            {props.onFitPage && (
+              <button type="button" onClick={props.onFitPage} className={btnCls}>
+                <span>Pas Halaman</span>
+              </button>
+            )}
             <label className="inline-flex items-center gap-1 text-[11px] shrink-0">
               <span>Lapisan:</span>
               <select

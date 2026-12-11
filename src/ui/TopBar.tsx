@@ -15,6 +15,7 @@ import {
   Music2,
   PenTool,
   Printer,
+  RefreshCw,
   Save,
   Settings,
   Share2,
@@ -58,6 +59,10 @@ interface TopBarProps {
   onOpenPrintPreview: () => void;
   onOpenDownloadCenter: () => void;
   onLogout: () => void;
+  dirtyCount?: number;
+  isSyncing?: boolean;
+  isOnline?: boolean;
+  onSyncNow?: () => void;
 }
 
 export function TopBar({
@@ -93,6 +98,10 @@ export function TopBar({
   onOpenPrintPreview,
   onOpenDownloadCenter,
   onLogout,
+  dirtyCount = 0,
+  isSyncing = false,
+  isOnline = true,
+  onSyncNow,
 }: TopBarProps) {
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -488,6 +497,32 @@ export function TopBar({
                 )}
               </div>
             </>
+          )}
+
+          {/* Tombol Sinkron Cloud & Google Drive */}
+          {onSyncNow && (
+            <button
+              type="button"
+              disabled={!isOnline || isSyncing}
+              onClick={onSyncNow}
+              title={
+                !isOnline
+                  ? 'Perangkat sedang luring — perubahan tersimpan lokal'
+                  : dirtyCount > 0
+                  ? `${dirtyCount} partitur menunggu sinkronisasi ke Cloud & Google Drive`
+                  : 'Sinkronkan dengan Cloud & Google Drive'
+              }
+              className="hidden sm:inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-medium hover:bg-[#EEF1F6] dark:hover:bg-[#25211D] disabled:opacity-45 whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>
+                {isSyncing
+                  ? 'Sinkron...'
+                  : dirtyCount > 0
+                  ? `Sinkron (${dirtyCount})`
+                  : 'Sinkron'}
+              </span>
+            </button>
           )}
 
           {/* Toggle Gelap / Terang */}

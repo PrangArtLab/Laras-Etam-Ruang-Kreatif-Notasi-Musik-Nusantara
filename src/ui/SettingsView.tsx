@@ -17,6 +17,7 @@ import {
   validateFontArrayBuffer,
 } from '../notasi/fontLoader';
 import { genId } from '../model/migration';
+import { PAPER_OPTIONS } from '../model/paper';
 
 interface SettingsViewProps {
   prefs: EditorPreferences;
@@ -293,9 +294,28 @@ export function SettingsView({
             }
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
-            <option value="A4">A4</option>
-            <option value="F4">F4</option>
-            <option value="Letter">Letter</option>
+            {PAPER_OPTIONS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="space-y-1.5 block">
+          <span className="font-medium">Kertas Bawaan Partitur Baru</span>
+          <select
+            value={prefs.kertasDefault}
+            onChange={(e) =>
+              onUpdatePrefs({ kertasDefault: e.target.value as Score['kertas'] })
+            }
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+          >
+            {PAPER_OPTIONS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
           </select>
         </label>
 

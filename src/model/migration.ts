@@ -20,6 +20,7 @@ import {
   createDefaultMidiConfig,
   getInstrumentCatalogEntry,
 } from '../notasi/midiInstruments';
+import { normalizePaperSize } from './paper';
 
 export const CURRENT_SCORE_VERSION = 3;
 
@@ -387,10 +388,10 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
       typeof obj.gatraPerBaris === 'number' && obj.gatraPerBaris >= 1 && obj.gatraPerBaris <= 12
         ? obj.gatraPerBaris
         : 4,
-    kertas:
-      obj.kertas === 'A4' || obj.kertas === 'F4' || obj.kertas === 'Letter' ? obj.kertas : 'A4',
+    kertas: normalizePaperSize(obj.kertas),
     orientasi: obj.orientasi === 'landscape' ? 'landscape' : 'portrait',
     marginMm: typeof obj.marginMm === 'number' ? obj.marginMm : 15,
+    tampilkanGarisMargin: obj.tampilkanGarisMargin !== false,
     tampilkanHeaderCetak: obj.tampilkanHeaderCetak !== false,
     tampilkanNomorHalaman: obj.tampilkanNomorHalaman !== false,
     bentukGendhing: {

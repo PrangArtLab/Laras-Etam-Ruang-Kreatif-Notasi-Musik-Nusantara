@@ -67,6 +67,7 @@ function createPendopoImpulseResponse(ctx: BaseAudioContext): AudioBuffer {
 export class GamelanAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private wetBus: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
   private mixer: MixerStateMap = JSON.parse(JSON.stringify(DEFAULT_MIXER_STATE)) as MixerStateMap;
   private masterVolume = 0.85;
@@ -81,6 +82,7 @@ export class GamelanAudioEngine {
   private gongStoppers: Array<(time: number, fadeSec: number) => void> = [];
 
   private schedulerTimer: number | null = null;
+  private pendingUiTimers = new Set<number>();
   private plan: PlaybackPlan | null = null;
   private nextEventIdx = 0;
   private startCtxTime = 0;
@@ -114,9 +116,11 @@ export class GamelanAudioEngine {
       limiter.release.value = 0.1;
 
       const dryGain = this.ctx.createGain();
-      dryGain.gain.value = 0.85;
+      dryGain.gain.value = 1;
+      this.wetBus = this.ctx.createGain();
+      this.wetBus.gain.value = 1;
       const wetGain = this.ctx.createGain();
-      wetGain.gain.value = 0.15;
+      wetGain.gain.value = 0.85;
       const convolver = this.ctx.createConvolver();
       convolver.buffer = createPendopoImpulseResponse(this.ctx);
 
@@ -126,9 +130,10 @@ export class GamelanAudioEngine {
       this.masterGain.connect(comp);
       comp.connect(limiter);
       limiter.connect(dryGain);
-      limiter.connect(convolver);
-      convolver.connect(wetGain);
       dryGain.connect(this.analyser);
+
+      this.wetBus.connect(convolver);
+      convolver.connect(wetGain);
       wetGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
     }
@@ -200,7 +205,7 @@ export class GamelanAudioEngine {
       isKempul: mods.includes('P'),
       isKethuk: mods.includes('='),
     };
-    this.triggerEvent(ctx, this.masterGain, ev, now);
+    this.triggerEvent(ctx, this.masterGain, ev, now, this.wetBus ?? undefined);
     if (this.webMidiOutEnabled) {
       sharedWebMidiOutput.sendEvent({
         channel: cat.midiChannel ?? 0,
@@ -254,6 +259,8 @@ export class GamelanAudioEngine {
       window.clearInterval(this.schedulerTimer);
       this.schedulerTimer = null;
     }
+    this.pendingUiTimers.forEach((id) => window.clearTimeout(id));
+    this.pendingUiTimers.clear();
   }
 
   private fadeAllActive(fadeSec: number): void {
@@ -277,11 +284,18 @@ export class GamelanAudioEngine {
     ) {
       const ev = this.plan.events[this.nextEventIdx];
       const scheduledTime = this.startCtxTime + ev.startTimeSec;
-      this.triggerEvent(this.ctx, this.masterGain, ev, Math.max(now, scheduledTime));
+      this.triggerEvent(
+        this.ctx,
+        this.masterGain,
+        ev,
+        Math.max(now, scheduledTime),
+        this.wetBus ?? undefined
+      );
 
       if (this.webMidiOutEnabled && !ev.isMetronome) {
         const delayMs = Math.max(0, (scheduledTime - now) * 1000);
-        window.setTimeout(() => {
+        const timerId = window.setTimeout(() => {
+          this.pendingUiTimers.delete(timerId);
           if (this.isRunning) {
             sharedWebMidiOutput.sendEvent({
               channel: ev.midiChannel ?? 0,
@@ -293,14 +307,17 @@ export class GamelanAudioEngine {
             });
           }
         }, delayMs);
+        this.pendingUiTimers.add(timerId);
       }
 
       if (ev.address) {
         const delayMs = Math.max(0, (scheduledTime - now) * 1000);
         const addr = ev.address;
-        window.setTimeout(() => {
+        const timerId = window.setTimeout(() => {
+          this.pendingUiTimers.delete(timerId);
           if (this.isRunning) this.callbacks.onActiveEvent?.(addr);
         }, delayMs);
+        this.pendingUiTimers.add(timerId);
       }
 
       this.nextEventIdx += 1;
@@ -338,6 +355,7 @@ export class GamelanAudioEngine {
     destination: AudioNode,
     ev: PlaybackEvent,
     startTime: number,
+    wetDestination?: AudioNode,
     offlineTrackMap?: Map<string, { stopAt: (t: number, f: number) => void }>,
     offlineGongs?: Array<(t: number, f: number) => void>
   ): void {
@@ -360,6 +378,13 @@ export class GamelanAudioEngine {
     panner.pan.value = ev.isMetronome ? 0 : ch.pan;
     trackGain.connect(panner);
     panner.connect(destination);
+
+    if (!ev.isMetronome && wetDestination && (ch.reverbSend ?? 0) > 0.005) {
+      const sendGain = ctx.createGain();
+      sendGain.gain.value = Math.max(0, Math.min(1, ch.reverbSend * this.masterVolume));
+      panner.connect(sendGain);
+      sendGain.connect(wetDestination);
+    }
 
     const family = ev.timbreFamily ?? getInstrumentCatalogEntry(ev.instrument).timbreFamily;
     const needsChoke =
@@ -649,11 +674,21 @@ export class GamelanAudioEngine {
     comp.connect(limiter);
     limiter.connect(offline.destination);
 
+    const offlineWetBus = offline.createGain();
+    offlineWetBus.gain.value = 1;
+    const offlineConvolver = offline.createConvolver();
+    offlineConvolver.buffer = createPendopoImpulseResponse(offline);
+    const offlineWetGain = offline.createGain();
+    offlineWetGain.gain.value = 0.85;
+    offlineWetBus.connect(offlineConvolver);
+    offlineConvolver.connect(offlineWetGain);
+    offlineWetGain.connect(offline.destination);
+
     const trackMap = new Map<string, { stopAt: (t: number, f: number) => void }>();
     const gongList: Array<(t: number, f: number) => void> = [];
 
     for (const ev of plan.events) {
-      this.triggerEvent(offline, master, ev, ev.startTimeSec, trackMap, gongList);
+      this.triggerEvent(offline, master, ev, ev.startTimeSec, offlineWetBus, trackMap, gongList);
     }
 
     const rendered = await offline.startRendering();

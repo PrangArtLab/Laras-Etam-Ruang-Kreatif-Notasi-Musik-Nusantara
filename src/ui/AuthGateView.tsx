@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { User } from 'firebase/auth';
-import { ArrowRight, Cloud, Info, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowRight, Info, Moon, ShieldCheck, Sun } from 'lucide-react';
 import {
   formatFirebaseAuthError,
   registerWithEmail,
@@ -9,6 +9,7 @@ import {
   signInWithGoogle,
 } from '../account/authService';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
+import { PWAInstallButton } from './PWAInstallAndOffline';
 
 interface AuthGateViewProps {
   darkMode: boolean;
@@ -182,7 +183,8 @@ export function AuthGateView({
                     : 'Atur Ulang Sandi'}
                 </h2>
                 <p className="text-xs text-[#526075] dark:text-[#AEA598]">
-                  Silakan masuk terlebih dahulu untuk membuka Beranda dan mulai berkarya.
+                  Masuk sekali untuk mengaktifkan penyimpanan otomatis ke folder Google Drive{' '}
+                  <strong>Laras Etam</strong>; setelah masuk, aplikasi tetap berjalan penuh secara luring.
                 </p>
               </div>
 
@@ -190,9 +192,26 @@ export function AuthGateView({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleGoogleSignIn()}
-                className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold text-xs flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50"
               >
-                <Cloud className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+                <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                  />
+                </svg>
                 <span>Masuk dengan Akun Google</span>
               </button>
 
@@ -308,6 +327,10 @@ export function AuthGateView({
                   {!busy && <ArrowRight className="w-4 h-4" />}
                 </button>
               </form>
+
+              <div className="pt-2 border-t border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-center">
+                <PWAInstallButton />
+              </div>
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@ import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
   GoogleAuthProvider,
+  linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
@@ -15,23 +16,144 @@ import {
   User,
 } from 'firebase/auth';
 import { getFirebaseAuth } from './firebaseClient';
+import { idbGetKv, idbPutKv } from '../editor/localDb';
+
+export const GOOGLE_DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'] as const;
+const VERIFIED_SESSION_KEY = 'laras_etam_verified_session_v1';
+
+export interface CachedVerifiedSession {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  emailVerified: true;
+  cachedAt: string;
+}
+
+// Token akses Google Drive HANYA disimpan di memori (bukan localStorage/sessionStorage).
+let cachedDriveAccessToken: string | null = null;
+
+export function getCachedDriveAccessToken(): string | null {
+  return cachedDriveAccessToken;
+}
+
+export function clearCachedDriveAccessToken(): void {
+  cachedDriveAccessToken = null;
+}
+
+export function saveVerifiedSessionCache(user: User): void {
+  if (!user.emailVerified) return;
+  const payload: CachedVerifiedSession = {
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+    photoURL: user.photoURL,
+    emailVerified: true,
+    cachedAt: new Date().toISOString(),
+  };
+  try {
+    window.localStorage.setItem(VERIFIED_SESSION_KEY, JSON.stringify(payload));
+  } catch {
+    // Abaikan jika penyimpanan dibatasi
+  }
+  void idbPutKv(VERIFIED_SESSION_KEY, payload);
+}
+
+export function loadVerifiedSessionCache(): CachedVerifiedSession | null {
+  try {
+    const raw = window.localStorage.getItem(VERIFIED_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedVerifiedSession>;
+    if (parsed && typeof parsed.uid === 'string' && parsed.emailVerified === true) {
+      return parsed as CachedVerifiedSession;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function hydrateVerifiedSessionCache(): Promise<CachedVerifiedSession | null> {
+  const sync = loadVerifiedSessionCache();
+  if (sync) return sync;
+  try {
+    const fromIdb = await idbGetKv<CachedVerifiedSession>(VERIFIED_SESSION_KEY);
+    if (fromIdb && fromIdb.uid && fromIdb.emailVerified) {
+      return fromIdb;
+    }
+  } catch {
+    // Abaikan
+  }
+  return null;
+}
+
+export function clearVerifiedSessionCache(): void {
+  try {
+    window.localStorage.removeItem(VERIFIED_SESSION_KEY);
+    window.dispatchEvent(new Event('laras-etam-session-cleared'));
+  } catch {
+    // Abaikan
+  }
+  void idbPutKv(VERIFIED_SESSION_KEY, null);
+}
+
+function buildGoogleDriveProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  for (const scope of GOOGLE_DRIVE_SCOPES) {
+    provider.addScope(scope);
+  }
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
+}
 
 export function subscribeAuthState(callback: (user: User | null) => void): () => void {
   const auth = getFirebaseAuth();
-  return onAuthStateChanged(auth, callback);
+  return onAuthStateChanged(auth, (user) => {
+    if (user?.emailVerified) {
+      saveVerifiedSessionCache(user);
+    }
+    callback(user);
+  });
 }
 
 export async function signInWithGoogle(): Promise<User> {
   const auth = getFirebaseAuth();
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
+  const provider = buildGoogleDriveProvider();
   const cred = await signInWithPopup(auth, provider);
+  const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+  if (oauthCred?.accessToken) {
+    cachedDriveAccessToken = oauthCred.accessToken;
+  }
+  if (cred.user.emailVerified) {
+    saveVerifiedSessionCache(cred.user);
+  }
   return cred.user;
+}
+
+export async function connectGoogleDrive(user: User | null): Promise<string | null> {
+  const provider = buildGoogleDriveProvider();
+  if (!user) {
+    const signed = await signInWithGoogle();
+    void signed;
+    return cachedDriveAccessToken;
+  }
+  const hasGoogle = user.providerData.some((p) => p.providerId === 'google.com');
+  const result = hasGoogle
+    ? await reauthenticateWithPopup(user, provider)
+    : await linkWithPopup(user, provider);
+  const oauthCred = GoogleAuthProvider.credentialFromResult(result);
+  if (oauthCred?.accessToken) {
+    cachedDriveAccessToken = oauthCred.accessToken;
+  }
+  return cachedDriveAccessToken;
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {
   const auth = getFirebaseAuth();
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  if (cred.user.emailVerified) {
+    saveVerifiedSessionCache(cred.user);
+  }
   return cred.user;
 }
 
@@ -58,7 +180,11 @@ export async function resendVerificationEmail(user: User): Promise<void> {
 
 export async function refreshAuthUser(user: User): Promise<User> {
   await user.reload();
-  return getFirebaseAuth().currentUser ?? user;
+  const refreshed = getFirebaseAuth().currentUser ?? user;
+  if (refreshed.emailVerified) {
+    saveVerifiedSessionCache(refreshed);
+  }
+  return refreshed;
 }
 
 export async function sendResetPassword(email: string): Promise<void> {
@@ -95,11 +221,17 @@ export async function reauthenticateCurrentUser(
     await reauthenticateWithCredential(user, cred);
     return;
   }
-  const provider = new GoogleAuthProvider();
-  await reauthenticateWithPopup(user, provider);
+  const provider = buildGoogleDriveProvider();
+  const cred = await reauthenticateWithPopup(user, provider);
+  const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+  if (oauthCred?.accessToken) {
+    cachedDriveAccessToken = oauthCred.accessToken;
+  }
 }
 
 export async function logoutUser(): Promise<void> {
+  clearCachedDriveAccessToken();
+  clearVerifiedSessionCache();
   const auth = getFirebaseAuth();
   await signOut(auth);
 }

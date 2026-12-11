@@ -8,14 +8,14 @@ import {
   Music2,
   X,
 } from 'lucide-react';
-import { Irama, Laras, NotationMode, Pathet, Score, SistemNada } from '../model/types';
-import { BUILTIN_PRESETS } from '../model/presets';
+import { Irama, Laras, NotationMode, PaperSize, Pathet, Score, SistemNada } from '../model/types';
 import {
   createDefaultEngravingRules,
   createEmptyGatra,
   createInstrumentTrack,
   genId,
 } from '../model/migration';
+import { normalizePaperSize, PAPER_OPTIONS } from '../model/paper';
 import { parseTimeSignatureString } from '../model/timeSignature';
 import { formatScoreSummaryMeta } from '../model/notationContext';
 import {
@@ -108,6 +108,8 @@ export function QuickStartModal({
 
   // Jumlah Gatra (Kepatihan) / Jumlah Birama (Not Angka)
   const [barCount, setBarCount] = useState<number>(8);
+  const [kertasChoice, setKertasChoice] = useState<PaperSize>(() => normalizePaperSize(defaultPaper));
+  const [orientasiChoice, setOrientasiChoice] = useState<'portrait' | 'landscape'>('portrait');
 
   const jsonRef = useRef<HTMLInputElement>(null);
   const midiRef = useRef<HTMLInputElement>(null);
@@ -340,9 +342,10 @@ export function QuickStartModal({
       birama: effectiveNotasi === 'kepatihan' ? '4/4' : biramaChoice ? resolvedBiramaStr : '4/4',
       biramaSpec,
       gatraPerBaris: 4,
-      kertas: defaultPaper,
-      orientasi: 'portrait',
+      kertas: kertasChoice,
+      orientasi: orientasiChoice,
       marginMm: 15,
+      tampilkanGarisMargin: true,
       tampilkanHeaderCetak: true,
       tampilkanNomorHalaman: true,
       bentukGendhing: {
@@ -759,6 +762,33 @@ export function QuickStartModal({
                     </div>
                   </div>
                 )}
+
+                <label className="block space-y-1">
+                  <span>Ukuran Kertas</span>
+                  <select
+                    value={kertasChoice}
+                    onChange={(e) => setKertasChoice(e.target.value as PaperSize)}
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  >
+                    {PAPER_OPTIONS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span>Orientasi Halaman</span>
+                  <select
+                    value={orientasiChoice}
+                    onChange={(e) => setOrientasiChoice(e.target.value as 'portrait' | 'landscape')}
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  >
+                    <option value="portrait">Potret (Tegak)</option>
+                    <option value="landscape">Lanskap (Mendatar)</option>
+                  </select>
+                </label>
               </div>
 
               {notasi === 'gabungan' && (
@@ -868,37 +898,21 @@ export function QuickStartModal({
             />
           </div>
 
-          {/* Kolom Kanan: Templat Bawaan & Proyek Terakhir */}
+          {/* Kolom Kanan: Proyek Terakhir Dibuka */}
           <div className="space-y-4">
             <div className="space-y-2">
-              <h3 className="font-semibold text-sm">Templat Gending &amp; Manuskrip</h3>
-              <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                {BUILTIN_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      const sc = p.create();
-                      sc.id = genId('score');
-                      sc.diperbarui = new Date().toISOString();
-                      onCreateScore(sc);
-                      onClose();
-                    }}
-                    className="w-full text-left rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] p-2.5"
-                  >
-                    <div className="font-semibold">{p.nama}</div>
-                    <div className="text-[11px] text-[#526075] dark:text-[#B5AB9C] truncate">
-                      {p.deskripsi}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {uniqueRecentScores.length > 0 && (
-              <div className="space-y-2">
-                <h3 className="font-semibold text-sm">Terakhir Dibuka</h3>
-                <div className="space-y-1.5 max-h-44 overflow-y-auto">
+              <h3 className="font-semibold text-sm">Terakhir Dibuka</h3>
+              {uniqueRecentScores.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#E2E6EE] dark:border-[#3A342C] p-5 text-center text-[#526075] dark:text-[#B5AB9C] space-y-1.5">
+                  <p className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
+                    Belum ada riwayat partitur
+                  </p>
+                  <p className="text-[11px] leading-relaxed">
+                    Partitur baru dimulai langsung dari lembaran kosong. Isi kolom di sebelah kiri lalu tekan &ldquo;Buat &amp; Mulai Menulis&rdquo;.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1.5 max-h-96 overflow-y-auto">
                   {uniqueRecentScores.map((score) => (
                     <button
                       key={score.id}
@@ -921,8 +935,8 @@ export function QuickStartModal({
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>

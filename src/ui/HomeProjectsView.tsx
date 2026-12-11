@@ -4,19 +4,20 @@ import {
   ClipboardPaste,
   Cloud,
   Download,
+  ExternalLink,
   FilePlus2,
   FolderOpen,
   HardDrive,
   Music2,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
 import { Laras, NotationMode, Score } from '../model/types';
-import { BUILTIN_PRESETS } from '../model/presets';
-import { genId } from '../model/migration';
 import { formatScoreSummaryMeta } from '../model/notationContext';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
+import { PWAInstallButton } from './PWAInstallAndOffline';
 
 interface HomeProjectsViewProps {
   currentScoreId: string;
@@ -24,9 +25,15 @@ interface HomeProjectsViewProps {
   isCloudUser: boolean;
   isLoading: boolean;
   loadError: string | null;
+  dirtyProjectIds?: string[];
+  driveConnected?: boolean;
+  driveFolderUrl?: string | null;
+  isOnline?: boolean;
+  isSyncing?: boolean;
+  onSyncNow?: () => void;
+  onConnectDrive?: () => void;
   onRetryLoad: () => void;
   onOpenScore: (score: Score) => void;
-  onCreateFromPreset: (score: Score) => void;
   onDeleteProject: (id: string) => void;
   onOpenLocalFileSystem: () => void;
   onImportJsonFile: (file: File) => void;
@@ -43,9 +50,15 @@ export function HomeProjectsView({
   isCloudUser,
   isLoading,
   loadError,
+  dirtyProjectIds = [],
+  driveConnected = false,
+  driveFolderUrl = null,
+  isOnline = true,
+  isSyncing = false,
+  onSyncNow,
+  onConnectDrive,
   onRetryLoad,
   onOpenScore,
-  onCreateFromPreset,
   onDeleteProject,
   onOpenLocalFileSystem,
   onImportJsonFile,
@@ -172,13 +185,14 @@ export function HomeProjectsView({
           />
         </div>
 
-        <div className="shrink-0 flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E2E6EE] dark:border-[#322D27]">
+        <div className="shrink-0 flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-2.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E2E6EE] dark:border-[#322D27]">
           <img
             src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
             alt="Logo Laras Etam"
             className="h-20 sm:h-28 w-auto object-contain drop-shadow-[0_4px_12px_rgba(24,21,18,0.12)] dark:drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]"
           />
-          {!isCloudUser && (
+          <PWAInstallButton />
+          {!isCloudUser ? (
             <button
               type="button"
               onClick={onGoToAccount}
@@ -186,6 +200,54 @@ export function HomeProjectsView({
             >
               Verifikasi Email untuk Sync Cloud
             </button>
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {driveConnected ? (
+                <span className="inline-flex items-center gap-1 text-[11px] text-[#15803D] dark:text-[#7CC79A] font-medium">
+                  <Cloud className="w-3.5 h-3.5" />
+                  <span>Drive &ldquo;Laras Etam&rdquo; aktif</span>
+                </span>
+              ) : (
+                onConnectDrive &&
+                isOnline && (
+                  <button
+                    type="button"
+                    onClick={onConnectDrive}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#18181B]/35 dark:border-[#E2A875]/35 text-[11px] font-medium hover:bg-[#18181B]/10"
+                  >
+                    Hubungkan Google Drive
+                  </button>
+                )
+              )}
+              {driveFolderUrl && (
+                <a
+                  href={driveFolderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] text-[#526075] dark:text-[#AEA598] hover:underline"
+                >
+                  <span>Buka Drive</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+              {onSyncNow && (
+                <button
+                  type="button"
+                  disabled={!isOnline || isSyncing}
+                  onClick={onSyncNow}
+                  className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] font-medium hover:border-[#18181B] disabled:opacity-45"
+                >
+                  <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
+                  <span>
+                    {isSyncing
+                      ? 'Menyinkron...'
+                      : dirtyProjectIds.length > 0
+                      ? `Sinkron (${dirtyProjectIds.length})`
+                      : 'Sinkronkan'}
+                  </span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       </section>
@@ -268,16 +330,16 @@ export function HomeProjectsView({
           </div>
         ) : filteredProjects.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#E2E6EE] dark:border-[#322D27] bg-white/70 dark:bg-[#1A1815]/70 p-8 text-center space-y-2">
-            <p className="text-sm font-medium">Belum ada partitur yang cocok.</p>
+            <p className="text-sm font-medium">Belum ada partitur tersimpan.</p>
             <p className="text-xs text-[#526075] dark:text-[#AEA598]">
-              Pilih salah satu templat di bawah atau tekan &ldquo;Buat Partitur Baru&rdquo; untuk
-              mulai menulis.
+              Tekan &ldquo;Buat Partitur Baru&rdquo; untuk memulai dari lembaran kosong, atau buka berkas JSON/MIDI dari perangkat Anda.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredProjects.map((score) => {
               const isCurrent = score.id === currentScoreId;
+              const isDirty = dirtyProjectIds.includes(score.id);
               return (
                 <div
                   key={score.id}
@@ -293,15 +355,31 @@ export function HomeProjectsView({
                         {score.judul || 'Partitur Tanpa Judul'}
                       </h3>
                       <span
-                        title={isCloudUser ? 'Tersinkron di Cloud' : 'Tersimpan Lokal'}
+                        title={
+                          isDirty
+                            ? 'Perubahan lokal menunggu sinkronisasi'
+                            : isCloudUser
+                            ? 'Tersinkron di Cloud / Drive'
+                            : 'Tersimpan Lokal'
+                        }
                         className="inline-flex items-center gap-1 text-[11px] font-medium text-[#526075] dark:text-[#AEA598] shrink-0 pt-0.5"
                       >
-                        {isCloudUser ? (
-                          <Cloud className="w-3.5 h-3.5 text-[#18181B] dark:text-[#E2A875]" />
+                        {isDirty ? (
+                          <>
+                            <HardDrive className="w-3.5 h-3.5 text-[#B45309] dark:text-[#F0C070]" />
+                            <span className="text-[#B45309] dark:text-[#F0C070]">Perlu Sinkron</span>
+                          </>
+                        ) : isCloudUser ? (
+                          <>
+                            <Cloud className="w-3.5 h-3.5 text-[#18181B] dark:text-[#E2A875]" />
+                            <span>{driveConnected ? 'Cloud + Drive' : 'Cloud'}</span>
+                          </>
                         ) : (
-                          <HardDrive className="w-3.5 h-3.5" />
+                          <>
+                            <HardDrive className="w-3.5 h-3.5" />
+                            <span>Lokal</span>
+                          </>
                         )}
-                        <span>{isCloudUser ? 'Cloud' : 'Lokal'}</span>
                       </span>
                     </div>
                     <p className="text-xs text-[#526075] dark:text-[#AEA598] font-mono-tabular">
@@ -336,35 +414,6 @@ export function HomeProjectsView({
             })}
           </div>
         )}
-      </section>
-
-      {/* Templat & Repertoar Bawaan */}
-      <section className="space-y-3">
-        <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
-          Templat &amp; Contoh Repertoar
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {BUILTIN_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => {
-                const sc = preset.create();
-                sc.id = genId('score');
-                sc.diperbarui = new Date().toISOString();
-                onCreateFromPreset(sc);
-              }}
-              className="text-left rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-4 sm:p-5 hover:border-[#18181B] dark:hover:border-[#E2A875] transition-colors space-y-1.5 min-h-[88px]"
-            >
-              <div className="font-semibold text-sm text-[#0F172A] dark:text-[#F3EFE8]">
-                {preset.nama}
-              </div>
-              <p className="text-xs text-[#526075] dark:text-[#AEA598] leading-relaxed">
-                {preset.deskripsi}
-              </p>
-            </button>
-          ))}
-        </div>
       </section>
 
       {/* Kredit Sistem & Dikembangkan oleh PrangArt Lab + Tajau Cultural Archives */}

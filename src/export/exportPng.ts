@@ -1,3 +1,4 @@
+import { getPaperPixels } from '../model/paper';
 import { Gatra, Score, Token } from '../model/types';
 import { tokenToKridhamardawaRaw } from '../notasi/conversion';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
@@ -10,9 +11,10 @@ interface PngRow {
 }
 
 export function downloadScorePngPages(score: Score): number {
-  const width = 1240;
-  const height = 1754; // A4 @ 150 DPI
-  const margin = 88;
+  const px = getPaperPixels(score.kertas, score.orientasi, 150);
+  const width = px.widthPx;
+  const height = px.heightPx;
+  const margin = Math.max(40, Math.round((score.marginMm ?? 15) * (150 / 25.4)));
   const perBaris = Math.max(1, score.gatraPerBaris || 4);
 
   const lines: PngRow[] = [];

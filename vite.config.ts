@@ -59,11 +59,13 @@ export default defineConfig(() => {
                     src: 'pwa-192x192.png',
                     sizes: '192x192',
                     type: 'image/png',
+                    purpose: 'any',
                   },
                   {
                     src: 'pwa-512x512.png',
                     sizes: '512x512',
                     type: 'image/png',
+                    purpose: 'any',
                   },
                   {
                     src: 'pwa-maskable-512x512.png',
@@ -78,9 +80,32 @@ export default defineConfig(() => {
                 globIgnores: ['**/aistudio/**', '**/laras-etam-offline.html'],
                 maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
                 navigateFallbackDenylist: [/^\/api/],
+                runtimeCaching: [
+                  {
+                    urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+                    handler: 'StaleWhileRevalidate',
+                    options: {
+                      cacheName: 'google-fonts-stylesheets',
+                      cacheableResponse: { statuses: [0, 200] },
+                    },
+                  },
+                  {
+                    urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+                    handler: 'CacheFirst',
+                    options: {
+                      cacheName: 'google-fonts-webfonts',
+                      expiration: {
+                        maxEntries: 20,
+                        maxAgeSeconds: 60 * 60 * 24 * 365,
+                      },
+                      cacheableResponse: { statuses: [0, 200] },
+                    },
+                  },
+                ],
               },
               devOptions: {
-                enabled: false,
+                enabled: true,
+                type: 'module',
               },
             }),
           ]),

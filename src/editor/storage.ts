@@ -31,6 +31,8 @@ const KEYS = {
   tourDone: 'tamu:laras_etam_tour_done_v3',
   macros: 'tamu:laras_etam_macros_v3',
   pinned: 'tamu:laras_etam_pinned_v3',
+  dirtyProjects: 'tamu:laras_etam_dirty_projects_v1',
+  dirtySettings: 'tamu:laras_etam_dirty_settings_v1',
 };
 
 export interface FloatingPadState {
@@ -170,10 +172,51 @@ export function clearGuestProjects(): void {
   try {
     window.localStorage.removeItem(KEYS.projects);
     window.localStorage.removeItem(KEYS.activeId);
+    window.localStorage.removeItem(KEYS.dirtyProjects);
+    window.localStorage.removeItem(KEYS.dirtySettings);
   } catch {
     // Abaikan
   }
   void idbClearProjects();
+}
+
+export type DirtySettingsKind = 'preferences' | 'motifs';
+
+export function loadDirtyProjectIds(): string[] {
+  const raw = readJson<unknown>(KEYS.dirtyProjects, []);
+  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string' && v.length > 0) : [];
+}
+
+export function markProjectDirty(id: string): void {
+  if (!id) return;
+  const current = loadDirtyProjectIds();
+  if (!current.includes(id)) {
+    writeJson(KEYS.dirtyProjects, [id, ...current].slice(0, 100));
+  }
+}
+
+export function clearProjectDirty(id: string): void {
+  if (!id) return;
+  const next = loadDirtyProjectIds().filter((item) => item !== id);
+  writeJson(KEYS.dirtyProjects, next);
+}
+
+export function loadDirtySettingsFlags(): Record<DirtySettingsKind, boolean> {
+  const raw = readJson<Partial<Record<DirtySettingsKind, boolean>>>(KEYS.dirtySettings, {});
+  return {
+    preferences: Boolean(raw.preferences),
+    motifs: Boolean(raw.motifs),
+  };
+}
+
+export function setDirtySettingsFlag(kind: DirtySettingsKind, dirty: boolean): void {
+  const current = loadDirtySettingsFlags();
+  writeJson(KEYS.dirtySettings, { ...current, [kind]: dirty });
+}
+
+export function clearAllDirtyQueues(): void {
+  writeJson(KEYS.dirtyProjects, []);
+  writeJson(KEYS.dirtySettings, { preferences: false, motifs: false });
 }
 
 export function loadSavedTuning(): TuningMap {

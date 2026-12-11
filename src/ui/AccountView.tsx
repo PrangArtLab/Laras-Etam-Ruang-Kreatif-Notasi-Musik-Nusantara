@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   changeUserPassword,
+  connectGoogleDrive,
   formatFirebaseAuthError,
   logoutUser,
   refreshAuthUser,
@@ -26,21 +27,38 @@ import {
   deleteAccountAndAllData,
   exportAllUserCloudData,
 } from '../account/cloudStore';
+import { DRIVE_FOLDER_NAME } from '../account/googleDriveStore';
 
 interface AccountViewProps {
   user: User | null;
+  offlineSessionName?: string | null;
+  offlineSessionEmail?: string | null;
   guestProjectCount: number;
   cloudProjectCount: number;
+  driveConnected?: boolean;
+  driveFolderUrl?: string | null;
+  dirtyCount?: number;
+  isOnline?: boolean;
   onSyncUserProfile: (u: User) => Promise<void>;
+  onDriveConnected?: (token: string | null) => Promise<void> | void;
+  onSyncNow?: () => Promise<void> | void;
   onImportGuestProjectsToCloud: () => Promise<void>;
   onAccountDeleted: () => void;
 }
 
 export function AccountView({
   user,
+  offlineSessionName = null,
+  offlineSessionEmail = null,
   guestProjectCount,
   cloudProjectCount,
+  driveConnected = false,
+  driveFolderUrl = null,
+  dirtyCount = 0,
+  isOnline = true,
   onSyncUserProfile,
+  onDriveConnected,
+  onSyncNow,
   onImportGuestProjectsToCloud,
   onAccountDeleted,
 }: AccountViewProps) {
@@ -106,6 +124,32 @@ export function AccountView({
       setBusy(false);
     }
   };
+
+  if (!user && offlineSessionEmail) {
+    return (
+      <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-3xl w-full mx-auto space-y-5 text-xs">
+        <div className="rounded-2xl border border-[#B45309]/40 bg-white dark:bg-[#1E1A16] p-6 space-y-3">
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+            Sesi Luring Terverifikasi
+          </h1>
+          <p className="text-[#526075] dark:text-[#B5AB9C]">
+            Masuk sebagai <strong>{offlineSessionName || offlineSessionEmail}</strong> ({offlineSessionEmail}).
+          </p>
+          <p className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+            Perangkat sedang luring. Semua partitur disimpan aman di penyimpanan lokal browser dan akan disinkronkan ke akun serta folder Google Drive &ldquo;{DRIVE_FOLDER_NAME}&rdquo; setelah koneksi internet tersedia ({dirtyCount} antre sinkron).
+          </p>
+          <button
+            type="button"
+            onClick={() => void logoutUser()}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-[#DC2626]/40 text-[#DC2626] dark:text-[#F08A80] font-semibold"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Keluar dari Sesi Lokal</span>
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   if (!user) {
     return (
@@ -321,6 +365,82 @@ export function AccountView({
           {statusMsg.text}
         </div>
       )}
+
+      {/* Penyimpanan Otomatis Google Drive per Akun */}
+      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-sm flex items-center gap-2">
+            <Cloud className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            <span>Folder Google Drive &ldquo;{DRIVE_FOLDER_NAME}&rdquo;</span>
+          </h2>
+          <span
+            className={`text-[11px] font-semibold ${
+              driveConnected
+                ? 'text-[#15803D] dark:text-[#7CC79A]'
+                : 'text-[#B45309] dark:text-[#F0C070]'
+            }`}
+          >
+            {driveConnected ? 'Terhubung' : 'Perlu Otorisasi Sesi'}
+          </span>
+        </div>
+        <p className="text-[#526075] dark:text-[#AEA598]">
+          Partitur baru dan pembaruan yang Anda konfirmasi dicadangkan otomatis ke folder khusus{' '}
+          <strong>{DRIVE_FOLDER_NAME}</strong> di Google Drive milik akun Anda sendiri.
+          {dirtyCount > 0 ? ` (${dirtyCount} perubahan lokal menunggu sinkronisasi.)` : ''}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy || !isOnline}
+            onClick={() => {
+              void (async () => {
+                setBusy(true);
+                setStatusMsg(null);
+                try {
+                  const tok = await connectGoogleDrive(user);
+                  await onDriveConnected?.(tok);
+                  setStatusMsg({
+                    type: 'ok',
+                    text: `Google Drive terhubung ke folder "${DRIVE_FOLDER_NAME}".`,
+                  });
+                } catch (err) {
+                  setStatusMsg({
+                    type: 'err',
+                    text: formatFirebaseAuthError(err, 'Gagal menghubungkan Google Drive.'),
+                  });
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold disabled:opacity-45"
+          >
+            <Cloud className="w-4 h-4" />
+            <span>{driveConnected ? 'Segarkan Izin Drive' : 'Hubungkan / Tautkan Google Drive'}</span>
+          </button>
+          {onSyncNow && (
+            <button
+              type="button"
+              disabled={busy || !isOnline}
+              onClick={() => void onSyncNow()}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold disabled:opacity-45"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Sinkronkan Sekarang</span>
+            </button>
+          )}
+          {driveFolderUrl && (
+            <a
+              href={driveFolderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-medium"
+            >
+              <span>Buka Folder di Google Drive</span>
+            </a>
+          )}
+        </div>
+      </section>
 
       {/* Portabilitas Data UU PDP */}
       <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">

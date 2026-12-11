@@ -11,7 +11,13 @@ import {
 } from '../src/notasi/conversion';
 import { getNoteFrequency } from '../src/notasi/tuning';
 import { createEmptyCell, createEmptyGatra, genId, migrateScoreToCurrentVersion } from '../src/model/migration';
-import { BUILTIN_PRESETS } from '../src/model/presets';
+import { BUILTIN_PRESETS, createBlankScore } from '../src/model/presets';
+import {
+  calcFitPageZoom,
+  calcFitWidthZoom,
+  getPaperPixels,
+  getPrintPageCssRule,
+} from '../src/model/paper';
 import {
   formatScoreSummaryMeta,
   resolveEffectiveSectionTimeSignature,
@@ -66,6 +72,41 @@ function makeKeyCtx(overrides: Partial<KeymapContext> = {}): KeymapContext {
     waitingKempyungSecondNote: false,
     ...overrides,
   };
+}
+
+function makeKepatihanTestScore() {
+  const s = createBlankScore({
+    judul: 'Uji Kepatihan',
+    notasi: 'kepatihan',
+    laras: 'pelog',
+    pathet: 'nem',
+    tempo: 60,
+    gatraCount: 4,
+  });
+  const notes: Array<1 | 2 | 3 | 5 | 6> = [3, 5, 6, 5];
+  s.bagian[0].instrumen[0].gatra.forEach((g) => {
+    g.sel.forEach((cell, idx) => {
+      cell.lapisan[1] = { tipe: 'nada', derajat: notes[idx % notes.length], oktaf: 0 };
+    });
+  });
+  return s;
+}
+
+function makeAngkaTestScore() {
+  const s = createBlankScore({
+    judul: 'Uji Not Angka',
+    notasi: 'angka',
+    birama: '4/4',
+    tempo: 100,
+    gatraCount: 12,
+  });
+  const pattern: Array<1 | 2 | 3 | 5 | 6> = [1, 1, 5, 5];
+  s.bagian[0].instrumen[0].gatra.forEach((g) => {
+    g.sel.forEach((cell, idx) => {
+      cell.lapisan[1] = { tipe: 'nada', derajat: pattern[idx % pattern.length], oktaf: 0 };
+    });
+  });
+  return s;
 }
 
 test('Kepatihan US keyboard mapping: sedheng, alit, ageng, and sequence 8/9', () => {
@@ -143,7 +184,7 @@ test('Kridhamardawa raw string serialization for kolotomik, duration, and kempyu
 });
 
 test('Pelog to Slendro conversion & scale transposition', () => {
-  const score = BUILTIN_PRESETS[0].create();
+  const score = makeKepatihanTestScore();
   score.laras = 'pelog';
   score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1] = {
     tipe: 'nada',
@@ -185,7 +226,7 @@ test('Clipboard parser & kolotomik relocation from sela', () => {
 });
 
 test('Score validation catches slendro 4/7 and editorReducer supports 120+ undo/redo steps', () => {
-  const score = BUILTIN_PRESETS[1].create();
+  const score = createBlankScore({ notasi: 'kepatihan', laras: 'slendro' });
   score.id = genId('test');
   score.laras = 'slendro';
   const badCell = createEmptyCell(0);
@@ -195,7 +236,7 @@ test('Score validation catches slendro 4/7 and editorReducer supports 120+ undo/
   const issues = validateScore(score);
   assert.ok(issues.some((i) => i.tingkat === 'galat' && i.kode === 'NADA_LUAR_LARAS'));
 
-  let state = createInitialEditorState(BUILTIN_PRESETS[0].create());
+  let state = createInitialEditorState(makeKepatihanTestScore());
   for (let i = 0; i < 120; i += 1) {
     const deg = ([1, 2, 3, 5, 6] as const)[i % 5];
     state = editorReducer(state, { type: 'INSERT_NOTE', derajat: deg, oktaf: 0 });
@@ -213,7 +254,7 @@ test('Tuning frequencies, playback plan, and WAV PCM16 peak <= -1 dBFS', () => {
   const f1Oct = getNoteFrequency(1, 1, 'pelog', 'nem', 'C4');
   assert.ok(Math.abs(f1Oct / f1 - 2) < 0.001);
 
-  const score = BUILTIN_PRESETS[0].create();
+  const score = makeKepatihanTestScore();
   const plan = buildPlaybackPlan(score, { countInBeats: 4 });
   assert.ok(plan.events.length > 4);
   assert.ok(plan.totalDurationSec > 2);
@@ -267,7 +308,7 @@ test('Manual polymetric Time Signature engine: parsing, groupings, accents, and 
 
 test('Validation adapts to 3/4, 7/8, bebas mode, and diatonis_umum (allows 4 & 7)', () => {
   // 1. 3/4 with 3 beats passes KETUKAN_TIDAK_SESUAI
-  const score34 = BUILTIN_PRESETS[0].create();
+  const score34 = makeAngkaTestScore();
   score34.birama = '3/4';
   score34.biramaSpec = parseTimeSignatureString('3/4');
   const g34 = createEmptyGatra(1, false, 3);
@@ -287,7 +328,7 @@ test('Validation adapts to 3/4, 7/8, bebas mode, and diatonis_umum (allows 4 & 7
   );
 
   // 2. 7/8 with mismatched beat count flags KETUKAN_TIDAK_SESUAI
-  const score78 = BUILTIN_PRESETS[0].create();
+  const score78 = makeAngkaTestScore();
   score78.birama = '7/8';
   score78.biramaSpec = parseTimeSignatureString('7/8');
   const gBad = createEmptyGatra(1, false, 4);
@@ -305,7 +346,7 @@ test('Validation adapts to 3/4, 7/8, bebas mode, and diatonis_umum (allows 4 & 7
   );
 
   // 4. sistemNada === 'diatonis_umum' allows degrees 4 and 7 without NADA_LUAR_LARAS
-  const scoreDiatonis = BUILTIN_PRESETS[0].create();
+  const scoreDiatonis = makeAngkaTestScore();
   scoreDiatonis.laras = 'slendro';
   scoreDiatonis.sistemNada = 'diatonis_umum';
   scoreDiatonis.bagian[0].sistemNada = 'diatonis_umum';
@@ -331,7 +372,7 @@ test('Chord symbol transposition and score-level chord transposition', () => {
   assert.equal(transposeChordSymbol('F#m/C#', -1), 'Fm/C');
   assert.equal(transposeChordSymbol('Am7', 5), 'Dm7');
 
-  const score = BUILTIN_PRESETS[0].create();
+  const score = makeKepatihanTestScore();
   score.sistemNada = 'diatonis_umum';
   score.bagian[0].sistemNada = 'diatonis_umum';
   score.bagian[0].instrumen[0].gatra[0].sel[0].simbolAkor = 'C';
@@ -371,7 +412,7 @@ test('.npack custom notation pack & .laras-backup.json workspace archive roundtr
   assert.equal(parsedPack.glyphs.length, BUILTIN_CUSTOM_PACKS[0].glyphs.length);
   assert.throws(() => parseNpackJson('{"invalid":true}'), /glyphs tidak ditemukan/i);
 
-  const score = BUILTIN_PRESETS[0].create();
+  const score = makeKepatihanTestScore();
   const archive = createBackupArchive({
     scores: [score],
     customPacks: BUILTIN_CUSTOM_PACKS,
@@ -386,7 +427,7 @@ test('.npack custom notation pack & .laras-backup.json workspace archive roundtr
 });
 
 test('SMF MIDI export embeds MThd, Time Signature FF 58 04, and GM Program Change', () => {
-  const score = BUILTIN_PRESETS[0].create();
+  const score = makeAngkaTestScore();
   score.birama = '5/8';
   score.biramaSpec = parseTimeSignatureString('5/8');
   const bytes = buildMidiFileBytes(score);
@@ -511,7 +552,7 @@ test('Notasi Angka keyboard mapping, reducer actions, and validateScore rules', 
   assert.equal(pentaErr.type, 'error');
 
   // Reducer: TOGGLE_TITIK lookback & TOGGLE_KROMATIK pugar & SET_GATRA_BARLINE & TOGGLE_FULL_BAR_REST
-  const kosong = BUILTIN_PRESETS.find((p) => p.id === 'kosong')!.create();
+  const kosong = createBlankScore({ notasi: 'angka' });
   let state = createInitialEditorState(kosong);
   state = editorReducer(state, { type: 'INSERT_NOTE', derajat: 1, oktaf: 0 });
   state = editorReducer(state, { type: 'TOGGLE_TITIK' });
@@ -540,7 +581,7 @@ test('Notasi Angka keyboard mapping, reducer actions, and validateScore rules', 
   assert.equal(state.score.bagian[0].instrumen[0].gatra[1].istirahatPenuh, true);
 
   // validateScore checks: LIRIK_PADA_TANDA_DIAM, TITIK_TANPA_NADA, NADA_BUKAN_PENTATONIK
-  const badScore = BUILTIN_PRESETS[0].create();
+  const badScore = makeAngkaTestScore();
   badScore.sistemNada = 'pentatonik_mayor';
   badScore.bagian[0].sistemNada = 'pentatonik_mayor';
   badScore.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1] = { tipe: 'sela' };
@@ -554,9 +595,8 @@ test('Notasi Angka keyboard mapping, reducer actions, and validateScore rules', 
   assert.ok(issues.some((i) => i.kode === 'NADA_BUKAN_PENTATONIK'));
 });
 
-test('Twinkle Twinkle preset & Neutral Notasi Angka JSON schema roundtrip + Playback', () => {
-  const twinkle = BUILTIN_PRESETS.find((p) => p.id === 'twinkle-not-angka')?.create();
-  assert.ok(twinkle, 'Expected twinkle-not-angka built-in preset');
+test('Blank Angka score & Neutral Notasi Angka JSON schema roundtrip + Playback', () => {
+  const twinkle = makeAngkaTestScore();
   assert.equal(twinkle.notasi, 'angka');
   assert.equal(twinkle.bagian[0].instrumen[0].gatra.length, 12);
 
@@ -624,13 +664,13 @@ test('QuickStart spec: Kepatihan pathet filter, tempo terms, ID dedup & Blend me
   assert.equal(getKepatihanTempoInfo('Lancar')?.bpm, 92);
 
   // 3. Dedupe recent scores by ID (not title) so "(Salinan Lokal)" with unique ID stays visible
-  const orig = BUILTIN_PRESETS[0].create();
+  const orig = makeKepatihanTestScore();
   orig.id = 'score_orig';
   orig.judul = 'Ladrang Raja Manggala';
-  const copy = BUILTIN_PRESETS[0].create();
+  const copy = makeKepatihanTestScore();
   copy.id = 'score_copy';
   copy.judul = 'Ladrang Raja Manggala (Salinan Lokal)';
-  const dupOrig = BUILTIN_PRESETS[0].create();
+  const dupOrig = makeKepatihanTestScore();
   dupOrig.id = 'score_orig';
 
   const deduped = dedupeScoresById([orig, copy, dupOrig]);
@@ -667,7 +707,7 @@ test('QuickStart spec: Kepatihan pathet filter, tempo terms, ID dedup & Blend me
 });
 
 test('NotationContext separation: Kepatihan vs Angka vs Blend terms, features, and time signature', () => {
-  const kepScore = BUILTIN_PRESETS[0].create();
+  const kepScore = makeKepatihanTestScore();
   kepScore.notasi = 'kepatihan';
   kepScore.laras = 'slendro';
   kepScore.pathet = 'manyura';
@@ -687,7 +727,7 @@ test('NotationContext separation: Kepatihan vs Angka vs Blend terms, features, a
   assert.match(formatScoreSummaryMeta(kepScore), /^Kepatihan .* Gatra$/);
   assert.doesNotMatch(formatScoreSummaryMeta(kepScore), /Birama|BPM/);
 
-  const angScore = BUILTIN_PRESETS.find((p) => p.id === 'twinkle-not-angka')!.create();
+  const angScore = makeAngkaTestScore();
   assert.equal(resolveScoreMode(angScore), 'angka');
   const angCtx = resolveNotationContext(angScore, 0, 0);
   assert.equal(angCtx.terms.unitSingular, 'Birama');
@@ -702,7 +742,7 @@ test('NotationContext separation: Kepatihan vs Angka vs Blend terms, features, a
 });
 
 test('Blend Score: independent validation, playback irama/kolotomik isolation, and reducer section sync', () => {
-  const base = BUILTIN_PRESETS[0].create();
+  const base = makeKepatihanTestScore();
   base.notasi = 'gabungan';
   base.inputAktif = 'kepatihan';
   base.laras = 'slendro';
@@ -711,10 +751,11 @@ test('Blend Score: independent validation, playback irama/kolotomik isolation, a
   base.birama = '3/4';
   base.biramaSpec = parseTimeSignatureString('3/4');
 
-  // Section 0: Kepatihan (Slendro, 4 sabetan)
+  // Section 0: Kepatihan (Slendro, 4 sabetan, Irama II)
   base.bagian[0].notasi = 'kepatihan';
   base.bagian[0].laras = 'slendro';
   base.bagian[0].sistemNada = 'slendro';
+  base.bagian[0].irama = 'II';
   const gKep = createEmptyGatra(1, false, 4);
   gKep.sel[0].lapisan[1] = { tipe: 'nada', derajat: 2, oktaf: 0 };
   gKep.sel[1].lapisan[1] = { tipe: 'nada', derajat: 3, oktaf: 0 };
@@ -780,6 +821,36 @@ test('Blend Score: independent validation, playback irama/kolotomik isolation, a
   );
   assert.equal(angKolotomik.length, 0);
 });
+
+test('No sample presets remain and proportional paper dimensions, zoom fit, and print CSS work accurately', () => {
+  assert.equal(BUILTIN_PRESETS.length, 0);
+
+  const blankKep = createBlankScore({ notasi: 'kepatihan', laras: 'pelog', kertas: 'F4', orientasi: 'landscape' });
+  assert.equal(blankKep.judul, 'Partitur Baru');
+  assert.equal(blankKep.kertas, 'F4');
+  assert.equal(blankKep.orientasi, 'landscape');
+  assert.equal(blankKep.tampilkanGarisMargin, true);
+
+  const a4 = getPaperPixels('A4', 'portrait', 96);
+  assert.equal(a4.widthMm, 210);
+  assert.equal(a4.heightMm, 297);
+  assert.equal(a4.widthPx, 794);
+  assert.equal(a4.heightPx, 1123);
+
+  const f4Land = getPaperPixels('F4', 'landscape', 96);
+  assert.equal(f4Land.widthMm, 330);
+  assert.equal(f4Land.heightMm, 215);
+
+  const fitW = calcFitWidthZoom(1000, a4.widthPx);
+  assert.ok(fitW > 100 && fitW <= 200);
+  const fitP = calcFitPageZoom(900, 700, a4.widthPx, a4.heightPx);
+  assert.ok(fitP >= 50 && fitP < 100);
+
+  assert.equal(getPrintPageCssRule({ kertas: 'F4', orientasi: 'portrait', marginMm: 18 }), '@page { size: 215mm 330mm; margin: 18mm; }');
+  assert.equal(getPrintPageCssRule({ kertas: 'B5', orientasi: 'landscape', marginMm: 12 }), '@page { size: 250mm 176mm; margin: 12mm; }');
+  assert.equal(getPrintPageCssRule({ kertas: 'A4', orientasi: 'portrait', marginMm: 15 }), '@page { size: A4 portrait; margin: 15mm; }');
+});
+
 
 
 

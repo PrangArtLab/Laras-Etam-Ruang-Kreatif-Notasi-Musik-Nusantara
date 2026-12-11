@@ -15,6 +15,8 @@ export type Irama = '' | 'I' | 'II' | 'III' | 'IV';
 
 export type NotationMode = 'angka' | 'kepatihan' | 'ganda' | 'gabungan' | 'umum';
 
+export type PaperSize = 'A4' | 'A5' | 'A3' | 'B5' | 'Letter' | 'Legal' | 'F4';
+
 export type LayerNumber = 1 | 2 | 3 | 4;
 
 export type TimeSignatureMode = 'terukur' | 'kombinasi' | 'bebas';
@@ -338,9 +340,10 @@ export interface Score {
   birama: string;
   biramaSpec?: TimeSignatureSpec;
   gatraPerBaris: number;
-  kertas: 'A4' | 'F4' | 'Letter';
+  kertas: PaperSize;
   orientasi?: 'portrait' | 'landscape';
   marginMm?: number;
+  tampilkanGarisMargin?: boolean;
   tampilkanHeaderCetak?: boolean;
   tampilkanNomorHalaman?: boolean;
   bentukGendhing: BentukGendhing;
@@ -391,7 +394,7 @@ export interface EditorPreferences {
   larasDefault: Laras;
   pathetDefault: Pathet;
   tempoDefault: number;
-  kertasDefault: 'A4' | 'F4' | 'Letter';
+  kertasDefault: PaperSize;
   zoomDefault: number;
   layoutKeyboard: 'US';
   kualitasAudio: 'rendah' | 'standar' | 'tinggi';

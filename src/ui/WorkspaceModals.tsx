@@ -23,6 +23,7 @@ import {
 } from '../model/types';
 import { SavedMacro } from '../editor/macros';
 import { resolveNotationContext } from '../model/notationContext';
+import { PAPER_OPTIONS } from '../model/paper';
 import { parseClipboardNotasi } from '../notasi/conversion';
 import { formatShortcutForOS } from '../notasi/platform';
 
@@ -619,14 +620,16 @@ export function PrintPreviewModal({
         <div className="grid grid-cols-2 gap-3">
           <label className="space-y-1 block">
             <span>Ukuran Kertas</span>
-            <select
+              <select
               value={score.kertas}
               onChange={(e) => onUpdatePaper({ kertas: e.target.value as Score['kertas'] })}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
-              <option value="A4">A4</option>
-              <option value="F4">F4 (Folio)</option>
-              <option value="Letter">Letter</option>
+              {PAPER_OPTIONS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
             </select>
           </label>
           <label className="space-y-1 block">
@@ -1012,6 +1015,98 @@ export function TourOverlay({
             Lanjut
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+/* 13. DriveConfirmModal */
+export interface DriveConfirmPending {
+  action: 'overwrite' | 'delete';
+  items: Array<{ id: string; title: string; driveFileId: string; fileName?: string; score?: Score }>;
+}
+
+export function DriveConfirmModal({
+  pending,
+  busy = false,
+  onConfirm,
+  onCancel,
+}: {
+  pending: DriveConfirmPending;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const isDelete = pending.action === 'delete';
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Konfirmasi Perubahan File Google Drive"
+      className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle
+            className={`w-5 h-5 shrink-0 ${
+              isDelete
+                ? 'text-[#DC2626] dark:text-[#F08A80]'
+                : 'text-[#B45309] dark:text-[#F0C070]'
+            }`}
+          />
+          <div className="space-y-1">
+            <h2 className="font-display text-lg font-bold">
+              {isDelete
+                ? 'Hapus File dari Google Drive?'
+                : 'Perbarui File yang Sudah Ada di Google Drive?'}
+            </h2>
+            <p className="text-[#526075] dark:text-[#B5AB9C] leading-relaxed">
+              {isDelete
+                ? 'File berikut sudah ada di folder Laras Etam Google Drive Anda dan akan dipindahkan/dihapus permanen:'
+                : 'File berikut sudah ada di folder Laras Etam Google Drive Anda. Konfirmasi untuk menimpa versi di Drive dengan suntingan lokal terbaru:'}
+            </p>
+          </div>
+        </div>
+
+        <ul className="max-h-40 overflow-y-auto rounded-xl bg-[#EEF1F6] dark:bg-[#27221C] p-3 space-y-1.5">
+          {pending.items.map((item) => (
+            <li key={item.driveFileId} className="flex items-center justify-between gap-2">
+              <span className="font-semibold truncate">{item.title}</span>
+              {item.fileName && (
+                <span className="text-[10px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] truncate max-w-[170px]">
+                  {item.fileName}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onCancel}
+            className="px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className={`px-4 py-2 rounded-lg text-white font-semibold disabled:opacity-50 ${
+              isDelete
+                ? 'bg-[#DC2626] hover:bg-[#B91C1C]'
+                : 'bg-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
+            }`}
+          >
+            {busy
+              ? 'Memproses...'
+              : isDelete
+              ? 'Ya, Hapus dari Drive'
+              : 'Ya, Perbarui di Drive'}
+          </button>
+        </div>
       </div>
     </div>
   );

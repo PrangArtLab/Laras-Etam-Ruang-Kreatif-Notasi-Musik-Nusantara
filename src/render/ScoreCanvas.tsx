@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Copy,
   CornerDownLeft,
@@ -23,6 +23,7 @@ import {
   Token,
 } from '../model/types';
 import { getEffectiveSistemNada, isTwoRowInstrument } from '../model/migration';
+import { getPaperPixels, MM_TO_PX_96 } from '../model/paper';
 import {
   formatScoreLarasPathetLabel,
   resolveEffectiveSectionTimeSignature,
@@ -110,6 +111,7 @@ interface ScoreCanvasProps {
     bagianIdx?: number,
     gatraIdx?: number
   ) => void;
+  onViewportMeasure?: (size: { width: number; height: number }) => void;
 }
 
 const KOLOTOMIK_BADGES: Record<string, string> = {
@@ -752,8 +754,52 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   onUpdateInstrumentLabel,
   onOpenHeaderModal,
   onOpenBiramaModal,
+  onViewportMeasure,
 }) => {
   const lyricInputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const [measuredSheetHeight, setMeasuredSheetHeight] = useState<number>(0);
+
+  const paperPx = useMemo(
+    () => getPaperPixels(score.kertas, score.orientasi ?? 'portrait', 96),
+    [score.kertas, score.orientasi]
+  );
+  const marginPx = Math.max(18, Math.round((score.marginMm ?? 15) * MM_TO_PX_96));
+
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp || !onViewportMeasure) return;
+    const report = () => {
+      onViewportMeasure({ width: vp.clientWidth, height: vp.clientHeight });
+    };
+    report();
+    if (typeof ResizeObserver === 'undefined') return;
+    const obs = new ResizeObserver(report);
+    obs.observe(vp);
+    return () => obs.disconnect();
+  }, [onViewportMeasure]);
+
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!el) return;
+    const updateH = () => {
+      setMeasuredSheetHeight(el.scrollHeight || el.offsetHeight || paperPx.heightPx);
+    };
+    updateH();
+    if (typeof ResizeObserver === 'undefined') return;
+    const obs = new ResizeObserver(updateH);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [paperPx.heightPx, score.bagian, viewMode]);
+
+  useEffect(() => {
+    if (!playingAddress || !viewportRef.current) return;
+    const activeEl = viewportRef.current.querySelector<HTMLElement>('[data-playing-cell="true"]');
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    }
+  }, [playingAddress]);
 
   const deskBgClass =
     deskTexture === 'kayu'
@@ -861,19 +907,81 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
     });
   };
 
+  const scaleFactor = Math.max(0.5, Math.min(2, zoomPercent / 100));
+  const isPanorama = viewMode === 'panorama';
+  const effectiveSheetHeight = Math.max(paperPx.heightPx, measuredSheetHeight || paperPx.heightPx);
+  const estimatedPageCount = isPanorama
+    ? 1
+    : Math.max(1, Math.ceil(effectiveSheetHeight / Math.max(1, paperPx.heightPx)));
+
   return (
     <div
-      className={`flex-1 overflow-auto p-2.5 sm:p-4 md:p-8 ${deskBgClass} print:bg-white print:p-0`}
+      ref={viewportRef}
+      className={`flex-1 overflow-auto p-3 sm:p-5 md:p-8 ${deskBgClass} print:bg-white print:p-0`}
     >
       <div
-        className={`mx-auto ${sheetWidthClass} bg-white dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] shadow-sm rounded-xl sm:rounded-md p-4 sm:p-6 md:p-10 print-sheet ${
-          score.aturanUkiran?.cetakHitamPutih !== false ? 'print-bw' : ''
-        }`}
-        style={{
-          transform: zoomPercent !== 100 ? `scale(${zoomPercent / 100})` : undefined,
-          transformOrigin: 'top center',
-        }}
+        className={isPanorama ? 'mx-auto w-max' : 'mx-auto'}
+        style={
+          isPanorama
+            ? undefined
+            : {
+                width: `${Math.round(paperPx.widthPx * scaleFactor)}px`,
+                minHeight: `${Math.round(effectiveSheetHeight * scaleFactor)}px`,
+              }
+        }
       >
+        <div
+          ref={sheetRef}
+          className={`relative bg-white dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] shadow-sm rounded-sm print-sheet ${
+            score.aturanUkiran?.cetakHitamPutih !== false ? 'print-bw' : ''
+          }`}
+          style={{
+            width: isPanorama ? 'max-content' : `${paperPx.widthPx}px`,
+            minWidth: isPanorama ? `${paperPx.widthPx}px` : undefined,
+            minHeight: `${paperPx.heightPx}px`,
+            padding: `${marginPx}px`,
+            transform: scaleFactor !== 1 ? `scale(${scaleFactor})` : undefined,
+            transformOrigin: 'top left',
+          }}
+        >
+          {/* Penanda ukuran kertas & halaman (layar saja) */}
+          <div className="no-print absolute top-2 right-3 text-[10px] font-mono-tabular text-[#94A3B8] dark:text-[#6B6257] select-none pointer-events-none">
+            {score.kertas} {score.orientasi === 'landscape' ? 'Lanskap' : 'Potret'} · {estimatedPageCount} hal
+          </div>
+
+          {/* Garis Panduan Margin (opsional, tidak tercetak) */}
+          {!isPanorama && score.tampilkanGarisMargin !== false && (
+            <div
+              aria-hidden="true"
+              className="no-print pointer-events-none absolute border border-dashed border-[#94A3B8]/35 dark:border-[#6B6257]/35"
+              style={{
+                top: `${marginPx}px`,
+                right: `${marginPx}px`,
+                bottom: `${marginPx}px`,
+                left: `${marginPx}px`,
+              }}
+            />
+          )}
+
+          {/* Indikator Visual Batas Halaman */}
+          {!isPanorama &&
+            estimatedPageCount > 1 &&
+            Array.from({ length: estimatedPageCount - 1 }).map((_, pageIdx) => {
+              const yPos = (pageIdx + 1) * paperPx.heightPx;
+              return (
+                <div
+                  key={`page_break_${pageIdx}`}
+                  aria-hidden="true"
+                  className="no-print pointer-events-none absolute left-0 right-0 flex items-center justify-center"
+                  style={{ top: `${yPos}px` }}
+                >
+                  <div className="w-full border-t border-dashed border-[#B45309]/45 dark:border-[#E2A875]/40" />
+                  <span className="absolute px-2 py-0.5 rounded bg-white/95 dark:bg-[#1A1815]/95 border border-[#E2E6EE] dark:border-[#3A342C] text-[9px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
+                    Batas Halaman {pageIdx + 1} → {pageIdx + 2}
+                  </span>
+                </div>
+              );
+            })}
         {/* Header Partitur (Tata Letak Bersih ala Sibelius: Judul Tengah, Lirik/Tempo/Nada Dasar Kiri, Komposer/Arranger Kanan) */}
         {score.tampilkanHeaderCetak !== false && (
           <header className="border-b border-[#E2E6EE] dark:border-[#322D27] pb-4 mb-6 space-y-3">
@@ -1384,6 +1492,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
 
                                                 <button
                                                   type="button"
+                                                  data-playing-cell={playing ? 'true' : undefined}
                                                   onClick={(e) => onSelectCell(addr, e.shiftKey)}
                                                   className={`relative w-10 min-h-[38px] rounded flex flex-col items-center justify-center transition-colors focus:outline-none ${
                                                     playing
@@ -1766,6 +1875,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
             <span className="shrink-0 font-mono-tabular">Laras Etam</span>
           )}
         </footer>
+        </div>
       </div>
     </div>
   );

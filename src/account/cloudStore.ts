@@ -23,7 +23,11 @@ import {
 } from '../model/types';
 import { genId, migrateScoreToCurrentVersion } from '../model/migration';
 import { getFirebaseDb, handleFirestoreError, OperationType } from './firebaseClient';
-import { reauthenticateCurrentUser } from './authService';
+import { clearVerifiedSessionCache, clearCachedDriveAccessToken, reauthenticateCurrentUser } from './authService';
+
+function isBrowserOnline(): boolean {
+  return typeof navigator === 'undefined' ? true : navigator.onLine;
+}
 
 const CHUNK_THRESHOLD_BYTES = 700 * 1024; // 700 KB sesuai aturan keamanan & spesifikasi
 const ensuredProfileSessions = new Map<string, { displayName: string; email: string }>();
@@ -87,7 +91,7 @@ function toMillis(ts: unknown): number {
 }
 
 export async function ensureUserProfileDoc(user: User): Promise<void> {
-  if (!user.emailVerified) return;
+  if (!user.emailVerified || !isBrowserOnline()) return;
   const nextName = (user.displayName || 'Pengguna Laras Etam').slice(0, 120);
   const nextEmail = (user.email || '').slice(0, 200);
   const cached = ensuredProfileSessions.get(user.uid);
@@ -131,6 +135,9 @@ export async function saveProjectToCloud(user: User, score: Score): Promise<void
   if (!user.emailVerified) {
     throw new Error('Verifikasi email diperlukan sebelum menyimpan ke Cloud.');
   }
+  if (!isBrowserOnline()) {
+    throw new Error('Perangkat sedang luring. Perubahan disimpan secara lokal.');
+  }
   const db = getFirebaseDb();
   const projectId = sanitizeDocId(score.id, 'score');
   const docPath = `users/${user.uid}/projects/${projectId}`;
@@ -155,7 +162,7 @@ export async function saveProjectToCloud(user: User, score: Score): Promise<void
       versi: Math.max(1, Math.min(10, Number(cleanScore.versi) || 3)),
       notasi: normalizeCloudNotasi(cleanScore.notasi),
       laras: cleanScore.laras,
-      pathet: cleanScore.pathet,
+      pathet: cleanScore.pathet || 'none',
       isi: isiToStore,
       chunkedBagian: needsChunking,
       bagianIds,
@@ -207,12 +214,70 @@ export async function saveProjectToCloud(user: User, score: Score): Promise<void
   }
 }
 
+export async function fetchUserCloudProjectsOnce(user: User): Promise<CloudProjectRecord[]> {
+  if (!user.emailVerified || !isBrowserOnline()) {
+    return [];
+  }
+  const db = getFirebaseDb();
+  const colPath = `users/${user.uid}/projects`;
+  try {
+    const snap = await getDocs(query(collection(db, 'users', user.uid, 'projects'), limit(50)));
+    const list: CloudProjectRecord[] = [];
+    for (const docSnap of snap.docs) {
+      knownCloudProjectKeys.add(`${user.uid}:${docSnap.id}`);
+      const d = docSnap.data();
+      const rawScore = (d.isi ?? {}) as Record<string, unknown>;
+      if (d.chunkedBagian) {
+        try {
+          const chunksSnap = await getDocs(
+            query(
+              collection(db, 'users', user.uid, 'projects', docSnap.id, 'bagian'),
+              limit(100)
+            )
+          );
+          const chunks: Array<{ urutan: number; data: ScoreSection }> = [];
+          chunksSnap.forEach((c) => {
+            const cd = c.data();
+            chunks.push({
+              urutan: Number(cd.urutan ?? 0),
+              data: cd.data as ScoreSection,
+            });
+          });
+          chunks.sort((a, b) => a.urutan - b.urutan);
+          rawScore.bagian = chunks.map((c) => c.data);
+        } catch {
+          // Abaikan error chunk bila masih offline sebagian
+        }
+      }
+
+      const score = migrateScoreToCurrentVersion({ ...rawScore, id: docSnap.id });
+      const rawPathet = String(d.pathet ?? score.pathet ?? '');
+      list.push({
+        projectId: docSnap.id,
+        judul: String(d.judul ?? score.judul),
+        versi: Number(d.versi ?? score.versi),
+        notasi: String(d.notasi ?? score.notasi),
+        laras: String(d.laras ?? score.laras),
+        pathet: rawPathet === 'none' ? '' : rawPathet,
+        updatedAtMs: toMillis(d.updatedAt),
+        hasPendingWrites: docSnap.metadata.hasPendingWrites,
+        fromCache: docSnap.metadata.fromCache,
+        score,
+      });
+    }
+    list.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, colPath);
+  }
+}
+
 export function subscribeUserCloudProjects(
   user: User,
   onData: (records: CloudProjectRecord[]) => void,
   onError?: (message: string) => void
 ): () => void {
-  if (!user.emailVerified) {
+  if (!user.emailVerified || !isBrowserOnline()) {
     onData([]);
     return () => {};
   }
@@ -254,13 +319,14 @@ export function subscribeUserCloudProjects(
           }
 
           const score = migrateScoreToCurrentVersion({ ...rawScore, id: docSnap.id });
+          const rawPathet = String(d.pathet ?? score.pathet ?? '');
           list.push({
             projectId: docSnap.id,
             judul: String(d.judul ?? score.judul),
             versi: Number(d.versi ?? score.versi),
             notasi: String(d.notasi ?? score.notasi),
             laras: String(d.laras ?? score.laras),
-            pathet: String(d.pathet ?? score.pathet),
+            pathet: rawPathet === 'none' ? '' : rawPathet,
             updatedAtMs: toMillis(d.updatedAt),
             hasPendingWrites: docSnap.metadata.hasPendingWrites,
             fromCache: docSnap.metadata.fromCache,
@@ -279,6 +345,7 @@ export function subscribeUserCloudProjects(
 }
 
 export async function deleteProjectFromCloud(user: User, projectId: string): Promise<void> {
+  if (!user.emailVerified || !isBrowserOnline()) return;
   const db = getFirebaseDb();
   const safeId = sanitizeDocId(projectId, 'score');
   const path = `users/${user.uid}/projects/${safeId}`;
@@ -301,7 +368,7 @@ export async function saveUserSettingsDoc(
   docType: 'preferences' | 'shortcuts' | 'motifs' | 'styles',
   payload: Record<string, unknown>
 ): Promise<void> {
-  if (!user.emailVerified) return;
+  if (!user.emailVerified || !isBrowserOnline()) return;
   const db = getFirebaseDb();
   const path = `users/${user.uid}/settings/${docType}`;
   try {
@@ -320,7 +387,7 @@ export async function loadUserSettingsBundle(user: User): Promise<{
   shortcuts?: Partial<EditorShortcutMap>;
   motifs?: MotifItem[];
 }> {
-  if (!user.emailVerified) return {};
+  if (!user.emailVerified || !isBrowserOnline()) return {};
   const db = getFirebaseDb();
   const path = `users/${user.uid}/settings`;
   try {
@@ -348,7 +415,7 @@ export async function loadUserSettingsBundle(user: User): Promise<{
 }
 
 export async function loadPerangkatFromCloud(user: User): Promise<PerangkatProfile[]> {
-  if (!user.emailVerified) return [];
+  if (!user.emailVerified || !isBrowserOnline()) return [];
   const db = getFirebaseDb();
   const path = `users/${user.uid}/perangkat`;
   try {
@@ -374,7 +441,7 @@ export async function savePerangkatToCloud(
   user: User,
   profile: PerangkatProfile
 ): Promise<void> {
-  if (!user.emailVerified) return;
+  if (!user.emailVerified || !isBrowserOnline()) return;
   const db = getFirebaseDb();
   const safeId = sanitizeDocId(profile.id, 'perangkat');
   const path = `users/${user.uid}/perangkat/${safeId}`;
@@ -474,5 +541,7 @@ export async function deleteAccountAndAllData(
   for (const per of perangkatSnap.docs) await deleteDoc(per.ref);
 
   await deleteDoc(doc(db, 'users', uid));
+  clearCachedDriveAccessToken();
+  clearVerifiedSessionCache();
   await deleteUser(user);
 }
