@@ -816,3 +816,94 @@ export function evaluateNotAngkaTextBar(
     noteNames,
   };
 }
+
+export interface KepatihanTempoTermSpec {
+  istilah: string;
+  bpm: number;
+  keterangan: string;
+}
+
+export const KEPATIHAN_TEMPO_TERMS: KepatihanTempoTermSpec[] = [
+  { istilah: 'Tamban', bpm: 52, keterangan: 'Sangat lambat / luruh' },
+  { istilah: 'Anteng', bpm: 58, keterangan: 'Tenang dan khidmat' },
+  { istilah: 'Ketawang', bpm: 62, keterangan: 'Sedang tenang (Ketawang)' },
+  { istilah: 'Ladrang', bpm: 66, keterangan: 'Baku Ladrang' },
+  { istilah: 'Sedeng', bpm: 74, keterangan: 'Kecepatan sedang' },
+  { istilah: 'Kembang Tiba', bpm: 80, keterangan: 'Agak mengalir' },
+  { istilah: 'Lancar', bpm: 92, keterangan: 'Mengalir mantap (Lancaran)' },
+  { istilah: 'Srepegan', bpm: 116, keterangan: 'Sigap / dramatik' },
+  { istilah: 'Seseg', bpm: 124, keterangan: 'Mempercepat / klimaks' },
+  { istilah: 'Gobyog', bpm: 132, keterangan: 'Cepat dan meriah' },
+];
+
+export function getKepatihanTempoInfo(istilah?: string): KepatihanTempoTermSpec | undefined {
+  if (!istilah) return undefined;
+  return KEPATIHAN_TEMPO_TERMS.find((t) => t.istilah.toLowerCase() === istilah.toLowerCase());
+}
+
+export interface KepatihanKeyOption {
+  id: string;
+  label: string;
+  nadaDasar: string;
+}
+
+export const KEPATIHAN_KEY_OPTIONS: KepatihanKeyOption[] = [
+  { id: 'kep_tumbuk_nem', label: 'Tumbuk Nĕm (6)', nadaDasar: 'G3' },
+  { id: 'kep_tumbuk_lima', label: 'Tumbuk Limå (5)', nadaDasar: 'F3' },
+  { id: 'kep_tumbuk_barang', label: 'Tumbuk Barang (7)', nadaDasar: 'A3' },
+  { id: 'kep_barang', label: 'Barang (7)', nadaDasar: 'A3' },
+  { id: 'kep_bem', label: 'Bĕm / Pĕnĕngah (1)', nadaDasar: 'C4' },
+  { id: 'kep_nem', label: 'Nĕm (6)', nadaDasar: 'G3' },
+  { id: 'kep_sanga', label: 'Sångå (5)', nadaDasar: 'F3' },
+  { id: 'kep_manyura', label: 'Manyurå (6)', nadaDasar: 'A3' },
+  { id: 'kep_lima', label: 'Limå (5)', nadaDasar: 'F3' },
+];
+
+export const PATHET_LABELS_ID: Record<string, string> = {
+  lima: 'Limå',
+  nem: 'Nĕm',
+  barang: 'Barang',
+  manyura: 'Manyurå',
+  sanga: 'Sångå',
+  bem: 'Bĕm',
+};
+
+export function getValidPathetsForLarasList(
+  larasList: Array<'pelog' | 'slendro'>
+): Array<{ id: 'lima' | 'nem' | 'barang' | 'manyura' | 'sanga'; label: string }> {
+  const valid = new Set<'lima' | 'nem' | 'barang' | 'manyura' | 'sanga'>();
+  const effective = larasList.length > 0 ? larasList : (['pelog', 'slendro'] as const);
+  for (const l of effective) {
+    if (l === 'pelog') {
+      valid.add('lima');
+      valid.add('nem');
+      valid.add('barang');
+    } else if (l === 'slendro') {
+      valid.add('manyura');
+      valid.add('sanga');
+      valid.add('nem');
+    }
+  }
+  const order: Array<'lima' | 'nem' | 'barang' | 'sanga' | 'manyura'> = [
+    'lima',
+    'nem',
+    'barang',
+    'sanga',
+    'manyura',
+  ];
+  return order
+    .filter((id) => valid.has(id))
+    .map((id) => ({ id, label: PATHET_LABELS_ID[id] ?? id }));
+}
+
+export function dedupeScoresById(scores: Score[]): Score[] {
+  const seen = new Set<string>();
+  const out: Score[] = [];
+  for (const s of scores) {
+    if (!s?.id || seen.has(s.id)) continue;
+    seen.add(s.id);
+    out.push(s);
+  }
+  return out;
+}
+

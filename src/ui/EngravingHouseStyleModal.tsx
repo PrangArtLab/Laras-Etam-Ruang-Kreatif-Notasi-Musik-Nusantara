@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { RotateCcw, Sliders, X } from 'lucide-react';
 import { EditorPreferences, EngravingRules, Score } from '../model/types';
 import { createDefaultEngravingRules } from '../model/migration';
+import { resolveNotationContext } from '../model/notationContext';
 
 interface EngravingHouseStyleModalProps {
   score: Score;
@@ -20,6 +21,11 @@ export function EngravingHouseStyleModal({
   onNotify,
   onClose,
 }: EngravingHouseStyleModalProps) {
+  const ctx = resolveNotationContext(score);
+  const showAngkaTypography = score.notasi !== 'kepatihan';
+  const showKepatihanTypography = score.notasi !== 'angka';
+  const unitLabel = ctx.isBlendScore ? 'Gatra / Birama' : ctx.terms.unitSingular;
+
   const [rules, setRules] = useState<EngravingRules>(() => ({
     ...createDefaultEngravingRules(),
     ...(score.aturanUkiran ?? {}),
@@ -58,7 +64,7 @@ export function EngravingHouseStyleModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="space-y-1 block">
-            <span>Gatra per Baris</span>
+            <span>{unitLabel} per Baris</span>
             <input
               type="number"
               min={2}
@@ -70,7 +76,7 @@ export function EngravingHouseStyleModal({
           </label>
 
           <label className="space-y-1 block">
-            <span>Tinggi Garis Lirik / Teks</span>
+            <span>Tinggi Garis {ctx.terms.vocalText} / Teks</span>
             <select
               value={rules.lineHeightMode}
               onChange={(e) =>
@@ -141,50 +147,54 @@ export function EngravingHouseStyleModal({
             />
           </label>
 
-          <label className="space-y-1 block">
-            <span>Posisi Garis Durasi (Not Angka)</span>
-            <select
-              value={prefs.posisiGarisDurasi ?? 'bawah'}
-              onChange={(e) =>
-                onUpdatePrefs({ posisiGarisDurasi: e.target.value as 'bawah' | 'atas' })
-              }
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              <option value="bawah">Di Bawah Nada (Standar)</option>
-              <option value="atas">Di Atas Nada</option>
-            </select>
-          </label>
+          {showAngkaTypography && (
+            <>
+              <label className="space-y-1 block">
+                <span>Posisi Garis Durasi (Not Angka)</span>
+                <select
+                  value={prefs.posisiGarisDurasi ?? 'bawah'}
+                  onChange={(e) =>
+                    onUpdatePrefs({ posisiGarisDurasi: e.target.value as 'bawah' | 'atas' })
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                >
+                  <option value="bawah">Di Bawah Nada (Standar)</option>
+                  <option value="atas">Di Atas Nada</option>
+                </select>
+              </label>
 
-          <label className="space-y-1 block">
-            <span>Gaya Oktaf (Not Angka)</span>
-            <select
-              value={prefs.gayaOktaf ?? 'titik'}
-              onChange={(e) =>
-                onUpdatePrefs({ gayaOktaf: e.target.value as 'titik' | 'garis' })
-              }
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              <option value="titik">Titik (•)</option>
-              <option value="garis">Garis Horizontal (ˉ / ˍ)</option>
-            </select>
-          </label>
+              <label className="space-y-1 block">
+                <span>Gaya Oktaf (Not Angka)</span>
+                <select
+                  value={prefs.gayaOktaf ?? 'titik'}
+                  onChange={(e) =>
+                    onUpdatePrefs({ gayaOktaf: e.target.value as 'titik' | 'garis' })
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                >
+                  <option value="titik">Titik (•)</option>
+                  <option value="garis">Garis Horizontal (ˉ / ˍ)</option>
+                </select>
+              </label>
 
-          <label className="space-y-1 block sm:col-span-2">
-            <span>Ukuran Huruf Notasi (Not Angka)</span>
-            <select
-              value={prefs.ukuranHurufNotasi ?? 'sedang'}
-              onChange={(e) =>
-                onUpdatePrefs({
-                  ukuranHurufNotasi: e.target.value as 'kecil' | 'sedang' | 'besar',
-                })
-              }
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              <option value="kecil">Kecil</option>
-              <option value="sedang">Sedang (Standar)</option>
-              <option value="besar">Besar</option>
-            </select>
-          </label>
+              <label className="space-y-1 block sm:col-span-2">
+                <span>Ukuran Huruf Notasi (Not Angka)</span>
+                <select
+                  value={prefs.ukuranHurufNotasi ?? 'sedang'}
+                  onChange={(e) =>
+                    onUpdatePrefs({
+                      ukuranHurufNotasi: e.target.value as 'kecil' | 'sedang' | 'besar',
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                >
+                  <option value="kecil">Kecil</option>
+                  <option value="sedang">Sedang (Standar)</option>
+                  <option value="besar">Besar</option>
+                </select>
+              </label>
+            </>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C]">
@@ -194,7 +204,7 @@ export function EngravingHouseStyleModal({
               checked={rules.tampilkanNomorGatra}
               onChange={(e) => setRules({ ...rules, tampilkanNomorGatra: e.target.checked })}
             />
-            <span>Tampilkan Nomor Gatra</span>
+            <span>Tampilkan Nomor {unitLabel}</span>
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -202,7 +212,7 @@ export function EngravingHouseStyleModal({
               checked={rules.resetNomorGatraPerBagian}
               onChange={(e) => setRules({ ...rules, resetNomorGatraPerBagian: e.target.checked })}
             />
-            <span>Ulang Nomor Gatra Tiap Bagian</span>
+            <span>Ulang Nomor {unitLabel} Tiap Bagian</span>
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -212,14 +222,16 @@ export function EngravingHouseStyleModal({
             />
             <span>Cetak Hitam-Putih Tajam</span>
           </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={prefs.aktifkanSs01}
-              onChange={(e) => onUpdatePrefs({ aktifkanSs01: e.target.checked })}
-            />
-            <span>Kolotomik ss01 (Tanpa Angka)</span>
-          </label>
+          {showKepatihanTypography && (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={prefs.aktifkanSs01}
+                onChange={(e) => onUpdatePrefs({ aktifkanSs01: e.target.checked })}
+              />
+              <span>Kolotomik ss01 (Tanpa Angka)</span>
+            </label>
+          )}
         </div>
 
         <div className="flex items-center justify-between pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C]">

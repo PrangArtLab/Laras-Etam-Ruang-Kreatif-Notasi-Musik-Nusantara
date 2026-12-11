@@ -204,17 +204,17 @@ export function TopBar({
               <button
                 type="button"
                 onClick={() => setEditingTitle(true)}
-                title="Klik untuk mengganti judul gending"
+                title="Klik untuk mengganti judul"
                 className="text-xs font-semibold truncate max-w-[200px] px-2.5 py-1 rounded-lg hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
               >
-                {scoreTitle || 'Gending Tanpa Judul'}
+                {scoreTitle || 'Gending/Partitur Tanpa Judul'}
               </button>
             )}
             <span className="text-[11px] text-[#526075] dark:text-[#AEA598] whitespace-nowrap">
               {saveStatusText}
               {localFileName ? ` · ${localFileName}` : ''}
             </span>
-            {onOpenBirama && biramaLabel && (
+            {onOpenBirama && biramaLabel && notationMode !== 'kepatihan' && (
               <button
                 type="button"
                 onClick={onOpenBirama}
@@ -229,24 +229,30 @@ export function TopBar({
               <div className="hidden xl:inline-flex rounded-lg border border-[#E2E6EE] dark:border-[#322D27] overflow-hidden shrink-0">
                 {(
                   [
-                    ['angka', 'Angka'],
                     ['kepatihan', 'Kepatihan'],
-                    ['ganda', 'Ganda'],
+                    ['angka', 'Angka'],
+                    ['gabungan', 'Blend'],
                   ] as const
-                ).map(([m, lbl]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => onChangeNotasi(m)}
-                    className={`px-2 py-1 text-[11px] font-medium whitespace-nowrap ${
-                      notationMode === m
-                        ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E]'
-                        : 'bg-white dark:bg-[#1A1815] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
+                ).map(([m, lbl]) => {
+                  const isActive =
+                    m === 'gabungan'
+                      ? notationMode === 'gabungan' || notationMode === 'ganda' || notationMode === 'umum'
+                      : notationMode === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => onChangeNotasi(m)}
+                      className={`px-2 py-1 text-[11px] font-medium whitespace-nowrap ${
+                        isActive
+                          ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E]'
+                          : 'bg-white dark:bg-[#1A1815] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  );
+                })}
               </div>
             )}
             {onOpenCustomStudio && (

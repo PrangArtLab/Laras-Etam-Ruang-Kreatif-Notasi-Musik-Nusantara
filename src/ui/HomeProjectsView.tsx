@@ -15,6 +15,7 @@ import {
 import { Laras, NotationMode, Score } from '../model/types';
 import { BUILTIN_PRESETS } from '../model/presets';
 import { genId } from '../model/migration';
+import { formatScoreSummaryMeta } from '../model/notationContext';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
 
 interface HomeProjectsViewProps {
@@ -203,7 +204,7 @@ export function HomeProjectsView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari judul gending..."
+                placeholder="Cari judul partitur atau gending..."
                 className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] focus:outline-none focus:border-[#18181B] dark:focus:border-[#E2A875]"
               />
             </div>
@@ -216,6 +217,7 @@ export function HomeProjectsView({
               <option value="semua">Semua Notasi</option>
               <option value="kepatihan">Kepatihan</option>
               <option value="angka">Not Angka</option>
+              <option value="gabungan">Blend</option>
               <option value="ganda">Ganda</option>
             </select>
             <select
@@ -276,10 +278,6 @@ export function HomeProjectsView({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredProjects.map((score) => {
               const isCurrent = score.id === currentScoreId;
-              const gatraCount = score.bagian.reduce(
-                (sum, b) => sum + (b.instrumen[0]?.gatra.length ?? 0),
-                0
-              );
               return (
                 <div
                   key={score.id}
@@ -292,7 +290,7 @@ export function HomeProjectsView({
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-display font-bold text-lg leading-snug truncate text-[#0F172A] dark:text-[#F3EFE8]">
-                        {score.judul || 'Gending Tanpa Judul'}
+                        {score.judul || 'Partitur Tanpa Judul'}
                       </h3>
                       <span
                         title={isCloudUser ? 'Tersinkron di Cloud' : 'Tersimpan Lokal'}
@@ -307,13 +305,7 @@ export function HomeProjectsView({
                       </span>
                     </div>
                     <p className="text-xs text-[#526075] dark:text-[#AEA598] font-mono-tabular">
-                      {score.notasi === 'kepatihan'
-                        ? 'Kepatihan'
-                        : score.notasi === 'ganda'
-                        ? 'Ganda'
-                        : 'Not Angka'}{' '}
-                      · {score.laras === 'slendro' ? 'Sléndro' : 'Pélog'}{' '}
-                      <span className="capitalize">{score.pathet}</span> · {gatraCount} Gatra
+                      {formatScoreSummaryMeta(score)}
                     </p>
                   </div>
 

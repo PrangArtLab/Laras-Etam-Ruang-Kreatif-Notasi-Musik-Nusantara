@@ -10,12 +10,17 @@ import {
   SistemNada,
 } from '../model/types';
 import { DEFAULT_ENGRAVING_RULES, getEffectiveSistemNada } from '../model/migration';
+import { parseTimeSignatureString } from '../model/timeSignature';
 import {
   findKeySignatureByDo,
   findKeySignatureBySpec,
   findTempoTermByBpm,
   formatKeySignatureLabel,
+  getKepatihanTempoInfo,
   getTempoTermInfo,
+  getValidPathetsForLarasList,
+  KEPATIHAN_KEY_OPTIONS,
+  KEPATIHAN_TEMPO_TERMS,
   KEY_SIGNATURES,
   TEMPO_TERMS,
 } from '../notasi/teoriAngka';
@@ -48,25 +53,32 @@ export function ScoreHeaderModal({
 }: ScoreHeaderModalProps) {
   const initialKeySpec = score.tandaKunci
     ? findKeySignatureBySpec(score.tandaKunci.jumlah, score.tandaKunci.jenis)
-    : findKeySignatureByDo(score.nadaDasar || 'C4');
+    : score.nadaDasar
+    ? findKeySignatureByDo(score.nadaDasar)
+    : undefined;
 
   const [judul, setJudul] = useState(score.judul);
   const [subjudul, setSubjudul] = useState(score.subjudul ?? '');
   const [pengarang, setPengarang] = useState(score.pengarang ?? '');
+  const [penulisLirik, setPenulisLirik] = useState(score.penulisLirik ?? '');
+  const [arranger, setArranger] = useState(score.arranger ?? '');
+  const [hakCipta, setHakCipta] = useState(score.hakCipta ?? '');
   const [sumber, setSumber] = useState(score.sumber ?? '');
   const [notasi, setNotasi] = useState<NotationMode>(score.notasi);
   const [sistemNada, setSistemNada] = useState<SistemNada>(getEffectiveSistemNada(score));
+  const [larasCampuran, setLarasCampuran] = useState<Laras[]>(
+    score.larasCampuran && score.larasCampuran.length > 0 ? score.larasCampuran : [score.laras]
+  );
   const [pathet, setPathet] = useState<Pathet>(score.pathet);
   const [irama, setIrama] = useState<Irama>(score.irama);
-  const [keySigId, setKeySigId] = useState(initialKeySpec.id);
+  const [keySigId, setKeySigId] = useState(score.tandaKunci ? initialKeySpec?.id ?? '0n' : '');
+  const [kepatihanKey, setKepatihanKey] = useState(score.tandaKunciKepatihan ?? '');
   const [modeTonic, setModeTonic] = useState<'mayor' | 'minor'>(score.modeTonic ?? 'mayor');
-  const [nadaDasar, setNadaDasar] = useState(score.nadaDasar || initialKeySpec.nadaDasar);
+  const [nadaDasar, setNadaDasar] = useState(score.nadaDasar || 'C4');
   const [tempo, setTempo] = useState(score.tempo);
-  const [tempoIstilah, setTempoIstilah] = useState(
-    score.tempoIstilah || findTempoTermByBpm(score.tempo).istilah
-  );
+  const [tempoIstilah, setTempoIstilah] = useState(score.tempoIstilah ?? '');
   const [birama, setBirama] = useState(score.birama);
-  const [bentukNama, setBentukNama] = useState(score.bentukGendhing.nama ?? 'Ladrang');
+  const [bentukNama, setBentukNama] = useState(score.bentukGendhing.nama ?? '');
   const [tampilkanHeaderPathet, setTampilkanHeaderPathet] = useState(
     score.aturanUkiran?.tampilkanHeaderPathet ?? true
   );
@@ -74,36 +86,73 @@ export function ScoreHeaderModal({
     score.aturanUkiran?.tampilkanKreditFont ?? true
   );
 
-  const selectedKeySpec = KEY_SIGNATURES.find((k) => k.id === keySigId) ?? initialKeySpec;
-  const selectedTempoInfo = getTempoTermInfo(tempoIstilah) ?? findTempoTermByBpm(tempo);
+  const selectedKeySpec = KEY_SIGNATURES.find((k) => k.id === keySigId);
+  const selectedTempoInfo =
+    (tempoIstilah ? getTempoTermInfo(tempoIstilah) : undefined) ?? findTempoTermByBpm(tempo);
+  const showPathet = notasi !== 'angka';
+  const validPathets = getValidPathetsForLarasList(larasCampuran);
+
+  const toggleLarasCampuran = (lr: Laras) => {
+    setLarasCampuran((prev) => {
+      const next = prev.includes(lr) ? prev.filter((x) => x !== lr) : [...prev, lr];
+      const allowed = new Set<string>(getValidPathetsForLarasList(next).map((p) => p.id));
+      if (pathet && !allowed.has(pathet)) {
+        setPathet('');
+      }
+      if (next[0] && next[0] !== score.laras) {
+        onRequestChangeLaras(next[0]);
+      }
+      return next;
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const clampedTempo = Math.max(10, Math.min(240, tempo || 68));
+    const isKep = notasi === 'kepatihan';
+    const nextBirama = isKep ? '4/4' : birama.trim() || '4/4';
+    const nextBiramaSpec = isKep
+      ? { ...parseTimeSignatureString('4/4'), tampilkanSimbol: 'tersembunyi' as const }
+      : parseTimeSignatureString(nextBirama);
     onSave({
-      judul: judul.trim() || 'Gending Tanpa Judul',
+      judul: judul.trim() || 'Partitur Tanpa Judul',
       subjudul: subjudul.trim() || undefined,
       pengarang: pengarang.trim(),
+      penulisLirik: penulisLirik.trim() || undefined,
+      arranger: arranger.trim() || undefined,
+      hakCipta: hakCipta.trim() || undefined,
       sumber: sumber.trim(),
       notasi,
+      inputAktif: notasi === 'angka' ? 'angka' : notasi === 'kepatihan' ? 'kepatihan' : score.inputAktif,
+      larasCampuran,
       sistemNada,
-      pathet,
-      irama,
+      pathet: notasi === 'angka' ? '' : pathet,
+      irama: notasi === 'angka' ? '' : irama,
       nadaDasar,
-      tandaKunci: { jumlah: selectedKeySpec.jumlah, jenis: selectedKeySpec.jenis },
+      tandaKunci:
+        notasi === 'kepatihan'
+          ? undefined
+          : selectedKeySpec
+          ? { jumlah: selectedKeySpec.jumlah, jenis: selectedKeySpec.jenis }
+          : undefined,
+      tandaKunciKepatihan: notasi === 'angka' ? undefined : kepatihanKey || undefined,
       modeTonic,
       tempo: clampedTempo,
-      tempoIstilah,
-      birama: birama.trim() || '4/4',
-      bentukGendhing: BENTUK_PRESETS[bentukNama] ?? {
-        ...score.bentukGendhing,
-        nama: bentukNama,
-      },
+      tempoIstilah: tempoIstilah || undefined,
+      birama: nextBirama,
+      biramaSpec: nextBiramaSpec,
+      bentukGendhing:
+        notasi === 'angka'
+          ? { ...score.bentukGendhing, nama: '' }
+          : BENTUK_PRESETS[bentukNama] ?? {
+              ...score.bentukGendhing,
+              nama: bentukNama || undefined,
+            },
       aturanUkiran: {
         ...DEFAULT_ENGRAVING_RULES,
         ...(score.aturanUkiran ?? {}),
-        tampilkanHeaderPathet,
-        tampilkanKreditFont,
+        tampilkanHeaderPathet: notasi === 'angka' ? false : tampilkanHeaderPathet,
+        tampilkanKreditFont: notasi === 'angka' ? false : tampilkanKreditFont,
       },
     });
     onClose();
@@ -118,10 +167,10 @@ export function ScoreHeaderModal({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs"
+        className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs"
       >
         <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
-          <h2 className="font-display text-lg font-bold">Kepala Partitur &amp; Metadata</h2>
+          <h2 className="font-display text-lg font-bold">Kepala Partitur &amp; Info Karya</h2>
           <button
             type="button"
             onClick={onClose}
@@ -134,7 +183,13 @@ export function ScoreHeaderModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="sm:col-span-2 space-y-1 block">
-            <span className="font-medium">Judul Partitur / Gending</span>
+            <span className="font-medium">
+              {notasi === 'kepatihan'
+                ? 'Judul Gending (Tengah Atas)'
+                : notasi === 'angka'
+                ? 'Judul Lagu / Partitur (Tengah Atas)'
+                : 'Judul Partitur (Tengah Atas)'}
+            </span>
             <input
               type="text"
               required
@@ -145,27 +200,77 @@ export function ScoreHeaderModal({
           </label>
 
           <label className="sm:col-span-2 space-y-1 block">
-            <span className="font-medium">Subjudul / Keterangan Daerah</span>
+            <span className="font-medium">
+              {notasi === 'kepatihan'
+                ? 'Keterangan / Jenis Gending'
+                : 'Subjudul / Keterangan Daerah'}
+            </span>
             <input
               type="text"
               value={subjudul}
               onChange={(e) => setSubjudul(e.target.value)}
-              placeholder="Contoh: Musik Vokal Kaltim • Lagu Nasional • Aransemen Baru"
+              placeholder={
+                notasi === 'kepatihan'
+                  ? 'Contoh: Gendhing Karawitan Jawa • Gaya Surakarta / Yogyakarta'
+                  : 'Contoh: Lagu Nasional • Paduan Suara • Aransemen Baru'
+              }
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             />
           </label>
 
           <label className="space-y-1 block">
-            <span className="font-medium">Pengarang / Penyusun</span>
+            <span className="font-medium">
+              {notasi === 'kepatihan'
+                ? 'Penulis Cakepan (Kiri Atas)'
+                : 'Penulis Lirik (Kiri Atas)'}
+            </span>
+            <input
+              type="text"
+              value={penulisLirik}
+              onChange={(e) => setPenulisLirik(e.target.value)}
+              placeholder={notasi === 'kepatihan' ? 'Pangripta Cakepan' : 'Lyricist / Penulis Lirik'}
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            />
+          </label>
+
+          <label className="space-y-1 block">
+            <span className="font-medium">
+              {notasi === 'kepatihan'
+                ? 'Pangripta / Penata Gending (Kanan Atas)'
+                : 'Komposer / Pencipta (Kanan Atas)'}
+            </span>
             <input
               type="text"
               value={pengarang}
               onChange={(e) => setPengarang(e.target.value)}
+              placeholder={notasi === 'kepatihan' ? 'Pangripta / Tradisi' : 'Composer / Pencipta'}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             />
           </label>
 
           <label className="space-y-1 block">
+            <span className="font-medium">Arranger / Penata Musik</span>
+            <input
+              type="text"
+              value={arranger}
+              onChange={(e) => setArranger(e.target.value)}
+              placeholder="Tampil sebagai Arr. [Nama]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            />
+          </label>
+
+          <label className="space-y-1 block">
+            <span className="font-medium">Hak Cipta (Kaki Halaman)</span>
+            <input
+              type="text"
+              value={hakCipta}
+              onChange={(e) => setHakCipta(e.target.value)}
+              placeholder="© 2026 ..."
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            />
+          </label>
+
+          <label className="sm:col-span-2 space-y-1 block">
             <span className="font-medium">Sumber / Naskah</span>
             <input
               type="text"
@@ -176,7 +281,31 @@ export function ScoreHeaderModal({
           </label>
 
           <label className="space-y-1 block">
-            <span className="font-medium">Sistem &amp; Tangga Nada</span>
+            <span className="font-medium">Sistem Notasi</span>
+            <select
+              value={notasi}
+              onChange={(e) => {
+                const nextMode = e.target.value as NotationMode;
+                setNotasi(nextMode);
+                if (nextMode === 'angka' && (sistemNada === 'pelog' || sistemNada === 'slendro')) {
+                  setSistemNada('diatonis_umum');
+                } else if (nextMode === 'kepatihan' && sistemNada !== 'pelog' && sistemNada !== 'slendro') {
+                  setSistemNada(larasCampuran[0] ?? score.laras);
+                }
+              }}
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            >
+              <option value="kepatihan">Kepatihan</option>
+              <option value="angka">Not Angka</option>
+              <option value="gabungan">Blend (Campuran Kepatihan &amp; Angka)</option>
+              <option value="ganda">Ganda (Baris Sejajar)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 block">
+            <span className="font-medium">
+              {notasi === 'kepatihan' ? 'Laras / Embat Utama' : 'Sistem & Tangga Nada'}
+            </span>
             <select
               value={sistemNada}
               onChange={(e) => {
@@ -188,135 +317,186 @@ export function ScoreHeaderModal({
               }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
-              <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
-              <option value="diatonis_minor">Diatonik Minor Asli (12-TET)</option>
-              <option value="pentatonik_mayor">Pentatonik Mayor (1-2-3-5-6)</option>
-              <option value="pentatonik_minor">Pentatonik Minor (6-1-2-3-5)</option>
-              <option value="slendro">Laras Sléndro</option>
-              <option value="pelog">Laras Pélog</option>
-              <option value="kustom">Embat / Tuning Kustom</option>
+              {notasi !== 'kepatihan' && (
+                <>
+                  <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
+                  <option value="diatonis_minor">Diatonik Minor Asli (12-TET)</option>
+                  <option value="pentatonik_mayor">Pentatonik Mayor (1-2-3-5-6)</option>
+                  <option value="pentatonik_minor">Pentatonik Minor (6-1-2-3-5)</option>
+                </>
+              )}
+              {notasi !== 'angka' && <option value="slendro">Laras Sléndro</option>}
+              {notasi !== 'angka' && <option value="pelog">Laras Pélog</option>}
+              <option value="kustom">Bebas / Embat Kustom</option>
             </select>
           </label>
 
-          <label className="space-y-1 block">
-            <span className="font-medium">Laras Induk</span>
-            <select
-              value={score.laras}
-              onChange={(e) => onRequestChangeLaras(e.target.value as Laras)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              <option value="slendro">Sléndro</option>
-              <option value="pelog">Pélog</option>
-            </select>
-          </label>
+          {notasi !== 'angka' && (
+            <div className="space-y-1">
+              <span className="font-medium block">Laras Kepatihan (Multi-pilih)</span>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {(['pelog', 'slendro'] as Laras[]).map((lr) => {
+                  const active = larasCampuran.includes(lr);
+                  return (
+                    <button
+                      key={lr}
+                      type="button"
+                      onClick={() => toggleLarasCampuran(lr)}
+                      className={`px-2.5 py-1 rounded border text-[11px] font-medium ${
+                        active
+                          ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] border-[#18181B] dark:border-[#E2A875]'
+                          : 'bg-[#F5F7FA] dark:bg-[#27221C] border-[#E2E6EE] dark:border-[#3A342C]'
+                      }`}
+                    >
+                      {lr === 'pelog' ? 'Pélog' : 'Sléndro'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-          <label className="space-y-1 block">
-            <span className="font-medium">Pathet</span>
-            <select
-              value={pathet}
-              onChange={(e) => setPathet(e.target.value as Pathet)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              <option value="nem">Nĕm</option>
-              <option value="sanga">Sångå</option>
-              <option value="manyura">Manyurå</option>
-              <option value="lima">Limå</option>
-              <option value="barang">Barang</option>
-              <option value="bem">Bĕm</option>
-            </select>
-          </label>
+          {showPathet && (
+            <label className="space-y-1 block">
+              <span className="font-medium">Pathet</span>
+              <select
+                value={pathet}
+                onChange={(e) => setPathet(e.target.value as Pathet)}
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              >
+                <option value="">Tidak dipilih</option>
+                {validPathets.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+                <option value="bem">Bĕm</option>
+              </select>
+            </label>
+          )}
 
-          <label className="space-y-1 block">
-            <span className="font-medium">Bĕntùk Gendhing</span>
-            <select
-              value={bentukNama}
-              onChange={(e) => setBentukNama(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              {Object.keys(BENTUK_PRESETS).map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </label>
+          {notasi !== 'angka' && (
+            <>
+              <label className="space-y-1 block">
+                <span className="font-medium">Bĕntùk Gendhing</span>
+                <select
+                  value={bentukNama}
+                  onChange={(e) => setBentukNama(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                >
+                  <option value="">Tidak dipilih</option>
+                  {Object.keys(BENTUK_PRESETS).map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-          <label className="space-y-1 block">
-            <span className="font-medium">Irama</span>
-            <select
-              value={irama}
-              onChange={(e) => setIrama(e.target.value as Irama)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              <option value="">Baku (Kosong)</option>
-              <option value="I">Irama I</option>
-              <option value="II">Irama II</option>
-              <option value="III">Irama III</option>
-              <option value="IV">Irama IV</option>
-            </select>
-          </label>
+              <label className="space-y-1 block">
+                <span className="font-medium">Irama</span>
+                <select
+                  value={irama}
+                  onChange={(e) => setIrama(e.target.value as Irama)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                >
+                  <option value="">Tidak dipilih / Baku</option>
+                  <option value="I">Irama I</option>
+                  <option value="II">Irama II</option>
+                  <option value="III">Irama III</option>
+                  <option value="IV">Irama IV</option>
+                </select>
+              </label>
+            </>
+          )}
 
-          <label className="space-y-1 block">
-            <span className="font-medium">Sistem Notasi</span>
-            <select
-              value={notasi}
-              onChange={(e) => setNotasi(e.target.value as NotationMode)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              <option value="kepatihan">Kepatihan</option>
-              <option value="angka">Not Angka</option>
-              <option value="ganda">Ganda (Kepatihan + Angka)</option>
-            </select>
-          </label>
+          {notasi !== 'angka' && (
+            <label className="space-y-1 block">
+              <span className="font-medium">Tanda Kunci Kepatihan</span>
+              <select
+                value={kepatihanKey}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setKepatihanKey(val);
+                  const found = KEPATIHAN_KEY_OPTIONS.find((k) => k.label === val);
+                  if (found) setNadaDasar(found.nadaDasar);
+                }}
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              >
+                <option value="">Tidak dipilih</option>
+                {KEPATIHAN_KEY_OPTIONS.map((k) => (
+                  <option key={k.id} value={k.label}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
-          <label className="space-y-1 block">
-            <span className="font-medium">Tanda Kunci &amp; Nada Dasar</span>
-            <select
-              value={keySigId}
-              onChange={(e) => {
-                const nextSpec = KEY_SIGNATURES.find((k) => k.id === e.target.value);
-                if (nextSpec) {
-                  setKeySigId(nextSpec.id);
-                  setNadaDasar(nextSpec.nadaDasar);
-                }
-              }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              {KEY_SIGNATURES.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.labelSimbol} — 1 = {k.doMayor} / 6 = {k.laMinor}
-                </option>
-              ))}
-            </select>
-          </label>
+          {notasi !== 'kepatihan' && (
+            <>
+              <label className="space-y-1 block">
+                <span className="font-medium">Tanda Kunci &amp; Nada Dasar</span>
+                <select
+                  value={keySigId}
+                  onChange={(e) => {
+                    const nextSpec = KEY_SIGNATURES.find((k) => k.id === e.target.value);
+                    setKeySigId(e.target.value);
+                    if (nextSpec) {
+                      setNadaDasar(nextSpec.nadaDasar);
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                >
+                  <option value="">Tidak dipilih</option>
+                  {KEY_SIGNATURES.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.labelSimbol} — Do = {k.doMayor} / La = {k.laMinor}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 block">
+                <span className="font-medium">
+                  Pusat Tonika (
+                  {formatKeySignatureLabel({
+                    nadaDasar,
+                    tandaKunci: selectedKeySpec
+                      ? { jumlah: selectedKeySpec.jumlah, jenis: selectedKeySpec.jenis }
+                      : undefined,
+                    modeTonic,
+                  })}
+                  )
+                </span>
+                <select
+                  value={modeTonic}
+                  onChange={(e) => setModeTonic(e.target.value as 'mayor' | 'minor')}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                >
+                  <option value="mayor">Mayor (Do = ... / 1 = ...)</option>
+                  <option value="minor">Minor Relatif (La = ... / 6 = ...)</option>
+                </select>
+              </label>
+            </>
+          )}
 
           <label className="space-y-1 block">
             <span className="font-medium">
-              Pusat Tonika (
-              {formatKeySignatureLabel({
-                nadaDasar,
-                tandaKunci: { jumlah: selectedKeySpec.jumlah, jenis: selectedKeySpec.jenis },
-                modeTonic,
-              })}
-              )
+              {notasi === 'kepatihan'
+                ? 'Istilah Tempo Kepatihan'
+                : `Istilah Tempo (${selectedTempoInfo.rentangLabel})`}
             </span>
-            <select
-              value={modeTonic}
-              onChange={(e) => setModeTonic(e.target.value as 'mayor' | 'minor')}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            >
-              <option value="mayor">Mayor (1 = Do)</option>
-              <option value="minor">Minor Relatif (6 = La)</option>
-            </select>
-          </label>
-
-          <label className="space-y-1 block">
-            <span className="font-medium">Istilah Tempo ({selectedTempoInfo.rentangLabel})</span>
             <select
               value={tempoIstilah}
               onChange={(e) => {
                 const nextTerm = e.target.value;
                 setTempoIstilah(nextTerm);
+                const kepSpec = getKepatihanTempoInfo(nextTerm);
+                if (kepSpec) {
+                  setTempo(kepSpec.bpm);
+                  return;
+                }
                 const spec = getTempoTermInfo(nextTerm);
                 if (spec && (tempo < spec.minBpm || tempo > spec.maxBpm)) {
                   setTempo(spec.defaultBpm);
@@ -324,16 +504,32 @@ export function ScoreHeaderModal({
               }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
-              {TEMPO_TERMS.map((t) => (
-                <option key={t.istilah} value={t.istilah}>
-                  {t.istilah} ({t.rentangLabel})
-                </option>
-              ))}
+              <option value="">Tidak dipilih</option>
+              {notasi !== 'angka' && (
+                <optgroup label="Istilah Kepatihan">
+                  {KEPATIHAN_TEMPO_TERMS.map((t) => (
+                    <option key={t.istilah} value={t.istilah}>
+                      {t.istilah} ({t.keterangan})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {notasi !== 'kepatihan' && (
+                <optgroup label="Istilah Tempo / BPM">
+                  {TEMPO_TERMS.map((t) => (
+                    <option key={t.istilah} value={t.istilah}>
+                      {t.istilah} ({t.rentangLabel})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </label>
 
           <label className="space-y-1 block">
-            <span className="font-medium">Tempo (BPM)</span>
+            <span className="font-medium">
+              {notasi === 'kepatihan' ? 'Laju Pemutaran Audio (Sabetan/Menit)' : 'Tempo (BPM)'}
+            </span>
             <input
               type="number"
               min={10}
@@ -342,51 +538,56 @@ export function ScoreHeaderModal({
               onChange={(e) => {
                 const nextBpm = Number(e.target.value);
                 setTempo(nextBpm);
-                if (nextBpm >= 10) {
-                  setTempoIstilah(findTempoTermByBpm(nextBpm).istilah);
+                if (notasi === 'angka' && nextBpm >= 10) {
+                  setTempoIstilah(`${nextBpm} BPM (${findTempoTermByBpm(nextBpm).istilah})`);
                 }
               }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             />
           </label>
 
-          <label className="space-y-1 block">
-            <span className="font-medium">Birama</span>
-            <input
-              type="text"
-              value={birama}
-              onChange={(e) => setBirama(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-            />
-          </label>
+          {notasi !== 'kepatihan' && (
+            <label className="space-y-1 block">
+              <span className="font-medium">Birama</span>
+              <input
+                type="text"
+                value={birama}
+                onChange={(e) => setBirama(e.target.value)}
+                placeholder="Contoh: 4/4, 3/4, 6/8, 5/4"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              />
+            </label>
+          )}
         </div>
 
-        <div className="space-y-1.5 border-t border-[#E2E6EE] dark:border-[#3A342C] pt-3">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={tampilkanHeaderPathet}
-              onChange={(e) => setTampilkanHeaderPathet(e.target.checked)}
-            />
-            <span>Tampilkan header Pathet, Bĕntùk, &amp; Irama di kanvas cetak</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={tampilkanKreditFont}
-              onChange={(e) => setTampilkanKreditFont(e.target.checked)}
-            />
-            <span>Tampilkan kredit aksara Kridhamardawa di kaki halaman</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={implicitBentukKolotomik}
-              onChange={(e) => onToggleImplicitBentuk(e.target.checked)}
-            />
-            <span>Terapkan struktur kolotomik implisit saat memutar audio sesuai Bĕntùk</span>
-          </label>
-        </div>
+        {notasi !== 'angka' && (
+          <div className="space-y-1.5 border-t border-[#E2E6EE] dark:border-[#3A342C] pt-3">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={tampilkanHeaderPathet}
+                onChange={(e) => setTampilkanHeaderPathet(e.target.checked)}
+              />
+              <span>Tampilkan header Pathet, Bĕntùk, &amp; Irama di kanvas cetak</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={tampilkanKreditFont}
+                onChange={(e) => setTampilkanKreditFont(e.target.checked)}
+              />
+              <span>Tampilkan kredit aksara Kridhamardawa di kaki halaman</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={implicitBentukKolotomik}
+                onChange={(e) => onToggleImplicitBentuk(e.target.checked)}
+              />
+              <span>Terapkan struktur kolotomik implisit saat memutar audio sesuai Bĕntùk</span>
+            </label>
+          </div>
+        )}
 
         <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C]">
           <button

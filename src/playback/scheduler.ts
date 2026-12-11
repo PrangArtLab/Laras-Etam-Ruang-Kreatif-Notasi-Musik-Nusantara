@@ -11,8 +11,11 @@ import { getEffectiveSistemNada } from '../model/migration';
 import {
   getMetronomeAccentPattern,
   MetronomeAccentLevel,
-  resolveEffectiveTimeSignature,
 } from '../model/timeSignature';
+import {
+  resolveEffectiveSectionTimeSignature,
+  resolveSectionNotation,
+} from '../model/notationContext';
 import { getTokenBeatWeight } from '../model/validation';
 import { getNoteFrequency, DEFAULT_TUNING } from '../notasi/tuning';
 import { getInstrumentCatalogEntry } from '../notasi/midiInstruments';
@@ -124,12 +127,18 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
     if (opts.startSectionIdx !== undefined && bi < opts.startSectionIdx) return;
     if (opts.onlyGonganAt && opts.onlyGonganAt.bagianIdx !== bi) return;
 
+    const secNotasi = resolveSectionNotation(score, bag);
+    const isAngkaSec = secNotasi === 'angka';
+    const applyImplicitKolotomik = Boolean(opts.implicitBentukKolotomik) && !isAngkaSec;
+
     const activeLaras = bag.laras ?? score.laras;
     const activeSistem = getEffectiveSistemNada(score, bi);
     const activePathet = bag.pathet ?? score.pathet;
     const activeIrama = bag.irama ?? score.irama ?? 'I';
     const iramaFactor =
-      opts.iramaMultiplier === false ? 1 : dict.iramaMultipliers[activeIrama] ?? 1;
+      opts.iramaMultiplier === false || isAngkaSec
+        ? 1
+        : dict.iramaMultipliers[activeIrama] ?? 1;
 
     let currentBpm = bag.tempo ?? baseBpm;
     const maxGatras = Math.max(1, ...bag.instrumen.map((ins) => ins.gatra.length));
@@ -199,7 +208,10 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
 
     for (const gIdx of gatraVisitOrder) {
       const refGatra = primaryTrack?.gatra[gIdx];
-      const effSpec = resolveEffectiveTimeSignature(score, bag, refGatra);
+      if (refGatra?.tempoOverride && refGatra.tempoOverride >= 10) {
+        currentBpm = Math.max(10, Math.min(240, refGatra.tempoOverride));
+      }
+      const effSpec = resolveEffectiveSectionTimeSignature(score, bag, refGatra);
       const sigKey = `${effSpec.pembilang}/${effSpec.penyebut}`;
       if (sigKey !== lastSigKey) {
         lastSigKey = sigKey;
@@ -392,7 +404,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   mods.includes('S0') ||
                   mods.includes('S9') ||
                   mods.includes('SG') ||
-                  (opts.implicitBentukKolotomik &&
+                  (applyImplicitKolotomik &&
                     ii === 0 &&
                     gIdx === maxGatras - 1 &&
                     si === lastCellIdx);
@@ -400,7 +412,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                 const isKenong =
                   mods.includes('N') ||
                   mods.includes('SJ') ||
-                  (opts.implicitBentukKolotomik &&
+                  (applyImplicitKolotomik &&
                     ii === 0 &&
                     si === lastCellIdx &&
                     score.bentukGendhing.gatraPerKenong > 0 &&
@@ -408,7 +420,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
 
                 const isKempul =
                   mods.includes('P') ||
-                  (opts.implicitBentukKolotomik &&
+                  (applyImplicitKolotomik &&
                     ii === 0 &&
                     si === lastCellIdx &&
                     score.bentukGendhing.gatraPerKempul > 0 &&

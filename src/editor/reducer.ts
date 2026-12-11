@@ -24,6 +24,12 @@ import {
   getCellCountForTimeSignature,
   resolveEffectiveTimeSignature,
 } from '../model/timeSignature';
+import {
+  getDefaultInstrumentForNotation,
+  resolveEffectiveSectionTimeSignature,
+  resolveNotationContext,
+  resolveSectionNotation,
+} from '../model/notationContext';
 import { stepNoteInLaras } from '../notasi/conversion';
 import { createDefaultMidiConfig } from '../notasi/midiInstruments';
 
@@ -132,7 +138,7 @@ export type EditorAction =
       gatraIdx: number;
       kind: 'system' | 'page';
     }
-  | { type: 'ADD_SECTION'; label: string }
+  | { type: 'ADD_SECTION'; label: string; notasi?: 'kepatihan' | 'angka' | 'ganda' }
   | { type: 'REMOVE_SECTION'; bagianIdx: number }
   | { type: 'MOVE_SECTION'; bagianIdx: number; delta: -1 | 1 }
   | { type: 'ADD_INSTRUMENT'; bagianIdx: number; jenis: InstrumentType }
@@ -255,6 +261,20 @@ function getCellAt(score: Score, addr: CellAddress): Cell | null {
   if (!gtr) return null;
   const list = addr.barisTangan === 'kiri' && gtr.selKiri ? gtr.selKiri : gtr.sel;
   return list[addr.selIdx] ?? null;
+}
+
+function syncInputAktifForCell(score: Score, addr: CellAddress): Score {
+  if (score.notasi === 'kepatihan' || score.notasi === 'angka') return score;
+  const targetBag = score.bagian[addr.bagianIdx];
+  if (!targetBag) return score;
+  const secNotasi = resolveSectionNotation(score, targetBag);
+  if ((secNotasi === 'kepatihan' || secNotasi === 'angka') && score.inputAktif !== secNotasi) {
+    return {
+      ...score,
+      inputAktif: secNotasi,
+    };
+  }
+  return score;
 }
 
 function stepForwardAddress(score: Score, addr: CellAddress): CellAddress {
@@ -762,11 +782,12 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'SHIFT_ACTIVE_OCTAVE': {
       const addrs = getAllSelectedAddresses(state);
       const nextScore = cloneScore(state.score);
-      const minOct = nextScore.notasi === 'angka' ? -2 : -1;
-      const maxOct = nextScore.notasi === 'angka' ? 2 : 1;
       let changed = false;
 
       for (const addr of addrs) {
+        const secNotasi = resolveSectionNotation(nextScore, nextScore.bagian[addr.bagianIdx]);
+        const minOct = secNotasi === 'angka' || secNotasi === 'ganda' ? -2 : -1;
+        const maxOct = secNotasi === 'angka' || secNotasi === 'ganda' ? 2 : 1;
         const cell = getCellAt(nextScore, addr);
         let tok = cell?.lapisan?.[state.activeLayer];
         if (!tok && addrs.length === 1) {
@@ -798,13 +819,17 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'RE_PITCH_ACTIVE': {
       const addrs = getAllSelectedAddresses(state);
       const nextScore = cloneScore(state.score);
-      const minOct = nextScore.notasi === 'angka' ? -2 : -1;
-      const maxOct = nextScore.notasi === 'angka' ? 2 : 1;
       let changed = false;
 
       for (const addr of addrs) {
+        const secNotasi = resolveSectionNotation(nextScore, nextScore.bagian[addr.bagianIdx]);
+        const minOct = secNotasi === 'angka' || secNotasi === 'ganda' ? -2 : -1;
+        const maxOct = secNotasi === 'angka' || secNotasi === 'ganda' ? 2 : 1;
         const sistem = getEffectiveSistemNada(nextScore, addr.bagianIdx);
-        const activeLaras = sistem === 'slendro' ? 'slendro' : 'pelog';
+        const activeLaras =
+          sistem === 'slendro' || sistem === 'pentatonik_mayor' || sistem === 'pentatonik_minor'
+            ? 'slendro'
+            : 'pelog';
         const cell = getCellAt(nextScore, addr);
         const tok = cell?.lapisan?.[state.activeLayer];
         if (!tok || tok.tipe !== 'nada' || !tok.derajat) continue;
@@ -845,6 +870,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const next = stepForwardAddress(state.score, state.activeCell);
       return {
         ...state,
+        score: syncInputAktifForCell(state.score, next),
         activeCell: next,
         selectionAnchor: null,
         explicitSelection: [],
@@ -882,6 +908,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         : null;
       return {
         ...state,
+        score: syncInputAktifForCell(state.score, next),
         activeCell: next,
         selectionAnchor: anchor,
         explicitSelection: [],
@@ -894,6 +921,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         : null;
       return {
         ...state,
+        score: syncInputAktifForCell(state.score, action.address),
         activeCell: action.address,
         selectionAnchor: anchor,
         explicitSelection: [],
@@ -918,13 +946,14 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const bag = nextScore.bagian[state.activeCell.bagianIdx];
       const ins = bag?.instrumen[state.activeCell.instrumenIdx];
       if (!ins) return state;
-      const spec = resolveEffectiveTimeSignature(nextScore, bag);
+      const spec = resolveEffectiveSectionTimeSignature(nextScore, bag);
       const count = getCellCountForTimeSignature(spec);
+      const unitWord = resolveNotationContext(nextScore, state.activeCell.bagianIdx).terms.unitPluralLower;
       const newG = createEmptyGatra(ins.gatra.length + 1, isTwoRowInstrument(ins.jenis), count);
       ins.gatra.splice(state.activeCell.gatraIdx + 1, 0, newG);
       renumberGatras(nextScore);
       return {
-        ...pushHistory(state, 'Tambah gatra', nextScore),
+        ...pushHistory(state, `Tambah ${unitWord}`, nextScore),
         activeCell: {
           ...state.activeCell,
           gatraIdx: state.activeCell.gatraIdx + 1,
@@ -938,12 +967,13 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const bag = nextScore.bagian[state.activeCell.bagianIdx];
       const ins = bag?.instrumen[state.activeCell.instrumenIdx];
       if (!ins) return state;
-      const spec = resolveEffectiveTimeSignature(nextScore, bag);
+      const spec = resolveEffectiveSectionTimeSignature(nextScore, bag);
       const count = getCellCountForTimeSignature(spec);
+      const unitWord = resolveNotationContext(nextScore, state.activeCell.bagianIdx).terms.unitPluralLower;
       const newG = createEmptyGatra(1, isTwoRowInstrument(ins.jenis), count);
       ins.gatra.splice(state.activeCell.gatraIdx, 0, newG);
       renumberGatras(nextScore);
-      return pushHistory(state, 'Sisip gatra sebelum', nextScore);
+      return pushHistory(state, `Sisip ${unitWord} sebelum`, nextScore);
     }
 
     case 'DUPLICATE_GATRA': {
@@ -958,7 +988,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       copy.selKiri?.forEach((s) => (s.id = genId('sel')));
       ins.gatra.splice(state.activeCell.gatraIdx + 1, 0, copy);
       renumberGatras(nextScore);
-      return pushHistory(state, 'Duplikat gatra', nextScore);
+      const unitWord = resolveNotationContext(nextScore, state.activeCell.bagianIdx).terms.unitPluralLower;
+      return pushHistory(state, `Duplikat ${unitWord}`, nextScore);
     }
 
     case 'REMOVE_GATRA': {
@@ -967,8 +998,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (!ins || ins.gatra.length <= 1) return state;
       ins.gatra.splice(action.gatraIdx, 1);
       renumberGatras(nextScore);
+      const unitWord = resolveNotationContext(nextScore, action.bagianIdx).terms.unitPluralLower;
       return {
-        ...pushHistory(state, 'Hapus gatra', nextScore),
+        ...pushHistory(state, `Hapus ${unitWord}`, nextScore),
         activeCell: {
           ...state.activeCell,
           gatraIdx: Math.min(state.activeCell.gatraIdx, ins.gatra.length - 1),
@@ -994,15 +1026,62 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'ADD_SECTION': {
       const nextScore = cloneScore(state.score);
       const newBagId = genId('bagian');
-      const count = getCellCountForTimeSignature(resolveEffectiveTimeSignature(nextScore));
-      const defaultType: InstrumentType =
-        nextScore.sistemNada === 'diatonis_umum' ? 'vokal' : 'balungan';
+      const secNotasi: 'kepatihan' | 'angka' | 'ganda' =
+        action.notasi ??
+        (nextScore.notasi === 'angka'
+          ? 'angka'
+          : nextScore.notasi === 'kepatihan'
+          ? 'kepatihan'
+          : nextScore.notasi === 'ganda'
+          ? 'ganda'
+          : nextScore.inputAktif === 'angka'
+          ? 'angka'
+          : 'kepatihan');
+      const spec =
+        secNotasi === 'kepatihan'
+          ? resolveEffectiveSectionTimeSignature(nextScore, {
+              id: newBagId,
+              label: action.label,
+              notasi: 'kepatihan',
+              instrumen: [],
+            })
+          : resolveEffectiveTimeSignature(nextScore);
+      const count = getCellCountForTimeSignature(spec);
+      const defaultType = getDefaultInstrumentForNotation(
+        secNotasi === 'angka' ? 'angka' : 'kepatihan'
+      );
+      const angkaSistem =
+        nextScore.sistemNada &&
+        nextScore.sistemNada !== 'pelog' &&
+        nextScore.sistemNada !== 'slendro'
+          ? nextScore.sistemNada
+          : 'diatonis_umum';
       nextScore.bagian.push({
         id: newBagId,
         label: action.label,
-        irama: nextScore.irama,
+        notasi: secNotasi,
+        ...(secNotasi === 'kepatihan'
+          ? {
+              irama: nextScore.irama || 'I',
+              laras: nextScore.laras,
+              sistemNada: nextScore.laras,
+              pathet: nextScore.pathet,
+            }
+          : secNotasi === 'angka'
+          ? {
+              sistemNada: angkaSistem,
+              tempo: nextScore.tempo,
+              biramaOverride: spec,
+            }
+          : {
+              irama: nextScore.irama || 'I',
+              sistemNada: nextScore.sistemNada,
+            }),
         instrumen: [createInstrumentTrack(defaultType, 4, count)],
       });
+      if (secNotasi === 'kepatihan' || secNotasi === 'angka') {
+        nextScore.inputAktif = secNotasi;
+      }
       return {
         ...pushHistory(state, `Tambah bagian "${action.label}"`, nextScore),
         activeCell: {
@@ -1019,15 +1098,17 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (state.score.bagian.length <= 1) return state;
       const nextScore = cloneScore(state.score);
       nextScore.bagian.splice(action.bagianIdx, 1);
+      const nextBagIdx = Math.min(state.activeCell.bagianIdx, nextScore.bagian.length - 1);
+      const nextAddr: CellAddress = {
+        bagianIdx: nextBagIdx,
+        instrumenIdx: 0,
+        gatraIdx: 0,
+        selIdx: 0,
+        barisTangan: 'kanan',
+      };
       return {
-        ...pushHistory(state, 'Hapus bagian', nextScore),
-        activeCell: {
-          bagianIdx: Math.min(state.activeCell.bagianIdx, nextScore.bagian.length - 1),
-          instrumenIdx: 0,
-          gatraIdx: 0,
-          selIdx: 0,
-          barisTangan: 'kanan',
-        },
+        ...pushHistory(state, 'Hapus bagian', syncInputAktifForCell(nextScore, nextAddr)),
+        activeCell: nextAddr,
       };
     }
 
@@ -1045,7 +1126,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const bag = nextScore.bagian[action.bagianIdx];
       if (!bag) return state;
       const refCount = bag.instrumen[0]?.gatra.length ?? 4;
-      const count = getCellCountForTimeSignature(resolveEffectiveTimeSignature(nextScore, bag));
+      const count = getCellCountForTimeSignature(
+        resolveEffectiveSectionTimeSignature(nextScore, bag)
+      );
       bag.instrumen.push(createInstrumentTrack(action.jenis, refCount, count));
       return pushHistory(
         state,
@@ -1463,7 +1546,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const cell = getCellAt(nextScore, action.address);
       if (!cell) return state;
       cell.lirik = action.lirik;
-      return pushHistory(state, 'Ubah cakepan', nextScore);
+      const vocalWord = resolveNotationContext(nextScore, action.address.bagianIdx).terms.vocalText.toLowerCase();
+      return pushHistory(state, `Ubah ${vocalWord}`, nextScore);
     }
 
     case 'SET_CELL_JARI_REBAB': {
@@ -1489,7 +1573,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         nextScore.bagian[action.bagianIdx]?.instrumen[action.instrumenIdx]?.gatra[action.gatraIdx];
       if (!gtr) return state;
       gtr.komentar = action.komentar;
-      return pushHistory(state, 'Ubah komentar gatra', nextScore);
+      const unitWord = resolveNotationContext(nextScore, action.bagianIdx).terms.unitPluralLower;
+      return pushHistory(state, `Ubah komentar ${unitWord}`, nextScore);
     }
 
     case 'UPDATE_SELECTED_NOTE_PROPS': {
@@ -1546,7 +1631,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const bag = nextScore.bagian[state.activeCell.bagianIdx];
       const ins = bag?.instrumen[state.activeCell.instrumenIdx];
       if (!ins) return state;
-      const count = getCellCountForTimeSignature(resolveEffectiveTimeSignature(nextScore, bag));
+      const count = getCellCountForTimeSignature(
+        resolveEffectiveSectionTimeSignature(nextScore, bag)
+      );
       let cursor = { ...state.activeCell };
       for (const parsed of action.cells) {
         while (cursor.gatraIdx >= ins.gatra.length) {

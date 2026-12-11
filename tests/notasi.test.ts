@@ -10,8 +10,15 @@ import {
   transposeScoreByStep,
 } from '../src/notasi/conversion';
 import { getNoteFrequency } from '../src/notasi/tuning';
-import { createEmptyCell, createEmptyGatra, genId } from '../src/model/migration';
+import { createEmptyCell, createEmptyGatra, genId, migrateScoreToCurrentVersion } from '../src/model/migration';
 import { BUILTIN_PRESETS } from '../src/model/presets';
+import {
+  formatScoreSummaryMeta,
+  resolveEffectiveSectionTimeSignature,
+  resolveNotationContext,
+  resolveScoreMode,
+  resolveSectionNotation,
+} from '../src/model/notationContext';
 import { relocateKolotomikFromSela, validateScore } from '../src/model/validation';
 import {
   getBeatGroupRanges,
@@ -33,9 +40,14 @@ import { encodeWavPcm16 } from '../src/export/exportWav';
 import { importScoreFromJsonString } from '../src/export/exportJson';
 import {
   calculateTokenBeats,
+  dedupeScoresById,
   evaluateNotAngkaTextBar,
   formatTempoDisplay,
+  getKepatihanTempoInfo,
   getScaledPitchName,
+  getValidPathetsForLarasList,
+  KEPATIHAN_KEY_OPTIONS,
+  KEPATIHAN_TEMPO_TERMS,
   KEY_SIGNATURES,
   neutralAngkaJsonToScore,
   resolveBarAccidentals,
@@ -590,4 +602,184 @@ test('Twinkle Twinkle preset & Neutral Notasi Angka JSON schema roundtrip + Play
   // Fermata multiplier (~1.75 * 0.6s = ~1.05s at 100 BPM)
   assert.ok(cell0Notes[0].durationSec > 0.9);
 });
+
+test('QuickStart spec: Kepatihan pathet filter, tempo terms, ID dedup & Blend metadata/tempoOverride', () => {
+  // 1. Pelog -> Lima, Nem, Barang; Slendro -> Nem, Sanga, Manyura; Both -> all 5
+  assert.deepEqual(
+    getValidPathetsForLarasList(['pelog']).map((p) => p.id),
+    ['lima', 'nem', 'barang']
+  );
+  assert.deepEqual(
+    getValidPathetsForLarasList(['slendro']).map((p) => p.id),
+    ['nem', 'sanga', 'manyura']
+  );
+  assert.deepEqual(
+    getValidPathetsForLarasList(['pelog', 'slendro']).map((p) => p.id),
+    ['lima', 'nem', 'barang', 'sanga', 'manyura']
+  );
+
+  // 2. Kepatihan key & tempo terms
+  assert.ok(KEPATIHAN_TEMPO_TERMS.length >= 8);
+  assert.ok(KEPATIHAN_KEY_OPTIONS.length >= 6);
+  assert.equal(getKepatihanTempoInfo('Lancar')?.bpm, 92);
+
+  // 3. Dedupe recent scores by ID (not title) so "(Salinan Lokal)" with unique ID stays visible
+  const orig = BUILTIN_PRESETS[0].create();
+  orig.id = 'score_orig';
+  orig.judul = 'Ladrang Raja Manggala';
+  const copy = BUILTIN_PRESETS[0].create();
+  copy.id = 'score_copy';
+  copy.judul = 'Ladrang Raja Manggala (Salinan Lokal)';
+  const dupOrig = BUILTIN_PRESETS[0].create();
+  dupOrig.id = 'score_orig';
+
+  const deduped = dedupeScoresById([orig, copy, dupOrig]);
+  assert.equal(deduped.length, 2);
+  assert.deepEqual(
+    deduped.map((s) => s.id),
+    ['score_orig', 'score_copy']
+  );
+
+  // 4. Migration preserves Score Info, Blend per-section notasi, larasCampuran, & per-gatra tempoOverride
+  orig.notasi = 'gabungan';
+  orig.penulisLirik = 'Ki Narto Sabdo';
+  orig.arranger = 'PrangArt Lab';
+  orig.hakCipta = '© 2026 Tajau Cultural Archives';
+  orig.larasCampuran = ['pelog', 'slendro'];
+  orig.bagian[0].notasi = 'kepatihan';
+  orig.bagian[0].instrumen[0].gatra[0].tempoOverride = 120;
+
+  const migrated = migrateScoreToCurrentVersion(JSON.parse(JSON.stringify(orig)));
+  assert.equal(migrated.penulisLirik, 'Ki Narto Sabdo');
+  assert.equal(migrated.arranger, 'PrangArt Lab');
+  assert.equal(migrated.hakCipta, '© 2026 Tajau Cultural Archives');
+  assert.deepEqual(migrated.larasCampuran, ['pelog', 'slendro']);
+  assert.equal(migrated.bagian[0].notasi, 'kepatihan');
+  assert.equal(migrated.bagian[0].instrumen[0].gatra[0].tempoOverride, 120);
+
+  // 5. Playback scheduler applies per-gatra tempoOverride (120 BPM = 0.5s per beat)
+  migrated.tempo = 60;
+  migrated.bagian[0].instrumen[0].gatra = [migrated.bagian[0].instrumen[0].gatra[0]];
+  migrated.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1] = { tipe: 'nada', derajat: 1, oktaf: 0 };
+  const plan = buildPlaybackPlan(migrated, { countInBeats: 0 });
+  const firstNote = plan.events.find((e) => e.address?.selIdx === 0 && !e.isMetronome);
+  assert.ok(firstNote && firstNote.durationSec < 0.7);
+});
+
+test('NotationContext separation: Kepatihan vs Angka vs Blend terms, features, and time signature', () => {
+  const kepScore = BUILTIN_PRESETS[0].create();
+  kepScore.notasi = 'kepatihan';
+  kepScore.laras = 'slendro';
+  kepScore.pathet = 'manyura';
+  kepScore.birama = '3/4';
+  kepScore.biramaSpec = parseTimeSignatureString('3/4');
+
+  assert.equal(resolveScoreMode(kepScore), 'kepatihan');
+  const kepCtx = resolveNotationContext(kepScore, 0, 0);
+  assert.equal(kepCtx.terms.unitSingular, 'Gatra');
+  assert.equal(kepCtx.terms.beatLabel, 'Sabetan');
+  assert.equal(kepCtx.terms.vocalText, 'Cakepan');
+  assert.equal(kepCtx.features.showBiramaBarat, false);
+  assert.equal(kepCtx.features.showKolotomik, true);
+  assert.equal(kepCtx.features.showAksidental, false);
+  // Kepatihan section ignores Western 3/4 and uses 4-sabetan Gatra
+  assert.equal(resolveEffectiveSectionTimeSignature(kepScore, kepScore.bagian[0]).pembilang, 4);
+  assert.match(formatScoreSummaryMeta(kepScore), /^Kepatihan .* Gatra$/);
+  assert.doesNotMatch(formatScoreSummaryMeta(kepScore), /Birama|BPM/);
+
+  const angScore = BUILTIN_PRESETS.find((p) => p.id === 'twinkle-not-angka')!.create();
+  assert.equal(resolveScoreMode(angScore), 'angka');
+  const angCtx = resolveNotationContext(angScore, 0, 0);
+  assert.equal(angCtx.terms.unitSingular, 'Birama');
+  assert.equal(angCtx.terms.beatLabel, 'Ketukan');
+  assert.equal(angCtx.terms.vocalText, 'Lirik');
+  assert.equal(angCtx.features.showBiramaBarat, true);
+  assert.equal(angCtx.features.showKolotomik, false);
+  assert.equal(angCtx.features.showLarasPathet, false);
+  assert.equal(angCtx.features.showAksidental, true);
+  assert.match(formatScoreSummaryMeta(angScore), /^Not Angka .* Birama$/);
+  assert.doesNotMatch(formatScoreSummaryMeta(angScore), /Gatra|Sléndro|Pélog/);
+});
+
+test('Blend Score: independent validation, playback irama/kolotomik isolation, and reducer section sync', () => {
+  const base = BUILTIN_PRESETS[0].create();
+  base.notasi = 'gabungan';
+  base.inputAktif = 'kepatihan';
+  base.laras = 'slendro';
+  base.pathet = 'sanga';
+  base.irama = 'II';
+  base.birama = '3/4';
+  base.biramaSpec = parseTimeSignatureString('3/4');
+
+  // Section 0: Kepatihan (Slendro, 4 sabetan)
+  base.bagian[0].notasi = 'kepatihan';
+  base.bagian[0].laras = 'slendro';
+  base.bagian[0].sistemNada = 'slendro';
+  const gKep = createEmptyGatra(1, false, 4);
+  gKep.sel[0].lapisan[1] = { tipe: 'nada', derajat: 2, oktaf: 0 };
+  gKep.sel[1].lapisan[1] = { tipe: 'nada', derajat: 3, oktaf: 0 };
+  gKep.sel[2].lapisan[1] = { tipe: 'nada', derajat: 5, oktaf: 0 };
+  gKep.sel[3].lapisan[1] = { tipe: 'nada', derajat: 6, oktaf: 0 };
+  base.bagian[0].instrumen[0].gatra = [gKep];
+
+  let state = createInitialEditorState(base);
+
+  // Add an Angka section via reducer
+  state = editorReducer(state, {
+    type: 'ADD_SECTION',
+    label: 'Bagian Angka',
+    notasi: 'angka',
+  });
+  assert.equal(state.score.bagian.length, 2);
+  assert.equal(resolveSectionNotation(state.score, state.score.bagian[1]), 'angka');
+  assert.equal(state.score.bagian[1].instrumen[0].jenis, 'vokal');
+  assert.equal(state.score.inputAktif, 'angka');
+  assert.equal(state.activeCell.bagianIdx, 1);
+
+  // Populate Angka section with 3/4 beats including degrees 4 and 7 (valid in Diatonik Mayor)
+  const gAng = createEmptyGatra(1, false, 3);
+  gAng.sel[0].lapisan[1] = { tipe: 'nada', derajat: 4, oktaf: 0 };
+  gAng.sel[1].lapisan[1] = { tipe: 'nada', derajat: 7, oktaf: 0 };
+  gAng.sel[2].lapisan[1] = { tipe: 'nada', derajat: 1, oktaf: 1 };
+  state.score.bagian[1].instrumen[0].gatra = [gAng];
+
+  const blendIssues = validateScore(state.score);
+  assert.equal(
+    blendIssues.some((i) => i.kode === 'NADA_LUAR_LARAS'),
+    false
+  );
+  assert.equal(
+    blendIssues.some((i) => i.kode === 'KETUKAN_TIDAK_SESUAI'),
+    false
+  );
+
+  // Moving cursor back to section 0 auto-syncs inputAktif back to 'kepatihan'
+  state = editorReducer(state, {
+    type: 'SET_ACTIVE_CELL',
+    address: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
+  });
+  assert.equal(state.score.inputAktif, 'kepatihan');
+
+  // Playback plan: Irama II multiplier applies ONLY to Kepatihan section, not Angka section
+  const plan = buildPlaybackPlan(state.score, {
+    countInBeats: 0,
+    implicitBentukKolotomik: true,
+  });
+  const kepFirst = plan.events.find(
+    (e) => e.address?.bagianIdx === 0 && e.address?.selIdx === 0 && !e.isMetronome
+  );
+  const angFirst = plan.events.find(
+    (e) => e.address?.bagianIdx === 1 && e.address?.selIdx === 0 && !e.isMetronome
+  );
+  assert.ok(kepFirst && angFirst);
+  // Irama II doubles duration in Kepatihan relative to Angka section at same base tempo
+  assert.ok(kepFirst.durationSec > angFirst.durationSec * 1.5);
+  // Implicit kolotomik only scheduled on Kepatihan section, not on Angka section
+  const angKolotomik = plan.events.filter(
+    (e) => e.address?.bagianIdx === 1 && (e.isGong || e.isKenong || e.isKempul)
+  );
+  assert.equal(angKolotomik.length, 0);
+});
+
+
 

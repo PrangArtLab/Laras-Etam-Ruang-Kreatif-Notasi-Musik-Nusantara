@@ -24,10 +24,16 @@ import {
 } from '../model/types';
 import { getEffectiveSistemNada, isTwoRowInstrument } from '../model/migration';
 import {
+  formatScoreLarasPathetLabel,
+  resolveEffectiveSectionTimeSignature,
+  resolveNotationContext,
+  resolveSectionNotation,
+  SISTEM_NADA_ANGKA_LABELS,
+} from '../model/notationContext';
+import {
   formatTimeSignatureLabel,
   getBeatGroupRanges,
   getExpectedCellCount,
-  resolveEffectiveTimeSignature,
 } from '../model/timeSignature';
 import { countGatraBeats } from '../model/validation';
 import { resolveCustomGlyph } from '../notasi/customNotation';
@@ -95,7 +101,7 @@ interface ScoreCanvasProps {
   onRemoveCellInGatra?: (bagianIdx: number, instrumenIdx: number, gatraIdx: number) => void;
   onRemoveInstrument: (bagianIdx: number, instrumenIdx: number) => void;
   onRemoveSection: (bagianIdx: number) => void;
-  onAddSection: (label?: string) => void;
+  onAddSection: (notasi?: 'kepatihan' | 'angka' | 'ganda', label?: string) => void;
   onUpdateSectionLabel: (bagianIdx: number, label: string) => void;
   onUpdateInstrumentLabel: (bagianIdx: number, instrumenIdx: number, label: string) => void;
   onOpenHeaderModal: () => void;
@@ -823,8 +829,11 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
       ? 'max-w-[1120px] w-full'
       : 'max-w-[840px] w-full';
 
-  const scoreTimeSig = resolveEffectiveTimeSignature(score);
+  const scoreCtx = resolveNotationContext(score, 0);
+  const scoreTimeSig = resolveEffectiveSectionTimeSignature(score);
   const scoreSistem = getEffectiveSistemNada(score);
+  const sistemAngkaLabel =
+    (score.sistemNada && SISTEM_NADA_ANGKA_LABELS[score.sistemNada]) || 'Diatonik Mayor';
   const showPathetHeader = score.aturanUkiran?.tampilkanHeaderPathet !== false;
   const showFontCredit = score.aturanUkiran?.tampilkanKreditFont !== false;
 
@@ -865,99 +874,124 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
           transformOrigin: 'top center',
         }}
       >
-        {/* Header Partitur */}
+        {/* Header Partitur (Tata Letak Bersih ala Sibelius: Judul Tengah, Lirik/Tempo/Nada Dasar Kiri, Komposer/Arranger Kanan) */}
         {score.tampilkanHeaderCetak !== false && (
-          <header className="border-b border-[#E2E6EE] dark:border-[#322D27] pb-4 mb-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
-            <div className="min-w-0">
+          <header className="border-b border-[#E2E6EE] dark:border-[#322D27] pb-4 mb-6 space-y-3">
+            {/* Baris 1: Penulis Lirik (Kiri), Judul (Tengah), Komposer & Arranger (Kanan) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2">
+              <div className="text-xs text-[#526075] dark:text-[#B5AB9C] min-w-0">
+                {score.penulisLirik && (
+                  <div className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
+                    {scoreCtx.terms.lyricistLabel === 'Penulis Cakepan' ? 'Cakepan' : 'Lirik'}:{' '}
+                    {score.penulisLirik}
+                  </div>
+                )}
+                {score.sumber && <div className="text-[11px]">Sumber: {score.sumber}</div>}
+              </div>
+
+              <div className="text-center min-w-0">
+                <button
+                  type="button"
+                  onClick={onOpenHeaderModal}
+                  disabled={readOnly}
+                  className="group focus:outline-none text-center"
+                  title="Klik untuk menyunting judul & info karya"
+                >
+                  <h1
+                    className={`${
+                      score.aturanUkiran?.fontJudul === 'sans'
+                        ? 'font-sans'
+                        : 'font-display'
+                    } text-2xl md:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F3EFE8] group-hover:text-[#18181B] dark:group-hover:text-[#E2A875] transition-colors`}
+                  >
+                    {score.judul ||
+                      (score.notasi === 'kepatihan'
+                        ? 'Gending Tanpa Judul'
+                        : 'Partitur Tanpa Judul')}
+                  </h1>
+                </button>
+                {score.subjudul && (
+                  <p className="text-sm text-[#526075] dark:text-[#B5AB9C] mt-0.5">
+                    {score.subjudul}
+                  </p>
+                )}
+              </div>
+
+              <div className="text-right text-xs text-[#526075] dark:text-[#B5AB9C] min-w-0">
+                {score.pengarang && (
+                  <div className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
+                    {score.pengarang}
+                  </div>
+                )}
+                {score.arranger && <div className="italic">Arr. {score.arranger}</div>}
+              </div>
+            </div>
+
+            {/* Baris 2: Metadata Notasi & Kontrol Cepat Sesuai Mode (Kepatihan / Angka / Blend) */}
+            <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
               <button
                 type="button"
                 onClick={onOpenHeaderModal}
                 disabled={readOnly}
                 className="text-left group focus:outline-none"
-                title="Klik untuk menyunting metadata partitur"
+                title="Klik untuk menyunting tempo, nada dasar, dan metadata"
               >
-                <h1
-                  className={`${
-                    score.aturanUkiran?.fontJudul === 'sans'
-                      ? 'font-sans'
-                      : 'font-display'
-                  } text-2xl md:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F3EFE8] group-hover:text-[#18181B] dark:group-hover:text-[#E2A875] transition-colors`}
-                >
-                  {score.judul || 'Partitur Tanpa Judul'}
-                </h1>
-              </button>
-              {score.subjudul && (
-                <p className="text-sm text-[#526075] dark:text-[#B5AB9C] mt-0.5">
-                  {score.subjudul}
-                </p>
-              )}
-              <div className="mt-1 text-xs text-[#526075] dark:text-[#B5AB9C] flex flex-wrap gap-x-3 gap-y-1">
-                {score.pengarang && <span>Pengarang: {score.pengarang}</span>}
-                {score.sumber && <span>Sumber: {score.sumber}</span>}
-                {scoreSistem !== 'diatonis_umum' && score.bentukGendhing?.nama && (
-                  <span>
-                    Bĕntùk: {score.bentukGendhing.nama} (Kn:{' '}
-                    {score.bentukGendhing.gatraPerKenong}, Kp:{' '}
-                    {score.bentukGendhing.gatraPerKempul})
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2 shrink-0">
-              {onOpenBiramaModal && !readOnly && (
-                <button
-                  type="button"
-                  onClick={() => onOpenBiramaModal('score')}
-                  title="Atur tanda birama & pengelompokan ketukan"
-                  className="px-2.5 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-center transition-colors"
-                >
-                  <div className="text-[10px] uppercase tracking-wider text-[#526075] dark:text-[#B5AB9C]">
-                    Birama
-                  </div>
-                  <div className="font-mono-tabular font-bold text-sm text-[#0F172A] dark:text-[#F3EFE8]">
-                    {formatTimeSignatureLabel(scoreTimeSig)}
-                  </div>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={onOpenHeaderModal}
-                disabled={readOnly}
-                className="text-right text-xs px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] transition-colors"
-              >
-                {showPathetHeader ? (
-                  <div className="font-semibold uppercase tracking-wide text-[#18181B] dark:text-[#E2A875]">
-                    {scoreSistem === 'diatonis_umum'
-                      ? TANGGA_NADA_INFO.diatonik_mayor.label
-                      : scoreSistem === 'diatonis_minor'
-                      ? TANGGA_NADA_INFO.diatonik_minor.label
-                      : scoreSistem === 'pentatonik_mayor'
-                      ? TANGGA_NADA_INFO.pentatonik_mayor.label
-                      : scoreSistem === 'pentatonik_minor'
-                      ? TANGGA_NADA_INFO.pentatonik_minor.label
-                      : scoreSistem === 'kustom'
-                      ? 'Tuning Embat Kustom'
-                      : `Laras ${score.laras === 'slendro' ? 'Sléndro' : 'Pélog'} • Pathet ${score.pathet}`}
-                  </div>
-                ) : (
-                  <div className="font-semibold uppercase tracking-wide text-[#18181B] dark:text-[#E2A875]">
-                    {score.notasi === 'angka' ? 'Not Angka' : 'Partitur Musik'}
-                  </div>
-                )}
-                <div className="font-mono-tabular text-[11px] text-[#526075] dark:text-[#B5AB9C] mt-0.5">
-                  {formatKeySignatureLabel(score)} · {formatTimeSignatureLabel(scoreTimeSig)} ·{' '}
-                  {formatTempoDisplay(score.tempo, score.tempoIstilah)}
-                  {scoreSistem !== 'diatonis_umum' &&
-                  scoreSistem !== 'diatonis_minor' &&
-                  scoreSistem !== 'pentatonik_mayor' &&
-                  scoreSistem !== 'pentatonik_minor' &&
-                  score.irama
-                    ? ` · Irama ${score.irama}`
-                    : ''}
+                <div className="font-mono-tabular text-xs font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+                  {scoreCtx.scoreMode === 'angka'
+                    ? `♩ = ${score.tempo} BPM`
+                    : formatTempoDisplay(score.tempo, score.tempoIstilah)}
+                </div>
+                <div className="font-mono-tabular text-xs text-[#526075] dark:text-[#B5AB9C] mt-0.5">
+                  {scoreCtx.scoreMode === 'kepatihan' ? (
+                    <>
+                      <span>{score.tandaKunciKepatihan || 'Notasi Kepatihan'}</span>
+                      {showPathetHeader && (score.pathet || score.larasCampuran?.length || score.laras) && (
+                        <span> · {formatScoreLarasPathetLabel(score)}</span>
+                      )}
+                    </>
+                  ) : scoreCtx.scoreMode === 'angka' ? (
+                    <span>
+                      {formatKeySignatureLabel(score)} | {formatTimeSignatureLabel(scoreTimeSig)} ·{' '}
+                      {sistemAngkaLabel}
+                    </span>
+                  ) : (
+                    <>
+                      <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+                        Mode Campuran (Blend)
+                      </span>
+                      {' · '}
+                      {score.tandaKunciKepatihan ? `${score.tandaKunciKepatihan} · ` : ''}
+                      {formatKeySignatureLabel(score)} | {formatTimeSignatureLabel(scoreTimeSig)}
+                      {showPathetHeader && (score.pathet || score.larasCampuran?.length || score.laras) && (
+                        <span> · {formatScoreLarasPathetLabel(score)}</span>
+                      )}
+                    </>
+                  )}
                 </div>
               </button>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {scoreCtx.scoreMode !== 'angka' &&
+                  scoreSistem !== 'diatonis_umum' &&
+                  score.bentukGendhing?.nama && (
+                    <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+                      {score.bentukGendhing.nama}
+                      {score.irama ? ` · Irama ${score.irama}` : ''}
+                    </span>
+                  )}
+                {scoreCtx.scoreMode !== 'kepatihan' && onOpenBiramaModal && !readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenBiramaModal('score')}
+                    title="Atur tanda birama & pengelompokan ketukan"
+                    className="no-print px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-center transition-colors"
+                  >
+                    <span className="font-mono-tabular font-bold text-xs text-[#0F172A] dark:text-[#F3EFE8]">
+                      Birama {formatTimeSignatureLabel(scoreTimeSig)}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
           </header>
         )}
@@ -970,8 +1004,11 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
           }}
         >
           {score.bagian.map((bag, bi) => {
-            const bagTimeSig = resolveEffectiveTimeSignature(score, bag);
+            const bagTimeSig = resolveEffectiveSectionTimeSignature(score, bag);
             const bagSistem = getEffectiveSistemNada(score, bag);
+            const bagNotasi = resolveSectionNotation(score, bag);
+            const bagCtx = resolveNotationContext(score, bi);
+            const bagShowPathet = showPathetHeader && bagNotasi !== 'angka';
 
             const orderedEntries = bag.instrumen
               .map((ins, ii) => ({ ins, ii }))
@@ -1020,7 +1057,16 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                         className="px-2 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#18181B] dark:text-[#E2A875] border border-transparent focus:border-[#18181B] focus:outline-none w-36"
                       />
                     )}
-                    {bag.biramaOverride && (
+                    {scoreCtx.isBlendScore && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875]">
+                        {bagNotasi === 'kepatihan'
+                          ? 'Kepatihan'
+                          : bagNotasi === 'angka'
+                          ? 'Not Angka'
+                          : 'Ganda'}
+                      </span>
+                    )}
+                    {bag.biramaOverride && bagNotasi !== 'kepatihan' && (
                       <button
                         type="button"
                         onClick={() => !readOnly && onOpenBiramaModal?.('section', bi)}
@@ -1030,19 +1076,29 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                         Birama {formatTimeSignatureLabel(bagTimeSig)}
                       </button>
                     )}
-                    {bag.irama && (
+                    {bag.tempo && (
+                      <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
+                        ♩ = {bag.tempo}
+                      </span>
+                    )}
+                    {bag.irama && bagNotasi !== 'angka' && (
                       <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
                         Irama {bag.irama}
                       </span>
                     )}
-                    {showPathetHeader && (bag.laras || bag.pathet || bag.sistemNada) && (
+                    {bagNotasi === 'angka' && scoreCtx.isBlendScore && (
+                      <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+                        ({(bag.sistemNada && SISTEM_NADA_ANGKA_LABELS[bag.sistemNada]) || 'Diatonik Mayor'})
+                      </span>
+                    )}
+                    {bagShowPathet && (bag.laras || bag.pathet || bag.sistemNada) && (
                       <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
                         ({bagSistem === 'diatonis_umum' ? 'Diatonis' : `${bag.laras ?? score.laras} ${bag.pathet ?? score.pathet}`})
                       </span>
                     )}
                   </div>
                   <div className="no-print flex items-center gap-1">
-                    {!readOnly && onOpenBiramaModal && (
+                    {!readOnly && onOpenBiramaModal && bagNotasi !== 'kepatihan' && (
                       <button
                         type="button"
                         onClick={() => onOpenBiramaModal('section', bi)}
@@ -1069,11 +1125,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                 {/* Baris Instrumen */}
                 <div className="space-y-5">
                   {orderedEntries.map(({ ins, ii }) => {
-                    const effectiveNotasi =
-                      ins.notasiTampil ??
-                      (score.notasi === 'gabungan' || score.notasi === 'umum'
-                        ? 'angka'
-                        : score.notasi);
+                    const effectiveNotasi = ins.notasiTampil ?? bagNotasi;
                     const twoRow = isTwoRowInstrument(ins.jenis);
                     const trackVocal = isVocalInstrument(ins.jenis);
                     const trackRebab = isRebabInstrument(ins.jenis);
@@ -1119,10 +1171,10 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                 className="text-xs font-semibold text-[#526075] dark:text-[#B5AB9C] bg-transparent border-b border-transparent focus:border-[#18181B] focus:outline-none w-44"
                               />
                             )}
-                            {pengingatLarasBaris && showPathetHeader && (
+                            {pengingatLarasBaris && (bagShowPathet || bagNotasi === 'angka') && (
                               <span className="text-[10px] text-[#B45309] dark:text-[#E8C170]">
                                 [
-                                {bagSistem === 'diatonis_umum'
+                                {bagNotasi === 'angka' || bagSistem === 'diatonis_umum'
                                   ? `1=${score.nadaDasar}`
                                   : `${bag.laras ?? score.laras} ${bag.pathet ?? score.pathet}`}
                                 ]
@@ -1137,7 +1189,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                 className="px-2 py-0.5 text-[11px] rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] inline-flex items-center gap-1"
                               >
                                 <Plus className="w-3 h-3" />
-                                <span>Gatra</span>
+                                <span>{bagCtx.terms.unitSingular}</span>
                               </button>
                               {bag.instrumen.length > 1 && (
                                 <button
@@ -1247,7 +1299,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                         >
                                           <span className="h-[3px] w-8 bg-current rounded-full" />
                                           <span className="font-mono-tabular font-semibold">
-                                            {unit.count} gatra
+                                            {unit.count} {bagCtx.terms.unitPluralLower}
                                           </span>
                                           <span className="h-[3px] w-8 bg-current rounded-full" />
                                         </button>
@@ -1255,7 +1307,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                     }
 
                                     const { gtr, gi } = unit;
-                                    const effTimeSig = resolveEffectiveTimeSignature(score, bag, gtr);
+                                    const effTimeSig = resolveEffectiveSectionTimeSignature(score, bag, gtr);
                                     const expectedBeats = getExpectedCellCount(effTimeSig);
                                     const beats = countGatraBeats(gtr, 1, effTimeSig);
                                     const badBeat =
@@ -1266,9 +1318,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                     const showBeamOverlay =
                                       effectiveNotasi === 'angka' || effectiveNotasi === 'ganda';
                                     const showChordLane =
-                                      bagSistem === 'diatonis_umum' ||
-                                      effectiveNotasi === 'angka' ||
-                                      effectiveNotasi === 'ganda' ||
+                                      effectiveNotasi !== 'kepatihan' ||
                                       gtr.sel.some((c) => Boolean(c.simbolAkor));
 
                                     const renderCellRow = (
@@ -1320,7 +1370,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       onChange={(e) =>
                                                         onUpdateCellAkor(addr, e.target.value)
                                                       }
-                                                      aria-label={`Simbol akor gatra ${gtr.nomor} ketukan ${si + 1}`}
+                                                      aria-label={`Simbol akor ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
                                                       className="w-10 text-center text-[10px] font-bold tracking-tight text-[#18181B] dark:text-[#E2A875] bg-transparent border-b border-transparent hover:border-[#E2E6EE] focus:border-[#18181B] focus:outline-none placeholder:text-[#94A3B8]/60"
                                                     />
                                                   )}
@@ -1344,7 +1394,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       ? 'bg-[#18181B]/10 ring-1 ring-[#18181B]/50'
                                                       : 'hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]'
                                                   }`}
-                                                  aria-label={`${ins.label} Gatra ${gtr.nomor} Ketukan ${si + 1}`}
+                                                  aria-label={`${ins.label} ${bagCtx.terms.unitSingular} ${gtr.nomor} ${bagCtx.terms.beatLabel} ${si + 1}`}
                                                 >
                                                   {effectiveNotasi === 'ganda' ? (
                                                     <div className="flex flex-col items-center gap-0.5">
@@ -1435,13 +1485,13 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         focusNextLyricCell(bi, ii, gi, si, ins);
                                                       }
                                                     }}
-                                                    aria-label={`Cakepan gatra ${gtr.nomor} ketukan ${si + 1}`}
+                                                    aria-label={`${bagCtx.terms.vocalText} ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
                                                     className="mt-0.5 w-11 text-center text-[11px] text-[#0F172A] dark:text-[#F3EFE8] bg-transparent border-b border-transparent focus:border-[#18181B] focus:outline-none"
                                                   />
                                                 )}
 
                                                 {/* Baris Jari Rebab (a/b/c/d) */}
-                                                {trackRebab && barisTangan === 'kanan' && (
+                                                {trackRebab && effectiveNotasi !== 'angka' && barisTangan === 'kanan' && (
                                                   <select
                                                     value={cell.jariRebab ?? ''}
                                                     disabled={readOnly}
@@ -1451,7 +1501,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         e.target.value as '' | 'a' | 'b' | 'c' | 'd'
                                                       )
                                                     }
-                                                    aria-label={`Posisi jari rebab gatra ${gtr.nomor} ketukan ${si + 1}`}
+                                                    aria-label={`Posisi jari rebab ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
                                                     className="no-print mt-0.5 text-[10px] bg-transparent text-[#526075] dark:text-[#B5AB9C] focus:outline-none"
                                                   >
                                                     <option value="">-</option>
@@ -1510,18 +1560,24 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                         )}
                                         {(showHandles ||
                                           gtr.biramaOverride ||
+                                          gtr.tempoOverride ||
                                           effTimeSig.mode === 'bebas') && (
                                           <div className="no-print flex items-center justify-between gap-1 text-[9px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] mb-1">
                                             <div className="flex items-center gap-1">
                                               <span>#{gtr.nomor}</span>
-                                              {gtr.biramaOverride && (
+                                              {gtr.tempoOverride && (
+                                                <span className="px-1 rounded bg-[#B45309]/15 text-[#B45309] dark:text-[#E8C170] font-bold">
+                                                  ♩={gtr.tempoOverride}
+                                                </span>
+                                              )}
+                                              {gtr.biramaOverride && bagNotasi !== 'kepatihan' && (
                                                 <button
                                                   type="button"
                                                   onClick={() =>
                                                     !readOnly && onOpenBiramaModal?.('gatra', bi, gi)
                                                   }
                                                   className="px-1 rounded bg-[#18181B]/15 text-[#18181B] dark:text-[#E2A875] font-bold"
-                                                  title="Override birama birama gatra ini"
+                                                  title={`Override birama ${bagCtx.terms.unitPluralLower} ini`}
                                                 >
                                                   {formatTimeSignatureLabel(effTimeSig)}
                                                 </button>
@@ -1537,7 +1593,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         type="button"
                                                         onClick={() => onRemoveCellInGatra(bi, ii, gi)}
                                                         disabled={gtr.sel.length <= 1}
-                                                        title="Kurangi 1 ketukan pada gatra"
+                                                        title={`Kurangi 1 ${bagCtx.terms.beatPluralLower} pada ${bagCtx.terms.unitPluralLower}`}
                                                         className="px-1 rounded hover:bg-[#EEF1F6] disabled:opacity-30"
                                                       >
                                                         <Minus className="w-2.5 h-2.5" />
@@ -1546,7 +1602,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                         type="button"
                                                         onClick={() => onAddCellInGatra(bi, ii, gi)}
                                                         disabled={gtr.sel.length >= 16}
-                                                        title="Tambah 1 ketukan pada gatra"
+                                                        title={`Tambah 1 ${bagCtx.terms.beatPluralLower} pada ${bagCtx.terms.unitPluralLower}`}
                                                         className="px-1 rounded hover:bg-[#EEF1F6] disabled:opacity-30"
                                                       >
                                                         <Plus className="w-2.5 h-2.5" />
@@ -1582,7 +1638,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                     <button
                                                       type="button"
                                                       onClick={() => onDuplicateGatra(bi, ii, gi)}
-                                                      title="Duplikat gatra"
+                                                      title={`Duplikat ${bagCtx.terms.unitPluralLower}`}
                                                       className="px-1 rounded hover:bg-[#EEF1F6]"
                                                     >
                                                       <Copy className="w-2.5 h-2.5" />
@@ -1591,7 +1647,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       <button
                                                         type="button"
                                                         onClick={() => onRemoveGatra(bi, ii, gi)}
-                                                        title="Hapus gatra"
+                                                        title={`Hapus ${bagCtx.terms.unitPluralLower}`}
                                                         className="px-1 rounded hover:text-[#DC2626]"
                                                       >
                                                         <Trash2 className="w-2.5 h-2.5" />
@@ -1617,7 +1673,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                               })
                                             }
                                             className="w-full min-h-[42px] flex items-center justify-center font-serif text-xl font-bold tracking-widest text-[#0F172A] dark:text-[#F3EFE8] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] rounded"
-                                            title="Istirahat satu birama penuh — klik untuk menyunting"
+                                            title={`Istirahat satu ${bagCtx.terms.unitPluralLower} penuh — klik untuk menyunting`}
                                           >
                                             ) 0 (
                                           </button>
@@ -1661,21 +1717,51 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
 
         {/* Tombol Tambah Bagian di bawah lembar */}
         {!readOnly && (
-          <div className="no-print mt-8 pt-4 border-t border-dashed border-[#E2E6EE] dark:border-[#3A342C] flex justify-center">
-            <button
-              type="button"
-              onClick={() => onAddSection()}
-              className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
-            >
-              <FilePlus2 className="w-3.5 h-3.5" />
-              <span>Tambah Bagian Baru</span>
-            </button>
+          <div className="no-print mt-8 pt-4 border-t border-dashed border-[#E2E6EE] dark:border-[#3A342C] flex flex-wrap items-center justify-center gap-2">
+            {scoreCtx.isBlendScore ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onAddSection('kepatihan')}
+                  className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" />
+                  <span>+ Bagian Kepatihan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAddSection('angka')}
+                  className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" />
+                  <span>+ Bagian Not Angka</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onAddSection()}
+                className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
+              >
+                <FilePlus2 className="w-3.5 h-3.5" />
+                <span>Tambah Bagian Baru</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Hak Cipta di bawah halaman */}
+        {score.hakCipta && (
+          <div className="mt-6 pt-3 border-t border-[#EEF1F6] dark:border-[#27221C] text-center text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+            {score.hakCipta}
           </div>
         )}
 
         {/* Footer Cetak PDF (8pt, tampil saat @media print) */}
         <footer className="print-footer hidden justify-between items-center gap-4">
-          <span>{showFontCredit ? KRIDHAMARDAWA_CREDIT : 'Disusun di Laras Etam Studio'}</span>
+          <span>
+            {score.hakCipta || (showFontCredit ? KRIDHAMARDAWA_CREDIT : 'Disusun di Laras Etam Studio')}
+          </span>
           {score.tampilkanNomorHalaman !== false && (
             <span className="shrink-0 font-mono-tabular">Laras Etam</span>
           )}

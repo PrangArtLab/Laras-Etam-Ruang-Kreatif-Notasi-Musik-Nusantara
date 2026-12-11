@@ -1,5 +1,6 @@
 import { Compass, X } from 'lucide-react';
 import { CellAddress, Score } from '../model/types';
+import { resolveSectionNotation } from '../model/notationContext';
 
 interface FloatingNavigatorPanelProps {
   score: Score;
@@ -40,9 +41,15 @@ export function FloatingNavigatorPanel({
       <div className="p-3 space-y-2.5 max-h-60 overflow-y-auto">
         {score.bagian.map((sec, bi) => {
           const gCount = sec.instrumen[0]?.gatra.length ?? 0;
+          const secNotasi = resolveSectionNotation(score, sec);
           return (
             <div key={sec.id} className="space-y-1">
-              <div className="text-[11px] font-semibold truncate">{sec.label}</div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-semibold truncate">{sec.label}</span>
+                <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] shrink-0">
+                  {secNotasi === 'angka' ? 'Birama' : 'Gatra'}
+                </span>
+              </div>
               <div className="flex flex-wrap gap-1">
                 {Array.from({ length: gCount }, (_, gi) => {
                   const isCurrent =

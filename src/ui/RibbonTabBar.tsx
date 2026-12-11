@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowUpDown,
@@ -34,6 +34,7 @@ import {
   NotationMode,
   Score,
 } from '../model/types';
+import { resolveNotationContext } from '../model/notationContext';
 import { CanvasViewMode } from '../render/ScoreCanvas';
 
 type RibbonTabId =
@@ -48,6 +49,7 @@ type RibbonTabId =
 
 interface RibbonTabBarProps {
   score: Score;
+  activeSectionIdx?: number;
   activeInputMode: NotationMode;
   activeLayer: LayerNumber;
   canUndo: boolean;
@@ -96,7 +98,7 @@ interface RibbonTabBarProps {
   onInsertGatraBefore: () => void;
   onDuplicateGatra: () => void;
   onToggleBreak: (kind: 'system' | 'page') => void;
-  onAddSection: () => void;
+  onAddSection: (notasi?: 'kepatihan' | 'angka' | 'ganda') => void;
   onAutofillKolotomik: () => void;
   onRelocateSelaKolotomik: () => void;
   onOpenInsertText: (jenis: 'staf' | 'sistem') => void;
@@ -129,20 +131,38 @@ interface RibbonTabBarProps {
   onExportNeutralAngkaJson?: () => void;
 }
 
-const RIBBON_TABS: Array<{ id: RibbonTabId; label: string }> = [
-  { id: 'beranda', label: 'Beranda' },
-  { id: 'nada', label: 'Nada' },
-  { id: 'gatra', label: 'Gatra' },
-  { id: 'kolotomik', label: 'Kolotomik & Vokal' },
-  { id: 'tataLetak', label: 'Tata Letak' },
-  { id: 'tampilan', label: 'Tampilan' },
-  { id: 'putar', label: 'Putar' },
-  { id: 'alat', label: 'Alat' },
-];
-
 export function RibbonTabBar(props: RibbonTabBarProps) {
   const [activeTab, setActiveTab] = useState<RibbonTabId>('beranda');
   const midiFileRef = useRef<HTMLInputElement>(null);
+
+  const ctx = resolveNotationContext(props.score, props.activeSectionIdx ?? 0);
+
+  useEffect(() => {
+    if (props.score.notasi === 'angka' && activeTab === 'kolotomik') {
+      setActiveTab('beranda');
+    }
+  }, [props.score.notasi, activeTab]);
+
+  const ribbonTabs: Array<{ id: RibbonTabId; label: string }> = [
+    { id: 'beranda', label: 'Beranda' },
+    { id: 'nada', label: 'Nada' },
+    { id: 'gatra', label: ctx.terms.unitSingular },
+    ...(props.score.notasi !== 'angka'
+      ? [
+          {
+            id: 'kolotomik' as RibbonTabId,
+            label:
+              ctx.isBlendScore && ctx.isAngka
+                ? 'Teks & Ekspresi'
+                : 'Kolotomik & Cakepan',
+          },
+        ]
+      : []),
+    { id: 'tataLetak', label: 'Tata Letak' },
+    { id: 'tampilan', label: 'Tampilan' },
+    { id: 'putar', label: 'Putar' },
+    { id: 'alat', label: 'Alat' },
+  ];
 
   const btnCls =
     'inline-flex items-center gap-1 min-h-[34px] sm:min-h-[30px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[11px] font-medium whitespace-nowrap shrink-0 disabled:opacity-45';
@@ -154,8 +174,10 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
     { id: 'redo', label: 'Ulang', run: props.onRedo },
     { id: 'copy', label: 'Salin', run: props.onCopy },
     { id: 'paste', label: 'Tempel', run: props.onPaste },
-    { id: 'addGatra', label: '+Gatra', run: props.onInsertGatraAfter },
-    { id: 'autofill', label: 'Isi Kolotomik', run: props.onAutofillKolotomik },
+    { id: 'addGatra', label: `+${ctx.terms.unitSingular}`, run: props.onInsertGatraAfter },
+    ...(props.score.notasi !== 'angka'
+      ? [{ id: 'autofill', label: 'Isi Kolotomik', run: props.onAutofillKolotomik }]
+      : []),
     { id: 'mixer', label: 'Mixer', run: props.onOpenMixer },
   ];
 
@@ -182,7 +204,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
       {/* Baris Tab + Bilah Aksi Cepat Disematkan */}
       <div className="flex items-center justify-between gap-2 overflow-x-auto pt-1">
         <div role="tablist" aria-label="Pita Alat Editor" className="flex items-center gap-0.5">
-          {RIBBON_TABS.map((t) => (
+          {ribbonTabs.map((t) => (
             <button
               key={t.id}
               type="button"
@@ -283,21 +305,21 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                     : 'bg-white dark:bg-[#1E1A16]'
                 }`}
               >
-                Not Angka
+                Angka
               </button>
               <button
                 type="button"
-                onClick={() => props.onChangeNotasi('ganda')}
+                onClick={() => props.onChangeNotasi('gabungan')}
                 className={`px-2 py-1 text-[11px] font-medium whitespace-nowrap ${
-                  props.score.notasi === 'ganda'
+                  ctx.isBlendScore
                     ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#15120F]'
                     : 'bg-white dark:bg-[#1E1A16]'
                 }`}
               >
-                Ganda
+                Blend
               </button>
             </div>
-            {props.onOpenBirama && (
+            {props.onOpenBirama && props.score.notasi !== 'kepatihan' && (ctx.features.showBiramaBarat || ctx.isBlendScore) && (
               <button type="button" onClick={props.onOpenBirama} className={btnCls}>
                 <Music className="w-3.5 h-3.5" />
                 <span>Birama ({props.score.birama})</span>
@@ -320,23 +342,29 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
 
         {activeTab === 'nada' && (
           <>
-            <div className="inline-flex items-center gap-1 shrink-0">
-              <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">Input:</span>
-              <button
-                type="button"
-                onClick={() => props.onChangeInputAktif('kepatihan')}
-                className={props.activeInputMode === 'kepatihan' ? activeBtnCls : btnCls}
-              >
-                Papan Kepatihan
-              </button>
-              <button
-                type="button"
-                onClick={() => props.onChangeInputAktif('angka')}
-                className={props.activeInputMode === 'angka' ? activeBtnCls : btnCls}
-              >
-                Papan Angka
-              </button>
-            </div>
+            {ctx.features.showBothInputPads ? (
+              <div className="inline-flex items-center gap-1 shrink-0">
+                <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">Input:</span>
+                <button
+                  type="button"
+                  onClick={() => props.onChangeInputAktif('kepatihan')}
+                  className={props.activeInputMode === 'kepatihan' ? activeBtnCls : btnCls}
+                >
+                  Papan Kepatihan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onChangeInputAktif('angka')}
+                  className={props.activeInputMode === 'angka' ? activeBtnCls : btnCls}
+                >
+                  Papan Angka
+                </button>
+              </div>
+            ) : (
+              <span className="text-[11px] font-medium text-[#526075] dark:text-[#B5AB9C] whitespace-nowrap shrink-0">
+                Mode: {ctx.isKepatihan ? 'Kepatihan' : 'Not Angka'}
+              </span>
+            )}
             <div className="h-5 w-px bg-[#E2E6EE] dark:bg-[#3A342C] shrink-0" />
             <div className="inline-flex items-center gap-1 shrink-0">
               <Layers className="w-3.5 h-3.5 text-[#526075]" />
@@ -409,16 +437,16 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
             <div className="flex items-center gap-1">
               <button type="button" onClick={props.onInsertGatraAfter} className={btnCls}>
                 <Plus className="w-3.5 h-3.5" />
-                <span>Sisipkan Gatra Sesudah</span>
+                <span>Sisipkan {ctx.terms.unitSingular} Sesudah</span>
               </button>
               {pinButton('addGatra')}
             </div>
             <button type="button" onClick={props.onInsertGatraBefore} className={btnCls}>
-              <span>Sisipkan Gatra Sebelum</span>
+              <span>Sisipkan {ctx.terms.unitSingular} Sebelum</span>
             </button>
             <button type="button" onClick={props.onDuplicateGatra} className={btnCls}>
               <Copy className="w-3.5 h-3.5" />
-              <span>Gandakan Gatra</span>
+              <span>Gandakan {ctx.terms.unitSingular}</span>
             </button>
             <div className="h-5 w-px bg-[#E2E6EE] dark:bg-[#3A342C] shrink-0" />
             <button type="button" onClick={() => props.onToggleBreak('system')} className={btnCls}>
@@ -427,26 +455,51 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
             <button type="button" onClick={() => props.onToggleBreak('page')} className={btnCls}>
               <span>Pindah Halaman (Page Break)</span>
             </button>
-            <button type="button" onClick={props.onAddSection} className={btnCls}>
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Bagian</span>
-            </button>
+            {ctx.isBlendScore ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => props.onAddSection('kepatihan')}
+                  className={btnCls}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Bagian Kepatihan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onAddSection('angka')}
+                  className={btnCls}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Bagian Angka</span>
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => props.onAddSection()} className={btnCls}>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah Bagian</span>
+              </button>
+            )}
           </>
         )}
 
         {activeTab === 'kolotomik' && (
           <>
-            <div className="flex items-center gap-1">
-              <button type="button" onClick={props.onAutofillKolotomik} className={btnCls}>
-                <Wand2 className="w-3.5 h-3.5" />
-                <span>Isi Kolotomik Sesuai Bĕntùk</span>
-              </button>
-              {pinButton('autofill')}
-            </div>
-            <button type="button" onClick={props.onRelocateSelaKolotomik} className={btnCls}>
-              <span>Pindahkan Kolotomik dari Sela</span>
-            </button>
-            <div className="h-5 w-px bg-[#E2E6EE] dark:bg-[#3A342C] shrink-0" />
+            {ctx.features.showKolotomik && (
+              <>
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={props.onAutofillKolotomik} className={btnCls}>
+                    <Wand2 className="w-3.5 h-3.5" />
+                    <span>Isi Kolotomik Sesuai Bĕntùk</span>
+                  </button>
+                  {pinButton('autofill')}
+                </div>
+                <button type="button" onClick={props.onRelocateSelaKolotomik} className={btnCls}>
+                  <span>Pindahkan Kolotomik dari Sela</span>
+                </button>
+                <div className="h-5 w-px bg-[#E2E6EE] dark:bg-[#3A342C] shrink-0" />
+              </>
+            )}
             <button type="button" onClick={() => props.onOpenInsertText('staf')} className={btnCls}>
               <Type className="w-3.5 h-3.5" />
               <span>Teks Instrumen / Ekspresi</span>
@@ -498,7 +551,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
               </select>
             </label>
             <label className="inline-flex items-center gap-1 text-[11px] shrink-0">
-              <span>Gatra/Baris:</span>
+              <span>{ctx.isBlendScore ? 'Gatra/Birama per Baris:' : `${ctx.terms.unitSingular}/Baris:`}</span>
               <input
                 type="number"
                 min={2}
@@ -507,7 +560,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                 onChange={(e) =>
                   props.onUpdateScore(
                     { gatraPerBaris: Math.max(2, Math.min(8, Number(e.target.value) || 4)) },
-                    'Ubah gatra per baris'
+                    'Ubah satuan per baris'
                   )
                 }
                 className="w-14 px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[11px]"
@@ -628,7 +681,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
               <span>{props.isPlaying ? 'Jeda' : 'Putar'}</span>
             </button>
             <button type="button" onClick={props.onPlayFromActiveGatra} className={btnCls}>
-              <span>Putar dari Gatra Aktif</span>
+              <span>Putar dari {ctx.terms.unitSingular} Aktif</span>
             </button>
             <button type="button" onClick={props.onPlaySelection} className={btnCls}>
               <span>Putar Seleksi</span>
@@ -661,7 +714,7 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
               <span>Cari &amp; Ganti</span>
             </button>
             <button type="button" onClick={props.onOpenGotoGatra} className={btnCls}>
-              <span>Pergi ke Gatra</span>
+              <span>Pergi ke {ctx.terms.unitSingular}</span>
             </button>
             <button type="button" onClick={props.onOpenMotifLibrary} className={btnCls}>
               <BookOpen className="w-3.5 h-3.5" />
@@ -730,3 +783,4 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
     </div>
   );
 }
+

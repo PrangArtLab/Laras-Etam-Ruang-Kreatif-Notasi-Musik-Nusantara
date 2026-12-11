@@ -9,7 +9,7 @@ export type SistemNada =
   | 'pelog'
   | 'kustom';
 
-export type Pathet = 'nem' | 'sanga' | 'manyura' | 'lima' | 'barang' | 'bem';
+export type Pathet = '' | 'nem' | 'sanga' | 'manyura' | 'lima' | 'barang' | 'bem';
 
 export type Irama = '' | 'I' | 'II' | 'III' | 'IV';
 
@@ -243,6 +243,8 @@ export interface Gatra {
   biramaOverride?: TimeSignatureSpec;
   garisBirama?: 'tunggal' | 'ganda' | 'ulang_buka' | 'ulang_tutup';
   istirahatPenuh?: boolean;
+  tempoOverride?: number;
+  tempoIstilahOverride?: string;
   namaTabuhan?: string;
   komentar?: string;
   systemBreak?: boolean;
@@ -270,11 +272,15 @@ export interface InstrumentTrack {
 export interface ScoreSection {
   id: string;
   label: string;
+  notasi?: 'kepatihan' | 'angka' | 'ganda';
   irama?: Irama;
   laras?: Laras;
+  larasCampuran?: Laras[];
   sistemNada?: SistemNada;
   pathet?: Pathet;
+  pathetCampuran?: Pathet[];
   tempo?: number;
+  tempoIstilah?: string;
   biramaOverride?: TimeSignatureSpec;
   instrumen: InstrumentTrack[];
 }
@@ -308,18 +314,24 @@ export interface Score {
   judul: string;
   subjudul?: string;
   pengarang?: string;
+  penulisLirik?: string;
+  arranger?: string;
+  hakCipta?: string;
   sumber?: string;
   notasi: NotationMode;
   inputAktif?: 'angka' | 'kepatihan';
   laras: Laras;
+  larasCampuran?: Laras[];
   sistemNada?: SistemNada;
   pathet: Pathet;
+  pathetCampuran?: Pathet[];
   irama: Irama;
   nadaDasar: string;
   tandaKunci?: {
     jumlah: number;
     jenis: 'natural' | 'kres' | 'mol';
   };
+  tandaKunciKepatihan?: string;
   modeTonic?: 'mayor' | 'minor';
   tempo: number;
   tempoIstilah?: string;

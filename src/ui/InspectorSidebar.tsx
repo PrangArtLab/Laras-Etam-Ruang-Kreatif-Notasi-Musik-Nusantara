@@ -35,7 +35,12 @@ import {
   getCellToken,
   getEffectiveSistemNada,
 } from '../model/migration';
-import { formatTimeSignatureLabel, resolveEffectiveTimeSignature } from '../model/timeSignature';
+import {
+  resolveEffectiveSectionTimeSignature,
+  resolveNotationContext,
+  resolveSectionNotation,
+} from '../model/notationContext';
+import { formatTimeSignatureLabel } from '../model/timeSignature';
 import { HistoryEntry, SelectionFilterState } from '../editor/reducer';
 import { createDefaultMidiConfig, getInstrumentsByGroup } from '../notasi/midiInstruments';
 import { resolveCustomGlyph } from '../notasi/customNotation';
@@ -97,7 +102,7 @@ interface InspectorSidebarProps {
   onUpdateSectionMeta: (bagianIdx: number, patch: Partial<ScoreSection>) => void;
   onMoveSection: (bagianIdx: number, delta: -1 | 1) => void;
   onUpdateInstrumentLabel: (bagianIdx: number, instrumenIdx: number, label: string) => void;
-  onAddSection: () => void;
+  onAddSection: (notasi?: 'kepatihan' | 'angka' | 'ganda') => void;
   onAutofillKolotomik: () => void;
   onRelocateSelaKolotomik: () => void;
   onSetGatraBarline?: (
@@ -107,6 +112,12 @@ interface InspectorSidebarProps {
     garisBarline: NonNullable<Gatra['garisBirama']>
   ) => void;
   onToggleFullBarRest?: (bagianIdx: number, instrumenIdx: number, gatraIdx: number) => void;
+  onSetGatraTempo?: (
+    bagianIdx: number,
+    instrumenIdx: number,
+    gatraIdx: number,
+    tempoOverride?: number
+  ) => void;
 }
 
 export function InspectorSidebar({
@@ -153,6 +164,7 @@ export function InspectorSidebar({
   onRelocateSelaKolotomik,
   onSetGatraBarline,
   onToggleFullBarRest,
+  onSetGatraTempo,
 }: InspectorSidebarProps) {
   const [tab, setTab] = useState<InspectorTab>(initialTab);
   const [snapName, setSnapName] = useState('');
@@ -174,6 +186,7 @@ export function InspectorSidebar({
       ? currentGatra.selKiri[activeCell.selIdx]
       : currentGatra?.sel[activeCell.selIdx];
   const currentToken = currentCell ? getCellToken(currentCell, activeLayer) : undefined;
+  const ctx = resolveNotationContext(score, activeCell.bagianIdx, activeCell.instrumenIdx);
   const groupedInstruments = getInstrumentsByGroup();
   const activeCustomGlyph = currentToken?.customGlyph
     ? resolveCustomGlyph(currentToken.customGlyph, customPacks, score)
@@ -232,15 +245,15 @@ export function InspectorSidebar({
           <>
             <div className="rounded-lg bg-[#EEF1F6] dark:bg-[#27221C] p-2.5 space-y-1">
               <div className="font-semibold text-[11px]">
-                Sel Aktif: Bagian {activeCell.bagianIdx + 1} • Gatra {activeCell.gatraIdx + 1} • Ketukan{' '}
-                {activeCell.selIdx + 1}
+                Sel Aktif: Bagian {activeCell.bagianIdx + 1} • {ctx.terms.unitSingular}{' '}
+                {activeCell.gatraIdx + 1} • {ctx.terms.beatLabel} {activeCell.selIdx + 1}
               </div>
               <div className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
-                Lapisan L{activeLayer} • Seleksi: {selectionCount} sel
+                Lapisan L{activeLayer} • Seleksi: {selectionCount} sel ({ctx.isKepatihan ? 'Kepatihan' : 'Not Angka'})
               </div>
             </div>
 
-            {onUpdateCellAkor && currentCell && (
+            {onUpdateCellAkor && currentCell && (ctx.isAngka || Boolean(currentCell.simbolAkor)) && (
               <div className="space-y-1 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
                 <label className="space-y-1 block">
                   <span className="text-[10px] font-semibold text-[#526075] dark:text-[#B5AB9C]">
@@ -261,76 +274,81 @@ export function InspectorSidebar({
               <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
                 <span className="font-semibold text-[11px] block">Properti Token</span>
 
-                {(currentToken.tipe === 'nada' ||
-                  currentToken.tipe === 'sela' ||
-                  currentToken.tipe === 'perpanjangan') && (
-                  <label className="space-y-1 block">
-                    <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                      Titik Pemanjang (Not Angka)
-                    </span>
-                    <select
-                      value={String(currentToken.titik ?? 0)}
-                      onChange={(e) =>
-                        onUpdateSelectedNoteProps({
-                          titik: Number(e.target.value) as 0 | 1 | 2,
-                        })
-                      }
-                      className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-                    >
-                      <option value="0">Tanpa titik (0)</option>
-                      <option value="1">Satu titik (.) — 1½× durasi</option>
-                      <option value="2">Dua titik (..) — 1¾× durasi</option>
-                    </select>
-                  </label>
-                )}
+                {ctx.features.showTitikDanAkor &&
+                  (currentToken.tipe === 'nada' ||
+                    currentToken.tipe === 'sela' ||
+                    currentToken.tipe === 'perpanjangan') && (
+                    <label className="space-y-1 block">
+                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                        Titik Pemanjang (Not Angka)
+                      </span>
+                      <select
+                        value={String(currentToken.titik ?? 0)}
+                        onChange={(e) =>
+                          onUpdateSelectedNoteProps({
+                            titik: Number(e.target.value) as 0 | 1 | 2,
+                          })
+                        }
+                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      >
+                        <option value="0">Tanpa titik (0)</option>
+                        <option value="1">Satu titik (.) — 1½× durasi</option>
+                        <option value="2">Dua titik (..) — 1¾× durasi</option>
+                      </select>
+                    </label>
+                  )}
 
                 {currentToken.tipe === 'nada' && (
                   <>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="space-y-1 block">
-                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                          Kromatik
-                        </span>
-                        <select
-                          value={currentToken.kromatik ?? 'none'}
-                          onChange={(e) =>
-                            onUpdateSelectedNoteProps({
-                              kromatik:
-                                e.target.value === 'none'
-                                  ? undefined
-                                  : (e.target.value as 'naik' | 'turun' | 'pugar'),
-                            })
-                          }
-                          className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-                        >
-                          <option value="none">Normal</option>
-                          <option value="naik">/ Naik (+½)</option>
-                          <option value="turun">\ Turun (-½)</option>
-                          <option value="pugar">♮ Pugar (n)</option>
-                        </select>
-                      </label>
-                      <label className="space-y-1 block">
-                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                          Tuplet
-                        </span>
-                        <select
-                          value={currentToken.tuplet ? String(currentToken.tuplet) : 'none'}
-                          onChange={(e) =>
-                            onUpdateSelectedNoteProps({
-                              tuplet:
-                                e.target.value === 'none'
-                                  ? undefined
-                                  : (Number(e.target.value) as 3 | 5 | 6),
-                            })
-                          }
-                          className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-                        >
-                          <option value="none">Baku</option>
-                          <option value="3">Triplet (3)</option>
-                          <option value="5">Quintuplet (5)</option>
-                          <option value="6">Sextuplet (6)</option>
-                        </select>
-                      </label>
+                      {ctx.features.showAksidental && (
+                        <>
+                          <label className="space-y-1 block">
+                            <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                              Kromatik
+                            </span>
+                            <select
+                              value={currentToken.kromatik ?? 'none'}
+                              onChange={(e) =>
+                                onUpdateSelectedNoteProps({
+                                  kromatik:
+                                    e.target.value === 'none'
+                                      ? undefined
+                                      : (e.target.value as 'naik' | 'turun' | 'pugar'),
+                                })
+                              }
+                              className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                            >
+                              <option value="none">Normal</option>
+                              <option value="naik">/ Naik (+½)</option>
+                              <option value="turun">\ Turun (-½)</option>
+                              <option value="pugar">♮ Pugar (n)</option>
+                            </select>
+                          </label>
+                          <label className="space-y-1 block">
+                            <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                              Tuplet
+                            </span>
+                            <select
+                              value={currentToken.tuplet ? String(currentToken.tuplet) : 'none'}
+                              onChange={(e) =>
+                                onUpdateSelectedNoteProps({
+                                  tuplet:
+                                    e.target.value === 'none'
+                                      ? undefined
+                                      : (Number(e.target.value) as 3 | 5 | 6),
+                                })
+                              }
+                              className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                            >
+                              <option value="none">Baku</option>
+                              <option value="3">Triplet (3)</option>
+                              <option value="5">Quintuplet (5)</option>
+                              <option value="6">Sextuplet (6)</option>
+                            </select>
+                          </label>
+                        </>
+                      )}
                       <label className="space-y-1 block">
                         <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
                           Dinamik
@@ -399,75 +417,77 @@ export function InspectorSidebar({
                       </label>
                     </div>
 
-                    <div className="rounded border border-[#E2E6EE] dark:border-[#3A342C] p-2 space-y-1.5 bg-[#F5F7FA] dark:bg-[#27221C]">
-                      <span className="text-[10px] font-semibold block">
-                        Nada Bertumpuk / Akor Vertikal
-                      </span>
-                      {(currentToken.nadaTumpuk ?? []).map((st, sIdx) => (
-                        <div
-                          key={`${st.derajat}-${st.oktaf}-${sIdx}`}
-                          className="flex items-center justify-between text-[11px] bg-white dark:bg-[#1A1815] px-2 py-0.5 rounded border border-[#E2E6EE] dark:border-[#322D27]"
-                        >
-                          <span>
-                            Nada {st.derajat} (Oktaf {st.oktaf >= 0 ? `+${st.oktaf}` : st.oktaf})
-                          </span>
+                    {ctx.features.showTitikDanAkor && (
+                      <div className="rounded border border-[#E2E6EE] dark:border-[#3A342C] p-2 space-y-1.5 bg-[#F5F7FA] dark:bg-[#27221C]">
+                        <span className="text-[10px] font-semibold block">
+                          Nada Bertumpuk / Akor Vertikal
+                        </span>
+                        {(currentToken.nadaTumpuk ?? []).map((st, sIdx) => (
+                          <div
+                            key={`${st.derajat}-${st.oktaf}-${sIdx}`}
+                            className="flex items-center justify-between text-[11px] bg-white dark:bg-[#1A1815] px-2 py-0.5 rounded border border-[#E2E6EE] dark:border-[#322D27]"
+                          >
+                            <span>
+                              Nada {st.derajat} (Oktaf {st.oktaf >= 0 ? `+${st.oktaf}` : st.oktaf})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onUpdateSelectedNoteProps({
+                                  nadaTumpuk: (currentToken.nadaTumpuk ?? []).filter(
+                                    (_, idx) => idx !== sIdx
+                                  ),
+                                })
+                              }
+                              className="text-[#DC2626] text-[10px] underline"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        ))}
+                        <div className="flex items-center gap-1">
+                          <select
+                            value={stackDeg}
+                            onChange={(e) =>
+                              setStackDeg(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 | 7)
+                            }
+                            className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1A1815] text-[11px]"
+                          >
+                            {([1, 2, 3, 4, 5, 6, 7] as const).map((d) => (
+                              <option key={d} value={d}>
+                                {d}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            value={stackOct}
+                            onChange={(e) =>
+                              setStackOct(Number(e.target.value) as -2 | -1 | 0 | 1 | 2)
+                            }
+                            className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1A1815] text-[11px]"
+                          >
+                            <option value="-1">Oktaf -1</option>
+                            <option value="0">Oktaf 0</option>
+                            <option value="1">Oktaf +1</option>
+                            <option value="2">Oktaf +2</option>
+                          </select>
                           <button
                             type="button"
                             onClick={() =>
                               onUpdateSelectedNoteProps({
-                                nadaTumpuk: (currentToken.nadaTumpuk ?? []).filter(
-                                  (_, idx) => idx !== sIdx
-                                ),
+                                nadaTumpuk: [
+                                  ...(currentToken.nadaTumpuk ?? []),
+                                  { derajat: stackDeg, oktaf: stackOct },
+                                ],
                               })
                             }
-                            className="text-[#DC2626] text-[10px] underline"
+                            className="flex-1 px-2 py-0.5 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold text-[10px]"
                           >
-                            Hapus
+                            + Tumpuk
                           </button>
                         </div>
-                      ))}
-                      <div className="flex items-center gap-1">
-                        <select
-                          value={stackDeg}
-                          onChange={(e) =>
-                            setStackDeg(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 | 7)
-                          }
-                          className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1A1815] text-[11px]"
-                        >
-                          {([1, 2, 3, 4, 5, 6, 7] as const).map((d) => (
-                            <option key={d} value={d}>
-                              {d}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={stackOct}
-                          onChange={(e) =>
-                            setStackOct(Number(e.target.value) as -2 | -1 | 0 | 1 | 2)
-                          }
-                          className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1A1815] text-[11px]"
-                        >
-                          <option value="-1">Oktaf -1</option>
-                          <option value="0">Oktaf 0</option>
-                          <option value="1">Oktaf +1</option>
-                          <option value="2">Oktaf +2</option>
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateSelectedNoteProps({
-                              nadaTumpuk: [
-                                ...(currentToken.nadaTumpuk ?? []),
-                                { derajat: stackDeg, oktaf: stackOct },
-                              ],
-                            })
-                          }
-                          className="flex-1 px-2 py-0.5 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold text-[10px]"
-                        >
-                          + Tumpuk
-                        </button>
                       </div>
-                    </div>
+                    )}
                   </>
                 )}
 
@@ -486,25 +506,27 @@ export function InspectorSidebar({
                   </div>
                 )}
 
-                <label className="space-y-1 block">
-                  <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                    Posisi Kolotomik
-                  </span>
-                  <select
-                    value={currentToken.kolotomikPosisi ?? ''}
-                    onChange={(e) =>
-                      onUpdateSelectedNoteProps({
-                        kolotomikPosisi: (e.target.value || undefined) as Token['kolotomikPosisi'],
-                      })
-                    }
-                    className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-                  >
-                    <option value="">Bawaan (Atas)</option>
-                    <option value="atas">Di Atas Nada</option>
-                    <option value="bawah">Di Bawah Nada</option>
-                    <option value="lane">Lajur Kolotomik Khusus</option>
-                  </select>
-                </label>
+                {ctx.features.showKolotomik && (
+                  <label className="space-y-1 block">
+                    <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                      Posisi Kolotomik
+                    </span>
+                    <select
+                      value={currentToken.kolotomikPosisi ?? ''}
+                      onChange={(e) =>
+                        onUpdateSelectedNoteProps({
+                          kolotomikPosisi: (e.target.value || undefined) as Token['kolotomikPosisi'],
+                        })
+                      }
+                      className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    >
+                      <option value="">Bawaan (Atas)</option>
+                      <option value="atas">Di Atas Nada</option>
+                      <option value="bawah">Di Bawah Nada</option>
+                      <option value="lane">Lajur Kolotomik Khusus</option>
+                    </select>
+                  </label>
+                )}
 
                 <label className="space-y-1 block">
                   <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
@@ -534,53 +556,79 @@ export function InspectorSidebar({
               </div>
             )}
 
-            {(onSetGatraBarline || onToggleFullBarRest) && currentGatra && (
-              <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
-                <span className="font-semibold text-[11px] block">
-                  Birama / Gatra #{activeCell.gatraIdx + 1}
-                </span>
-                {onSetGatraBarline && (
-                  <label className="space-y-1 block">
-                    <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                      Garis Birama
-                    </span>
-                    <select
-                      value={currentGatra.garisBirama ?? 'tunggal'}
-                      onChange={(e) =>
-                        onSetGatraBarline(
-                          activeCell.bagianIdx,
-                          activeCell.instrumenIdx,
-                          activeCell.gatraIdx,
-                          e.target.value as NonNullable<Gatra['garisBirama']>
-                        )
-                      }
-                      className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-                    >
-                      <option value="tunggal">Tunggal ( | )</option>
-                      <option value="ganda">Ganda Akhir ( || )</option>
-                      <option value="ulang_buka">Ulang Buka ( |: )</option>
-                      <option value="ulang_tutup">Ulang Tutup ( :| )</option>
-                    </select>
-                  </label>
-                )}
-                {onToggleFullBarRest && (
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(currentGatra.istirahatPenuh)}
-                      onChange={() =>
-                        onToggleFullBarRest(
-                          activeCell.bagianIdx,
-                          activeCell.instrumenIdx,
-                          activeCell.gatraIdx
-                        )
-                      }
-                    />
-                    <span>Istirahat Penuh ) 0 (</span>
-                  </label>
-                )}
-              </div>
-            )}
+            {currentGatra &&
+              ((ctx.features.showGarisBiramaBarat && (onSetGatraBarline || onToggleFullBarRest)) ||
+                (onSetGatraTempo && (!ctx.isKepatihan || Boolean(currentGatra.tempoOverride)))) && (
+                <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
+                  <span className="font-semibold text-[11px] block">
+                    {ctx.terms.unitSingular} #{activeCell.gatraIdx + 1}
+                  </span>
+                  {ctx.features.showGarisBiramaBarat && onSetGatraBarline && (
+                    <label className="space-y-1 block">
+                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                        Garis Birama
+                      </span>
+                      <select
+                        value={currentGatra.garisBirama ?? 'tunggal'}
+                        onChange={(e) =>
+                          onSetGatraBarline(
+                            activeCell.bagianIdx,
+                            activeCell.instrumenIdx,
+                            activeCell.gatraIdx,
+                            e.target.value as NonNullable<Gatra['garisBirama']>
+                          )
+                        }
+                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      >
+                        <option value="tunggal">Tunggal ( | )</option>
+                        <option value="ganda">Ganda Akhir ( || )</option>
+                        <option value="ulang_buka">Ulang Buka ( |: )</option>
+                        <option value="ulang_tutup">Ulang Tutup ( :| )</option>
+                      </select>
+                    </label>
+                  )}
+                  {ctx.features.showGarisBiramaBarat && onToggleFullBarRest && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(currentGatra.istirahatPenuh)}
+                        onChange={() =>
+                          onToggleFullBarRest(
+                            activeCell.bagianIdx,
+                            activeCell.instrumenIdx,
+                            activeCell.gatraIdx
+                          )
+                        }
+                      />
+                      <span>Istirahat Penuh ) 0 (</span>
+                    </label>
+                  )}
+                  {onSetGatraTempo && (!ctx.isKepatihan || Boolean(currentGatra.tempoOverride)) && (
+                    <label className="space-y-1 block">
+                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                        Tempo Khusus {ctx.terms.unitSingular} (BPM)
+                      </span>
+                      <input
+                        type="number"
+                        min={10}
+                        max={240}
+                        value={currentGatra.tempoOverride ?? ''}
+                        placeholder="Ikut bagian/induk"
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          onSetGatraTempo(
+                            activeCell.bagianIdx,
+                            activeCell.instrumenIdx,
+                            activeCell.gatraIdx,
+                            raw ? Math.max(10, Math.min(240, Number(raw))) : undefined
+                          );
+                        }}
+                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
 
             {/* Geser Posisi Halus (Nudge) & Transformasi */}
             <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
@@ -651,7 +699,7 @@ export function InspectorSidebar({
             {/* Filter Seleksi & Seleksi Serupa */}
             <div className="space-y-2">
               <span className="font-semibold text-[11px] block">Seleksi Serupa &amp; Filter</span>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className={ctx.isKepatihan ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1'}>
                 <button
                   type="button"
                   onClick={() => onSelectSimilar('derajat')}
@@ -659,25 +707,31 @@ export function InspectorSidebar({
                 >
                   Nada Sama
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectSimilar('kolotomik')}
-                  className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
-                >
-                  Kolotomik Sama
-                </button>
+                {ctx.isKepatihan && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectSimilar('kolotomik')}
+                    className="py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
+                  >
+                    Kolotomik Sama
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-1 text-[11px]">
-                {(Object.keys(selectionFilter) as Array<keyof SelectionFilterState>).map((k) => (
-                  <label key={k} className="flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={selectionFilter[k]}
-                      onChange={(e) => onSetSelectionFilter({ [k]: e.target.checked })}
-                    />
-                    <span className="capitalize">{k}</span>
-                  </label>
-                ))}
+                {(Object.keys(selectionFilter) as Array<keyof SelectionFilterState>)
+                  .filter((k) => (ctx.isAngka ? !['kolotomik', 'kendhang', 'rebab'].includes(k) : true))
+                  .map((k) => (
+                    <label key={k} className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={selectionFilter[k]}
+                        onChange={(e) => onSetSelectionFilter({ [k]: e.target.checked })}
+                      />
+                      <span className="capitalize">
+                        {ctx.isAngka && k === 'vokal' ? 'ekspresi' : k}
+                      </span>
+                    </label>
+                  ))}
               </div>
             </div>
           </>
@@ -686,7 +740,9 @@ export function InspectorSidebar({
         {tab === 'partitur' && (
           <div className="space-y-2.5">
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Judul Gending</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                {score.notasi === 'kepatihan' ? 'Judul Gending' : 'Judul Lagu / Partitur'}
+              </span>
               <input
                 type="text"
                 value={score.judul}
@@ -716,7 +772,9 @@ export function InspectorSidebar({
               />
             </label>
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Sistem Nada</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                {score.notasi === 'angka' ? 'Tangga Nada' : 'Sistem Nada'}
+              </span>
               <select
                 value={getEffectiveSistemNada(score)}
                 onChange={(e) => {
@@ -728,58 +786,74 @@ export function InspectorSidebar({
                 }}
                 className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               >
-                <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
-                <option value="diatonis_minor">Diatonik Minor Asli</option>
-                <option value="pentatonik_mayor">Pentatonik Mayor</option>
-                <option value="pentatonik_minor">Pentatonik Minor</option>
-                <option value="slendro">Laras Sléndro</option>
-                <option value="pelog">Laras Pélog</option>
-                <option value="kustom">Embat Kustom</option>
+                {score.notasi !== 'kepatihan' && (
+                  <>
+                    <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
+                    <option value="diatonis_minor">Diatonik Minor Asli</option>
+                    <option value="pentatonik_mayor">Pentatonik Mayor</option>
+                    <option value="pentatonik_minor">Pentatonik Minor</option>
+                  </>
+                )}
+                {score.notasi !== 'angka' && (
+                  <>
+                    <option value="slendro">Laras Sléndro</option>
+                    <option value="pelog">Laras Pélog</option>
+                  </>
+                )}
+                <option value="kustom">
+                  {score.notasi === 'angka' ? 'Bebas / Embat Kustom' : 'Embat Kustom'}
+                </option>
               </select>
             </label>
+            {score.notasi !== 'angka' && (
+              <>
+                <label className="space-y-1 block">
+                  <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Bĕntùk Gending</span>
+                  <select
+                    value={score.bentukGendhing.nama ?? 'Ladrang'}
+                    onChange={(e) => {
+                      const nama = e.target.value;
+                      const presetMap: Record<
+                        string,
+                        { gatraPerKenong: number; gatraPerKempul: number; gatraPerKethuk: number }
+                      > = {
+                        Lancaran: { gatraPerKenong: 1, gatraPerKempul: 1, gatraPerKethuk: 1 },
+                        Ketawang: { gatraPerKenong: 2, gatraPerKempul: 2, gatraPerKethuk: 1 },
+                        Ladrang: { gatraPerKenong: 2, gatraPerKempul: 2, gatraPerKethuk: 1 },
+                        Gendhing: { gatraPerKenong: 4, gatraPerKempul: 0, gatraPerKethuk: 2 },
+                        Bubaran: { gatraPerKenong: 1, gatraPerKempul: 1, gatraPerKethuk: 1 },
+                        Srepegan: { gatraPerKenong: 1, gatraPerKempul: 1, gatraPerKethuk: 1 },
+                      };
+                      const cfg = presetMap[nama] ?? score.bentukGendhing;
+                      onUpdateScore({ bentukGendhing: { nama, ...cfg } }, 'Ubah bentuk gendhing');
+                    }}
+                    className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  >
+                    <option value="Lancaran">Lancaran</option>
+                    <option value="Ketawang">Kĕtawang</option>
+                    <option value="Ladrang">Ladrang</option>
+                    <option value="Gendhing">Gĕndhing</option>
+                    <option value="Bubaran">Bubaran</option>
+                    <option value="Srepegan">Srĕpĕgan</option>
+                  </select>
+                </label>
+                <label className="space-y-1 block">
+                  <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Laras Induk</span>
+                  <select
+                    value={score.laras}
+                    onChange={(e) => onRequestChangeLaras(e.target.value as Laras)}
+                    className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  >
+                    <option value="slendro">Sléndro</option>
+                    <option value="pelog">Pélog</option>
+                  </select>
+                </label>
+              </>
+            )}
             <label className="space-y-1 block">
-              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Bĕntùk Gending</span>
-              <select
-                value={score.bentukGendhing.nama ?? 'Ladrang'}
-                onChange={(e) => {
-                  const nama = e.target.value;
-                  const presetMap: Record<
-                    string,
-                    { gatraPerKenong: number; gatraPerKempul: number; gatraPerKethuk: number }
-                  > = {
-                    Lancaran: { gatraPerKenong: 1, gatraPerKempul: 1, gatraPerKethuk: 1 },
-                    Ketawang: { gatraPerKenong: 2, gatraPerKempul: 2, gatraPerKethuk: 1 },
-                    Ladrang: { gatraPerKenong: 2, gatraPerKempul: 2, gatraPerKethuk: 1 },
-                    Gendhing: { gatraPerKenong: 4, gatraPerKempul: 0, gatraPerKethuk: 2 },
-                    Bubaran: { gatraPerKenong: 1, gatraPerKempul: 1, gatraPerKethuk: 1 },
-                    Srepegan: { gatraPerKenong: 1, gatraPerKempul: 1, gatraPerKethuk: 1 },
-                  };
-                  const cfg = presetMap[nama] ?? score.bentukGendhing;
-                  onUpdateScore({ bentukGendhing: { nama, ...cfg } }, 'Ubah bentuk gendhing');
-                }}
-                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-              >
-                <option value="Lancaran">Lancaran</option>
-                <option value="Ketawang">Kĕtawang</option>
-                <option value="Ladrang">Ladrang</option>
-                <option value="Gendhing">Gĕndhing</option>
-                <option value="Bubaran">Bubaran</option>
-                <option value="Srepegan">Srĕpĕgan</option>
-              </select>
-            </label>
-            <label className="space-y-1 block">
-              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Laras Induk</span>
-              <select
-                value={score.laras}
-                onChange={(e) => onRequestChangeLaras(e.target.value as Laras)}
-                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-              >
-                <option value="slendro">Sléndro</option>
-                <option value="pelog">Pélog</option>
-              </select>
-            </label>
-            <label className="space-y-1 block">
-              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Pengarang / Penyusun</span>
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                {score.notasi === 'kepatihan' ? 'Pangripta / Komposer' : 'Komposer / Pengarang'}
+              </span>
               <input
                 type="text"
                 value={score.pengarang ?? ''}
@@ -787,88 +861,144 @@ export function InspectorSidebar({
                 className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               />
             </label>
+            <label className="space-y-1 block">
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                {score.notasi === 'kepatihan' ? 'Penulis Cakepan' : 'Penulis Lirik'}
+              </span>
+              <input
+                type="text"
+                value={score.penulisLirik ?? ''}
+                onChange={(e) => onUpdateScore({ penulisLirik: e.target.value || undefined }, 'Ubah penulis lirik')}
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              />
+            </label>
+            <label className="space-y-1 block">
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Arranger (Penata Musik)</span>
+              <input
+                type="text"
+                value={score.arranger ?? ''}
+                onChange={(e) => onUpdateScore({ arranger: e.target.value || undefined }, 'Ubah arranger')}
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              />
+            </label>
+            <label className="space-y-1 block">
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Hak Cipta (Copyright)</span>
+              <input
+                type="text"
+                value={score.hakCipta ?? ''}
+                onChange={(e) => onUpdateScore({ hakCipta: e.target.value || undefined }, 'Ubah hak cipta')}
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              />
+            </label>
 
-            {onOpenBiramaModal && (
+            {onOpenBiramaModal && score.notasi !== 'kepatihan' && (
               <button
                 type="button"
                 onClick={() => onOpenBiramaModal('score')}
                 className="w-full py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
               >
-                Birama Manual ({formatTimeSignatureLabel(resolveEffectiveTimeSignature(score))})
+                Birama Manual ({formatTimeSignatureLabel(resolveEffectiveSectionTimeSignature(score))})
               </button>
             )}
 
-            <div className="space-y-1.5 pt-1 text-[11px]">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={score.aturanUkiran?.tampilkanHeaderPathet ?? true}
-                  onChange={(e) =>
-                    onUpdateScore(
-                      {
-                        aturanUkiran: {
-                          ...DEFAULT_ENGRAVING_RULES,
-                          ...(score.aturanUkiran ?? {}),
-                          tampilkanHeaderPathet: e.target.checked,
-                        },
-                      },
-                      'Ubah tampilan header pathet'
-                    )
-                  }
-                />
-                <span>Tampilkan Header Pathet &amp; Irama</span>
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={score.aturanUkiran?.tampilkanKreditFont ?? true}
-                  onChange={(e) =>
-                    onUpdateScore(
-                      {
-                        aturanUkiran: {
-                          ...DEFAULT_ENGRAVING_RULES,
-                          ...(score.aturanUkiran ?? {}),
-                          tampilkanKreditFont: e.target.checked,
-                        },
-                      },
-                      'Ubah tampilan kredit font'
-                    )
-                  }
-                />
-                <span>Tampilkan Kredit Font Kridhamardawa</span>
-              </label>
-            </div>
+            {score.notasi !== 'angka' && (
+              <>
+                <div className="space-y-1.5 pt-1 text-[11px]">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={score.aturanUkiran?.tampilkanHeaderPathet ?? true}
+                      onChange={(e) =>
+                        onUpdateScore(
+                          {
+                            aturanUkiran: {
+                              ...DEFAULT_ENGRAVING_RULES,
+                              ...(score.aturanUkiran ?? {}),
+                              tampilkanHeaderPathet: e.target.checked,
+                            },
+                          },
+                          'Ubah tampilan header pathet'
+                        )
+                      }
+                    />
+                    <span>Tampilkan Header Pathet &amp; Irama</span>
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={score.aturanUkiran?.tampilkanKreditFont ?? true}
+                      onChange={(e) =>
+                        onUpdateScore(
+                          {
+                            aturanUkiran: {
+                              ...DEFAULT_ENGRAVING_RULES,
+                              ...(score.aturanUkiran ?? {}),
+                              tampilkanKreditFont: e.target.checked,
+                            },
+                          },
+                          'Ubah tampilan kredit font'
+                        )
+                      }
+                    />
+                    <span>Tampilkan Kredit Font Kridhamardawa</span>
+                  </label>
+                </div>
 
-            <div className="pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C] space-y-1.5">
-              <button
-                type="button"
-                onClick={onAutofillKolotomik}
-                className="w-full py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-medium"
-              >
-                Isi Kolotomik Sesuai Bĕntùk
-              </button>
-              <button
-                type="button"
-                onClick={onRelocateSelaKolotomik}
-                className="w-full py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-medium"
-              >
-                Pindahkan Kolotomik dari Sela
-              </button>
-            </div>
+                <div className="pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C] space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={onAutofillKolotomik}
+                    className="w-full py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-medium"
+                  >
+                    Isi Kolotomik Sesuai Bĕntùk
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onRelocateSelaKolotomik}
+                    className="w-full py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-medium"
+                  >
+                    Pindahkan Kolotomik dari Sela
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
 
         {tab === 'struktur' && (
           <div className="space-y-3">
-            <button
-              type="button"
-              onClick={onAddSection}
-              className="w-full py-1.5 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold inline-flex items-center justify-center gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Bagian Baru</span>
-            </button>
-            {score.bagian.map((sec, bi) => (
+            {ctx.isBlendScore ? (
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onAddSection('kepatihan')}
+                  className="py-1.5 px-2 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold inline-flex items-center justify-center gap-1 text-[11px]"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Bag. Kepatihan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAddSection('angka')}
+                  className="py-1.5 px-2 rounded border border-[#18181B] dark:border-[#E2A875] text-[#18181B] dark:text-[#E2A875] font-semibold inline-flex items-center justify-center gap-1 text-[11px]"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Bag. Angka</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onAddSection()}
+                className="w-full py-1.5 rounded bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold inline-flex items-center justify-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah Bagian Baru</span>
+              </button>
+            )}
+            {score.bagian.map((sec, bi) => {
+              const secNotasi = resolveSectionNotation(score, sec);
+              return (
               <div
                 key={sec.id}
                 className="rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] p-2.5 space-y-2"
@@ -901,6 +1031,23 @@ export function InspectorSidebar({
                 </div>
 
                 <div className="grid grid-cols-2 gap-1 text-[10px]">
+                  {ctx.isBlendScore && (
+                    <select
+                      value={sec.notasi ?? ''}
+                      onChange={(e) =>
+                        onUpdateSectionMeta(bi, {
+                          notasi: (e.target.value || undefined) as ScoreSection['notasi'],
+                        })
+                      }
+                      className="px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      title="Notasi khusus bagian ini"
+                    >
+                      <option value="">Notasi: Ikut Induk</option>
+                      <option value="kepatihan">Kepatihan</option>
+                      <option value="angka">Not Angka</option>
+                      <option value="ganda">Ganda</option>
+                    </select>
+                  )}
                   <select
                     value={sec.sistemNada ?? ''}
                     onChange={(e) =>
@@ -911,15 +1058,37 @@ export function InspectorSidebar({
                     className="px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
                     <option value="">Sistem: Ikut Induk</option>
-                    <option value="diatonis_umum">Diatonik Mayor</option>
-                    <option value="diatonis_minor">Diatonik Minor</option>
-                    <option value="pentatonik_mayor">Pentatonik Mayor</option>
-                    <option value="pentatonik_minor">Pentatonik Minor</option>
-                    <option value="slendro">Sléndro</option>
-                    <option value="pelog">Pélog</option>
+                    {(secNotasi !== 'kepatihan' || ctx.isBlendScore) && (
+                      <>
+                        <option value="diatonis_umum">Diatonik Mayor</option>
+                        <option value="diatonis_minor">Diatonik Minor</option>
+                        <option value="pentatonik_mayor">Pentatonik Mayor</option>
+                        <option value="pentatonik_minor">Pentatonik Minor</option>
+                      </>
+                    )}
+                    {(secNotasi !== 'angka' || ctx.isBlendScore) && (
+                      <>
+                        <option value="slendro">Sléndro</option>
+                        <option value="pelog">Pélog</option>
+                      </>
+                    )}
                     <option value="kustom">Embat Kustom</option>
                   </select>
-                  {onOpenBiramaModal && (
+                  <input
+                    type="number"
+                    min={10}
+                    max={240}
+                    value={sec.tempo ?? ''}
+                    placeholder={secNotasi === 'kepatihan' ? `Laju (${score.tempo})` : `Tempo (${score.tempo} BPM)`}
+                    onChange={(e) =>
+                      onUpdateSectionMeta(bi, {
+                        tempo: e.target.value ? Math.max(10, Math.min(240, Number(e.target.value))) : undefined,
+                      })
+                    }
+                    className="px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
+                    title={secNotasi === 'kepatihan' ? 'Laju khusus bagian' : 'Tempo khusus bagian (BPM)'}
+                  />
+                  {onOpenBiramaModal && secNotasi !== 'kepatihan' && (
                     <button
                       type="button"
                       onClick={() => onOpenBiramaModal('section', bi)}
@@ -1070,7 +1239,8 @@ export function InspectorSidebar({
                   })}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -1093,6 +1263,9 @@ export function InspectorSidebar({
               ) {
                 return null;
               }
+              const secNotasi = resolveSectionNotation(score, sec);
+              const unitWord = secNotasi === 'angka' ? 'birama' : 'gatra';
+              const unitShort = secNotasi === 'angka' ? 'b' : 'g';
               return (
                 <div key={sec.id} className="space-y-1">
                   <button
@@ -1108,7 +1281,7 @@ export function InspectorSidebar({
                     }
                     className="w-full text-left font-semibold px-2 py-1 rounded bg-[#EEF1F6] dark:bg-[#27221C]"
                   >
-                    {sec.label} ({sec.instrumen[0]?.gatra.length ?? 0} gatra)
+                    {sec.label} ({sec.instrumen[0]?.gatra.length ?? 0} {unitWord})
                   </button>
                   <div className="pl-3 space-y-1">
                     {sec.instrumen.map((ins, ii) => (
@@ -1128,7 +1301,8 @@ export function InspectorSidebar({
                       >
                         <span>{ins.label}</span>
                         <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                          {ins.gatra.length}g
+                          {ins.gatra.length}
+                          {unitShort}
                         </span>
                       </button>
                     ))}
@@ -1196,11 +1370,13 @@ export function InspectorSidebar({
 
         {tab === 'tinjau' && (
           <div className="space-y-3">
-            {/* Komentar Gatra Aktif */}
+            {/* Komentar Gatra / Birama Aktif */}
             <div className="space-y-1.5 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
               <span className="font-semibold text-[11px] flex items-center gap-1">
                 <MessageSquare className="w-3.5 h-3.5" />
-                <span>Catatan Gatra #{activeCell.gatraIdx + 1}</span>
+                <span>
+                  Catatan {ctx.terms.unitSingular} #{activeCell.gatraIdx + 1}
+                </span>
               </span>
               <textarea
                 rows={2}
@@ -1213,7 +1389,7 @@ export function InspectorSidebar({
                     e.target.value
                   )
                 }
-                placeholder="Tambahkan catatan latihan untuk gatra ini..."
+                placeholder={`Tambahkan catatan latihan untuk ${ctx.terms.unitPluralLower} ini...`}
                 className="w-full px-2 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               />
             </div>

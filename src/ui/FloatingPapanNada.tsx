@@ -83,11 +83,16 @@ export function FloatingPapanNada({
   onCancelPending,
   onClose,
 }: FloatingPapanNadaProps) {
-  const effectiveSistem = sistemNada ?? laras;
+  const isAngkaMode = modeInput === 'angka';
+  const effectiveSistem = sistemNada ?? (isAngkaMode ? 'diatonis_umum' : laras);
   const disable4And7 =
     effectiveSistem === 'slendro' ||
     effectiveSistem === 'pentatonik_mayor' ||
     effectiveSistem === 'pentatonik_minor';
+  const visibleTabs = isAngkaMode
+    ? TABS.filter((t) => t.id === 'nada' || t.id === 'penanda' || t.id === 'transformasi')
+    : TABS;
+  const effectiveTab = visibleTabs.some((t) => t.id === padState.tab) ? padState.tab : 'nada';
   const dragOriginRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [viewport, setViewport] = useState(() => ({
@@ -154,7 +159,7 @@ export function FloatingPapanNada({
       >
         <div className="flex items-center gap-1.5 font-semibold text-[#18181B] dark:text-[#E2A875]">
           <GripHorizontal className="w-4 h-4 shrink-0" />
-          <span>Papan Nada ({modeInput === 'kepatihan' ? 'Kepatihan' : 'Angka'})</span>
+          <span>Papan Nada ({isAngkaMode ? 'Not Angka' : 'Kepatihan'})</span>
         </div>
         <button
           type="button"
@@ -168,13 +173,13 @@ export function FloatingPapanNada({
 
       {/* Tab F7 - F12 */}
       <div className="px-2 pt-2 flex items-center gap-1 overflow-x-auto border-b border-[#E2E6EE] dark:border-[#322D27]">
-        {TABS.map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => onUpdatePadState({ tab: t.id })}
             className={`px-2.5 py-1.5 rounded-t text-[11px] border-b-2 whitespace-nowrap shrink-0 ${
-              padState.tab === t.id
+              effectiveTab === t.id
                 ? 'border-[#18181B] dark:border-[#E2A875] font-semibold text-[#18181B] dark:text-[#E2A875]'
                 : 'border-transparent text-[#526075] dark:text-[#AEA598]'
             }`}
@@ -185,11 +190,11 @@ export function FloatingPapanNada({
       </div>
 
       <div className="p-3 space-y-2.5 max-h-[44dvh] sm:max-h-[360px] overflow-y-auto">
-        {(pendingModifiers.length > 0 || pendingPlesedan || waitingKempyung) && (
+        {(pendingModifiers.length > 0 || (!isAngkaMode && (pendingPlesedan || waitingKempyung))) && (
           <div className="flex items-center justify-between rounded-xl bg-[#18181B]/10 px-2.5 py-1.5 text-[11px] text-[#18181B] dark:text-[#E2A875]">
             <span>
-              {waitingKempyung ? 'Pilih nada kempyung... ' : ''}
-              {pendingPlesedan ? `Plèsèdan ${pendingPlesedan} ` : ''}
+              {!isAngkaMode && waitingKempyung ? 'Pilih nada kempyung... ' : ''}
+              {!isAngkaMode && pendingPlesedan ? `Plèsèdan ${pendingPlesedan} ` : ''}
               {pendingModifiers.join('+')}
             </span>
             <button type="button" onClick={onCancelPending} className="underline font-semibold">
@@ -198,7 +203,7 @@ export function FloatingPapanNada({
           </div>
         )}
 
-        {padState.tab === 'nada' && (
+        {effectiveTab === 'nada' && (
           <>
             <div className="flex items-center justify-between gap-1 text-[10px]">
               <button
@@ -259,7 +264,7 @@ export function FloatingPapanNada({
                 onClick={onInsertSela}
                 className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
               >
-                {modeInput === 'angka' ? '0 Diam' : '. Sela'}
+                {isAngkaMode ? '0 Diam' : '. Sela'}
               </button>
               <button
                 type="button"
@@ -268,14 +273,18 @@ export function FloatingPapanNada({
               >
                 - Tarik
               </button>
-              {modeInput === 'angka' && onToggleTitik ? (
-                <button
-                  type="button"
-                  onClick={onToggleTitik}
-                  className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
-                >
-                  . Titik
-                </button>
+              {isAngkaMode ? (
+                onToggleTitik ? (
+                  <button
+                    type="button"
+                    onClick={onToggleTitik}
+                    className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
+                  >
+                    . Titik
+                  </button>
+                ) : (
+                  <div />
+                )
               ) : (
                 <button
                   type="button"
@@ -295,7 +304,7 @@ export function FloatingPapanNada({
               </button>
             </div>
 
-            {onToggleKromatik && (
+            {isAngkaMode && onToggleKromatik && (
               <div className="grid grid-cols-3 gap-1.5">
                 <button
                   type="button"
@@ -321,23 +330,25 @@ export function FloatingPapanNada({
               </div>
             )}
 
-            <div className="grid grid-cols-7 gap-1">
-              {([1, 2, 3, 4, 5, 6, 7] as const).map((deg) => (
-                <button
-                  key={deg}
-                  type="button"
-                  disabled={disable4And7 && (deg === 4 || deg === 7)}
-                  onClick={() => onSetPlesedan(deg)}
-                  className="min-h-[32px] py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[10px] disabled:opacity-30"
-                >
-                  ^{deg}
-                </button>
-              ))}
-            </div>
+            {!isAngkaMode && (
+              <div className="grid grid-cols-7 gap-1">
+                {([1, 2, 3, 4, 5, 6, 7] as const).map((deg) => (
+                  <button
+                    key={deg}
+                    type="button"
+                    disabled={disable4And7 && (deg === 4 || deg === 7)}
+                    onClick={() => onSetPlesedan(deg)}
+                    className="min-h-[32px] py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[10px] disabled:opacity-30"
+                  >
+                    ^{deg}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
 
-        {padState.tab === 'kolotomik' && (
+        {effectiveTab === 'kolotomik' && !isAngkaMode && (
           <div className="grid grid-cols-2 gap-1.5">
             {KOLOTOMIK_SYMBOLS.map((s) => (
               <button
@@ -353,7 +364,7 @@ export function FloatingPapanNada({
           </div>
         )}
 
-        {padState.tab === 'kendhang' && (
+        {effectiveTab === 'kendhang' && !isAngkaMode && (
           <div className="grid grid-cols-3 gap-1.5">
             {KENDHANG_STROKES.map((k) => (
               <button
@@ -369,7 +380,7 @@ export function FloatingPapanNada({
           </div>
         )}
 
-        {padState.tab === 'penanda' && (
+        {effectiveTab === 'penanda' && (
           <div className="grid grid-cols-2 gap-1.5">
             {PENANDA_SYMBOLS.map((p) => (
               <button
@@ -385,7 +396,7 @@ export function FloatingPapanNada({
           </div>
         )}
 
-        {padState.tab === 'vokal' && (
+        {effectiveTab === 'vokal' && !isAngkaMode && (
           <div className="grid grid-cols-2 gap-1.5">
             {VOKAL_SYMBOLS.map((v) => (
               <button
@@ -401,7 +412,7 @@ export function FloatingPapanNada({
           </div>
         )}
 
-        {padState.tab === 'transformasi' && (
+        {effectiveTab === 'transformasi' && (
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"

@@ -20,7 +20,8 @@ import {
   SistemNada,
   TuningMap,
 } from './model/types';
-import { createEmptyGatra, genId, getEffectiveSistemNada } from './model/migration';
+import { createEmptyGatra, DEFAULT_ENGRAVING_RULES, genId, getEffectiveSistemNada } from './model/migration';
+import { isBlendNotation } from './model/notationContext';
 import { BUILTIN_PRESETS } from './model/presets';
 import {
   DEFAULT_TIME_SIGNATURE,
@@ -422,15 +423,94 @@ export default function App() {
     [isCloudVerified, cloudProjects, guestProjects]
   );
 
+  const activeSectionNotasi = score.bagian[activeCell.bagianIdx]?.notasi;
   const activeInputMode: 'angka' | 'kepatihan' =
-    score.notasi === 'ganda'
+    score.notasi === 'ganda' || activeSectionNotasi === 'ganda'
       ? score.inputAktif ?? 'kepatihan'
       : score.notasi === 'gabungan' || score.notasi === 'umum'
-      ? 'kepatihan'
+      ? activeSectionNotasi === 'angka'
+        ? 'angka'
+        : activeSectionNotasi === 'kepatihan'
+        ? 'kepatihan'
+        : score.inputAktif ?? 'kepatihan'
       : score.notasi;
 
   const activeInstrument =
     score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx]?.jenis ?? 'balungan';
+
+  const handleChangeNotasi = useCallback(
+    (mode: NotationMode) => {
+      dispatch({
+        type: 'UPDATE_SCORE_DIRECT',
+        label: `Ubah notasi ke ${
+          mode === 'kepatihan' ? 'Kepatihan' : mode === 'angka' ? 'Not Angka' : 'Blend'
+        }`,
+        updater: (s) => {
+          const nextInputAktif: 'angka' | 'kepatihan' =
+            mode === 'angka'
+              ? 'angka'
+              : mode === 'kepatihan'
+              ? 'kepatihan'
+              : s.inputAktif ?? 'kepatihan';
+          const isAngkaSystem =
+            s.sistemNada === 'diatonis_umum' ||
+            s.sistemNada === 'diatonis_minor' ||
+            s.sistemNada === 'pentatonik_mayor' ||
+            s.sistemNada === 'pentatonik_minor';
+          const isKepSystem = s.sistemNada === 'pelog' || s.sistemNada === 'slendro';
+          const nextSistem: SistemNada | undefined =
+            mode === 'kepatihan'
+              ? isKepSystem
+                ? s.sistemNada
+                : s.laras
+              : mode === 'angka'
+              ? isAngkaSystem
+                ? s.sistemNada
+                : 'diatonis_umum'
+              : s.sistemNada;
+          return {
+            ...s,
+            notasi: mode,
+            inputAktif: nextInputAktif,
+            sistemNada: nextSistem,
+            aturanUkiran: {
+              ...(s.aturanUkiran ?? DEFAULT_ENGRAVING_RULES),
+              tampilkanHeaderPathet: mode !== 'angka',
+            },
+          };
+        },
+      });
+    },
+    [dispatch]
+  );
+
+  const handleAddSection = useCallback(
+    (notasi?: 'kepatihan' | 'angka' | 'ganda', customLabel?: string) => {
+      const resolvedNotasi =
+        notasi ?? (isBlendNotation(score.notasi) ? activeInputMode : undefined);
+      dispatch({
+        type: 'ADD_SECTION',
+        label: customLabel !== undefined ? customLabel : `Bagian ${score.bagian.length + 1}`,
+        notasi: resolvedNotasi,
+      });
+    },
+    [dispatch, score.notasi, score.bagian.length, activeInputMode]
+  );
+
+  useEffect(() => {
+    if (activeInputMode === 'angka') {
+      if (keypadLayout === 'kolotomik' || keypadLayout === 'kendhang') {
+        setKeypadLayout('nada');
+      }
+      if (
+        floatingPadState.tab === 'kolotomik' ||
+        floatingPadState.tab === 'kendhang' ||
+        floatingPadState.tab === 'vokal'
+      ) {
+        updateFloatingPadState({ tab: 'nada' });
+      }
+    }
+  }, [activeInputMode, keypadLayout, floatingPadState.tab, updateFloatingPadState]);
 
   const validationIssues = useMemo(() => validateScore(score), [score]);
   const hasValidationErrors = useMemo(
@@ -1173,13 +1253,13 @@ export default function App() {
           if (floatingPadState.isOpen) updateFloatingPadState({ tab: 'nada' });
           return;
         }
-        if (e.code === 'F8') {
+        if (e.code === 'F8' && activeInputMode !== 'angka') {
           e.preventDefault();
           setKeypadLayout('kolotomik');
           if (floatingPadState.isOpen) updateFloatingPadState({ tab: 'kolotomik' });
           return;
         }
-        if (e.code === 'F9') {
+        if (e.code === 'F9' && activeInputMode !== 'angka') {
           e.preventDefault();
           setKeypadLayout('kendhang');
           if (floatingPadState.isOpen) updateFloatingPadState({ tab: 'kendhang' });
@@ -1191,7 +1271,7 @@ export default function App() {
           if (floatingPadState.isOpen) updateFloatingPadState({ tab: 'penanda' });
           return;
         }
-        if (e.code === 'F11' && floatingPadState.isOpen) {
+        if (e.code === 'F11' && floatingPadState.isOpen && activeInputMode !== 'angka') {
           e.preventDefault();
           updateFloatingPadState({ tab: 'vokal' });
           return;
@@ -2103,6 +2183,7 @@ export default function App() {
     pathet: score.pathet,
     irama: score.irama,
     modeInput: activeInputMode,
+    isBlendScore: isBlendNotation(score.notasi),
     activeLayer,
     keypadLayout,
     onChangeKeypadLayout: setKeypadLayout,
@@ -2201,11 +2282,7 @@ export default function App() {
         bagianIdx: activeCell.bagianIdx,
         jenis,
       }),
-    onAddSection: () =>
-      dispatch({
-        type: 'ADD_SECTION',
-        label: `Bagian ${score.bagian.length + 1}`,
-      }),
+    onAddSection: (notasi) => handleAddSection(notasi),
   };
 
   const inspectorSharedProps: Omit<
@@ -2354,11 +2431,7 @@ export default function App() {
           ),
         }),
       }),
-    onAddSection: () =>
-      dispatch({
-        type: 'ADD_SECTION',
-        label: `Bagian ${score.bagian.length + 1}`,
-      }),
+    onAddSection: (notasi) => handleAddSection(notasi),
     onAutofillKolotomik: () => dispatch({ type: 'AUTOFILL_KOLOTOMIK' }),
     onRelocateSelaKolotomik: () => {
       let movedTotal = 0;
@@ -2402,6 +2475,31 @@ export default function App() {
         bagianIdx,
         instrumenIdx,
         gatraIdx,
+      }),
+    onSetGatraTempo: (bagianIdx, instrumenIdx, gatraIdx, tempoOverride) =>
+      dispatch({
+        type: 'UPDATE_SCORE_DIRECT',
+        label: 'Ubah tempo birama',
+        updater: (s) => ({
+          ...s,
+          bagian: s.bagian.map((b, bi) =>
+            bi === bagianIdx
+              ? {
+                  ...b,
+                  instrumen: b.instrumen.map((ins, ii) =>
+                    ii === instrumenIdx
+                      ? {
+                          ...ins,
+                          gatra: ins.gatra.map((g, gi) =>
+                            gi === gatraIdx ? { ...g, tempoOverride } : g
+                          ),
+                        }
+                      : ins
+                  ),
+                }
+              : b
+          ),
+        }),
       }),
   };
 
@@ -2463,13 +2561,7 @@ export default function App() {
           onShareReadOnly={() => void handleShareReadOnly()}
           notationMode={score.notasi}
           biramaLabel={score.birama}
-          onChangeNotasi={(mode) =>
-            dispatch({
-              type: 'UPDATE_SCORE_DIRECT',
-              label: `Ubah notasi ke ${mode}`,
-              updater: (s) => ({ ...s, notasi: mode }),
-            })
-          }
+          onChangeNotasi={handleChangeNotasi}
           onOpenBirama={() => setBiramaModalTarget({ scope: 'score' })}
           onOpenCustomStudio={() => setShowCustomStudio(true)}
           onOpenPrintPreview={() => setShowPrintPreview(true)}
@@ -2672,6 +2764,7 @@ export default function App() {
           {!focusMode && !readOnlyShare && (
             <RibbonTabBar
               score={score}
+              activeSectionIdx={activeCell.bagianIdx}
               activeInputMode={activeInputMode}
               activeLayer={activeLayer}
               canUndo={state.past.length > 0}
@@ -2713,13 +2806,7 @@ export default function App() {
               }
               onChangeDeskTexture={(d) => handleUpdatePrefs({ deskTexture: d })}
               onOpenWorksheet={() => setShowWorksheetModal(true)}
-              onChangeNotasi={(mode: NotationMode) =>
-                dispatch({
-                  type: 'UPDATE_SCORE_DIRECT',
-                  label: `Ubah notasi ke ${mode}`,
-                  updater: (s) => ({ ...s, notasi: mode }),
-                })
-              }
+              onChangeNotasi={handleChangeNotasi}
               onChangeInputAktif={(inp) =>
                 dispatch({
                   type: 'UPDATE_SCORE_DIRECT',
@@ -2775,12 +2862,7 @@ export default function App() {
                   kind,
                 })
               }
-              onAddSection={() =>
-                dispatch({
-                  type: 'ADD_SECTION',
-                  label: `Bagian ${score.bagian.length + 1}`,
-                })
-              }
+              onAddSection={(notasi) => handleAddSection(notasi)}
               onAutofillKolotomik={() => dispatch({ type: 'AUTOFILL_KOLOTOMIK' })}
               onRelocateSelaKolotomik={() => {
                 let movedTotal = 0;
@@ -3133,12 +3215,7 @@ export default function App() {
                 onRemoveSection={(bagianIdx) =>
                   dispatch({ type: 'REMOVE_SECTION', bagianIdx })
                 }
-                onAddSection={(label?: string) =>
-                  dispatch({
-                    type: 'ADD_SECTION',
-                    label: label !== undefined ? label : `Bagian ${score.bagian.length + 1}`,
-                  })
-                }
+                onAddSection={(notasi, label) => handleAddSection(notasi, label)}
                 onUpdateSectionLabel={(bagianIdx, label) =>
                   dispatch({
                     type: 'UPDATE_SCORE_DIRECT',
@@ -3341,6 +3418,7 @@ export default function App() {
           {!focusMode && prefs.tampilkanStatusBar && (
             <StatusBar
               score={score}
+              activeSectionIdx={activeCell.bagianIdx}
               activeInputMode={activeInputMode}
               activeLayer={activeLayer}
               saveStatusText={saveStatusText}

@@ -11,7 +11,11 @@ import {
   Volume2,
 } from 'lucide-react';
 import { CellAddress, Score } from '../model/types';
-import { formatTimeSignatureLabel, resolveEffectiveTimeSignature } from '../model/timeSignature';
+import {
+  resolveEffectiveSectionTimeSignature,
+  resolveNotationContext,
+} from '../model/notationContext';
+import { formatTimeSignatureLabel } from '../model/timeSignature';
 import { LoopMode } from '../playback/scheduler';
 
 interface BottomTransportBarProps {
@@ -71,7 +75,10 @@ export function BottomTransportBar({
 }: BottomTransportBarProps) {
   const posAddr = playingAddress ?? activeCell;
   const meterPct = Math.max(0, Math.min(100, ((peakDb + 60) / 60) * 100));
-  const effBirama = formatTimeSignatureLabel(resolveEffectiveTimeSignature(score));
+  const ctx = resolveNotationContext(score, posAddr.bagianIdx, posAddr.instrumenIdx);
+  const effBirama = formatTimeSignatureLabel(
+    resolveEffectiveSectionTimeSignature(score, score.bagian[posAddr.bagianIdx])
+  );
 
   return (
     <div className="no-print pb-safe px-safe bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur border-t border-[#E2E6EE] dark:border-[#322D27] shrink-0">
@@ -138,18 +145,27 @@ export function BottomTransportBar({
             </button>
           )}
 
-          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#EEF1F6] dark:bg-[#25211D] font-mono-tabular">
+          <div
+            title={ctx.isKepatihan ? 'Bagian · Gatra · Sabetan' : 'Bagian · Birama · Ketukan'}
+            className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#EEF1F6] dark:bg-[#25211D] font-mono-tabular"
+          >
             <span>B{posAddr.bagianIdx + 1}</span>
             <span>·</span>
-            <span>G{posAddr.gatraIdx + 1}</span>
+            <span>
+              {ctx.terms.unitNavPrefix}
+              {posAddr.gatraIdx + 1}
+            </span>
             <span>·</span>
-            <span>K{posAddr.selIdx + 1}</span>
+            <span>
+              {ctx.isKepatihan ? 'S' : 'K'}
+              {posAddr.selIdx + 1}
+            </span>
           </div>
         </div>
 
         {/* Pengatur Tempo, Birama, Ulang, Hitung Awal, Metronom */}
         <div className="flex items-center gap-2 shrink-0">
-          {onOpenBirama && (
+          {onOpenBirama && score.notasi !== 'kepatihan' && (ctx.features.showBiramaBarat || ctx.isBlendScore) && (
             <button
               type="button"
               onClick={onOpenBirama}
@@ -163,8 +179,13 @@ export function BottomTransportBar({
 
           <label className="inline-flex items-center gap-1.5">
             <span className="hidden sm:inline text-[11px] text-[#526075] dark:text-[#AEA598]">
-              Tempo:
+              {ctx.isKepatihan ? 'Laju:' : 'Tempo:'}
             </span>
+            {ctx.isKepatihan && score.tempoIstilah && (
+              <span className="hidden md:inline text-[11px] font-medium text-[#18181B] dark:text-[#E2A875]">
+                {score.tempoIstilah}
+              </span>
+            )}
             <input
               type="number"
               min={25}
@@ -173,10 +194,12 @@ export function BottomTransportBar({
               onChange={(e) =>
                 onChangeTempo(Math.max(25, Math.min(240, Number(e.target.value) || 68)))
               }
-              aria-label="Tempo BPM"
+              aria-label={ctx.isKepatihan ? 'Laju pemutaran' : 'Tempo BPM'}
               className="w-14 min-h-[38px] px-2 py-1 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] font-mono-tabular text-center"
             />
-            <span className="text-[11px] text-[#526075] dark:text-[#AEA598]">BPM</span>
+            {!ctx.isKepatihan && (
+              <span className="text-[11px] text-[#526075] dark:text-[#AEA598]">BPM</span>
+            )}
           </label>
 
           <label className="hidden md:inline-flex items-center gap-1">

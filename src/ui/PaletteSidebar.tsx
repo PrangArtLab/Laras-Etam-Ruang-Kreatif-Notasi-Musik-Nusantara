@@ -10,6 +10,7 @@ import {
   Pathet,
   SistemNada,
 } from '../model/types';
+import { KEPATIHAN_PATHET_BY_LARAS, PATHET_LABELS } from '../model/notationContext';
 import {
   KENDHANG_STROKES,
   KOLOTOMIK_SYMBOLS,
@@ -22,6 +23,7 @@ export type KeypadLayoutId = 'nada' | 'kolotomik' | 'kendhang' | 'penanda' | 'ku
 interface PaletteSidebarProps {
   collapsed: boolean;
   isDrawer?: boolean;
+  isBlendScore?: boolean;
   onToggleCollapse: () => void;
   laras: Laras;
   sistemNada?: SistemNada;
@@ -60,7 +62,7 @@ interface PaletteSidebarProps {
   onChangePathet: (pathet: Pathet) => void;
   onChangeIrama: (irama: Irama) => void;
   onAddInstrument: (jenis: InstrumentType) => void;
-  onAddSection: () => void;
+  onAddSection: (notasi?: 'kepatihan' | 'angka' | 'ganda') => void;
 }
 
 const PITCH_DEGREES: Array<1 | 2 | 3 | 4 | 5 | 6 | 7> = [1, 2, 3, 4, 5, 6, 7];
@@ -68,6 +70,7 @@ const PITCH_DEGREES: Array<1 | 2 | 3 | 4 | 5 | 6 | 7> = [1, 2, 3, 4, 5, 6, 7];
 export function PaletteSidebar({
   collapsed,
   isDrawer = false,
+  isBlendScore = false,
   onToggleCollapse,
   laras,
   sistemNada,
@@ -108,12 +111,36 @@ export function PaletteSidebar({
   onAddInstrument,
   onAddSection,
 }: PaletteSidebarProps) {
-  const effectiveSistem: SistemNada = sistemNada ?? laras;
+  const isAngkaMode = modeInput === 'angka';
+  const effectiveSistem: SistemNada = sistemNada ?? (isAngkaMode ? 'diatonis_umum' : laras);
   const disable4And7 =
     effectiveSistem === 'slendro' ||
     effectiveSistem === 'pentatonik_mayor' ||
     effectiveSistem === 'pentatonik_minor';
   const groupedInstruments = getInstrumentsByGroup();
+
+  const visibleTabs: Array<[KeypadLayoutId, string]> = isAngkaMode
+    ? [
+        ['nada', 'Nada'],
+        ['penanda', 'Penanda'],
+        ['kustom', 'Kustom'],
+      ]
+    : [
+        ['nada', 'Nada'],
+        ['kolotomik', 'Kolotmk'],
+        ['kendhang', 'Kendhng'],
+        ['penanda', 'Penanda'],
+        ['kustom', 'Kustom'],
+      ];
+
+  const effectiveTab: KeypadLayoutId = visibleTabs.some(([id]) => id === keypadLayout)
+    ? keypadLayout
+    : 'nada';
+
+  const validPathets = KEPATIHAN_PATHET_BY_LARAS[laras];
+  const pathetOptions = validPathets.includes(pathet) || !pathet
+    ? validPathets
+    : [...validPathets, pathet];
 
   if (collapsed && !isDrawer) {
     return (
@@ -145,9 +172,10 @@ export function PaletteSidebar({
           <button
             type="button"
             onClick={onInsertSela}
+            title={isAngkaMode ? 'Diam (0)' : 'Sela (.)'}
             className="w-9 h-8 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-bold hover:border-[#18181B]"
           >
-            .
+            {isAngkaMode ? '0' : '.'}
           </button>
         </div>
       </aside>
@@ -162,7 +190,7 @@ export function PaletteSidebar({
     >
       <div className="px-3.5 py-2.5 border-b border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-between">
         <span className="font-semibold text-[11px] uppercase tracking-wider text-[#526075] dark:text-[#AEA598]">
-          Palet Notasi
+          {isAngkaMode ? 'Palet Not Angka' : 'Palet Kepatihan'}
         </span>
         <button
           type="button"
@@ -179,84 +207,91 @@ export function PaletteSidebar({
         {onChangeSistemNada && (
           <label className="space-y-1 block">
             <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">
-              Sistem Nada
+              {isAngkaMode ? 'Tangga Nada' : 'Sistem Nada'}
             </span>
             <select
               value={effectiveSistem}
               onChange={(e) => onChangeSistemNada(e.target.value as SistemNada)}
               className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
             >
-              <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
-              <option value="diatonis_minor">Diatonik Minor Asli</option>
-              <option value="pentatonik_mayor">Pentatonik Mayor</option>
-              <option value="pentatonik_minor">Pentatonik Minor</option>
-              <option value="slendro">Laras Sléndro</option>
-              <option value="pelog">Laras Pélog</option>
-              <option value="kustom">Embat Kustom</option>
+              {(isAngkaMode || isBlendScore) && (
+                <>
+                  <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
+                  <option value="diatonis_minor">Diatonik Minor Asli</option>
+                  <option value="pentatonik_mayor">Pentatonik Mayor</option>
+                  <option value="pentatonik_minor">Pentatonik Minor</option>
+                </>
+              )}
+              {(!isAngkaMode || isBlendScore) && (
+                <>
+                  <option value="slendro">Laras Sléndro</option>
+                  <option value="pelog">Laras Pélog</option>
+                </>
+              )}
+              <option value="kustom">{isAngkaMode ? 'Bebas / Embat Kustom' : 'Embat Kustom'}</option>
             </select>
           </label>
         )}
-        <div className="grid grid-cols-2 gap-2">
-          <label className="space-y-1">
-            <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">Laras</span>
-            <select
-              value={laras}
-              onChange={(e) => onChangeLaras(e.target.value as Laras)}
-              className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
-            >
-              <option value="slendro">Sléndro</option>
-              <option value="pelog">Pélog</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">Pathet</span>
-            <select
-              value={pathet}
-              onChange={(e) => onChangePathet(e.target.value as Pathet)}
-              className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
-            >
-              <option value="nem">Nĕm</option>
-              <option value="sanga">Sångå</option>
-              <option value="manyura">Manyurå</option>
-              <option value="lima">Limå</option>
-              <option value="barang">Barang</option>
-              <option value="bem">Bĕm</option>
-            </select>
-          </label>
-        </div>
-        <label className="space-y-1 block">
-          <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">Irama</span>
-          <select
-            value={irama}
-            onChange={(e) => onChangeIrama(e.target.value as Irama)}
-            className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
-          >
-            <option value="">Baku (Kosong)</option>
-            <option value="I">Irama I (Lancar/Tanggung)</option>
-            <option value="II">Irama II (Dadi)</option>
-            <option value="III">Irama III (Wilĕd)</option>
-            <option value="IV">Irama IV (Rangkĕp)</option>
-          </select>
-        </label>
+
+        {!isAngkaMode && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-1">
+                <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">Laras</span>
+                <select
+                  value={laras}
+                  onChange={(e) => onChangeLaras(e.target.value as Laras)}
+                  className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
+                >
+                  <option value="slendro">Sléndro</option>
+                  <option value="pelog">Pélog</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">Pathet</span>
+                <select
+                  value={pathet}
+                  onChange={(e) => onChangePathet(e.target.value as Pathet)}
+                  className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
+                >
+                  <option value="">Tidak dipilih</option>
+                  {pathetOptions.map((p) =>
+                    p ? (
+                      <option key={p} value={p}>
+                        {PATHET_LABELS[p] ?? p}
+                      </option>
+                    ) : null
+                  )}
+                </select>
+              </label>
+            </div>
+            <label className="space-y-1 block">
+              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">Irama</span>
+              <select
+                value={irama}
+                onChange={(e) => onChangeIrama(e.target.value as Irama)}
+                className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
+              >
+                <option value="">Baku (Kosong)</option>
+                <option value="I">Irama I (Lancar/Tanggung)</option>
+                <option value="II">Irama II (Dadi)</option>
+                <option value="III">Irama III (Wilĕd)</option>
+                <option value="IV">Irama IV (Rangkĕp)</option>
+              </select>
+            </label>
+          </>
+        )}
       </div>
 
       {/* Tab Sub-Keypad */}
       <div className="px-2 pt-2.5 flex flex-wrap items-center gap-0.5 border-b border-[#E2E6EE] dark:border-[#3A342C]">
-        {(
-          [
-            ['nada', 'Nada'],
-            ['kolotomik', 'Kolotmk'],
-            ['kendhang', 'Kendhng'],
-            ['penanda', 'Penanda'],
-            ['kustom', 'Kustom'],
-          ] as Array<[KeypadLayoutId, string]>
-        ).map(([id, lbl]) => (
+        {visibleTabs.map(([id, lbl]) => (
           <button
             key={id}
             type="button"
             onClick={() => onChangeKeypadLayout(id)}
             className={`px-1.5 py-1 text-[10px] rounded-t border-b-2 transition-colors whitespace-nowrap ${
-              keypadLayout === id
+              effectiveTab === id
                 ? 'border-[#18181B] dark:border-[#E2A875] font-semibold text-[#18181B] dark:text-[#E2A875]'
                 : 'border-transparent text-[#526075] dark:text-[#B5AB9C]'
             }`}
@@ -267,20 +302,20 @@ export function PaletteSidebar({
       </div>
 
       <div className="p-3 space-y-3 flex-1">
-        {(pendingSequence || pendingModifiers.length > 0 || pendingPlesedan) && (
+        {(pendingSequence || pendingModifiers.length > 0 || (!isAngkaMode && pendingPlesedan)) && (
           <div className="rounded bg-[#18181B]/10 border border-[#18181B]/30 px-2.5 py-1.5 text-[11px] text-[#18181B] dark:text-[#E2A875]">
             Antrian: {pendingSequence ? `Seq ${pendingSequence}→` : ''}
-            {pendingPlesedan ? `Plèsèdan ${pendingPlesedan} ` : ''}
+            {!isAngkaMode && pendingPlesedan ? `Plèsèdan ${pendingPlesedan} ` : ''}
             {pendingModifiers.join('+')}
           </div>
         )}
 
-        {keypadLayout === 'nada' && (
+        {effectiveTab === 'nada' && (
           <>
             {/* Mode durasi & Kunci Durasi */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                <span>Mode Durasi ({modeInput === 'kepatihan' ? 'Kepatihan' : 'Angka'})</span>
+                <span>Mode Durasi ({isAngkaMode ? 'Not Angka' : 'Kepatihan'})</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -342,9 +377,9 @@ export function PaletteSidebar({
             {/* Papan 3 Oktaf: Tinggi, Tengah, Rendah */}
             {(
               [
-                ['Oktaf Alit (+1)', 1],
-                ['Oktaf Sedheng (0)', 0],
-                ['Oktaf Agĕng (-1)', -1],
+                [isAngkaMode ? 'Oktaf Tinggi (+1)' : 'Oktaf Alit (+1)', 1],
+                [isAngkaMode ? 'Oktaf Tengah (0)' : 'Oktaf Sedheng (0)', 0],
+                [isAngkaMode ? 'Oktaf Rendah (-1)' : 'Oktaf Agĕng (-1)', -1],
               ] as Array<[string, -1 | 0 | 1]>
             ).map(([label, oct]) => (
               <div key={oct} className="space-y-1">
@@ -375,14 +410,14 @@ export function PaletteSidebar({
               </div>
             ))}
 
-            {/* Sela, Perpanjangan, Durasi, Kempyung / Titik */}
+            {/* Sela/Diam, Perpanjangan, Kempyung (Kepatihan) / Titik (Angka) */}
             <div className="grid grid-cols-3 gap-1">
               <button
                 type="button"
                 onClick={onInsertSela}
                 className="py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
               >
-                {modeInput === 'angka' ? '0 Diam' : '. Sela'}
+                {isAngkaMode ? '0 Diam' : '. Sela'}
               </button>
               <button
                 type="button"
@@ -391,14 +426,18 @@ export function PaletteSidebar({
               >
                 - Tarik
               </button>
-              {modeInput === 'angka' && onToggleTitik ? (
-                <button
-                  type="button"
-                  onClick={onToggleTitik}
-                  className="py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
-                >
-                  . Titik
-                </button>
+              {isAngkaMode ? (
+                onToggleTitik ? (
+                  <button
+                    type="button"
+                    onClick={onToggleTitik}
+                    className="py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
+                  >
+                    . Titik
+                  </button>
+                ) : (
+                  <div />
+                )
               ) : (
                 <button
                   type="button"
@@ -410,7 +449,7 @@ export function PaletteSidebar({
               )}
             </div>
 
-            {onToggleKromatik && (
+            {isAngkaMode && onToggleKromatik && (
               <div className="grid grid-cols-3 gap-1">
                 <button
                   type="button"
@@ -449,32 +488,34 @@ export function PaletteSidebar({
               ))}
             </div>
 
-            {/* Plèsèdan 1-7 */}
-            <div className="space-y-1">
-              <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">
-                Plèsèdan (Shift+Q..U)
-              </span>
-              <div className="grid grid-cols-7 gap-1">
-                {PITCH_DEGREES.map((deg) => {
-                  const disabled = disable4And7 && (deg === 4 || deg === 7);
-                  return (
-                    <button
-                      key={deg}
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => onSetPlesedan(deg)}
-                      className="h-6 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[10px] disabled:opacity-30 hover:border-[#18181B]"
-                    >
-                      ^{deg}
-                    </button>
-                  );
-                })}
+            {/* Plèsèdan 1-7 hanya di Kepatihan */}
+            {!isAngkaMode && (
+              <div className="space-y-1">
+                <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">
+                  Plèsèdan (Shift+Q..U)
+                </span>
+                <div className="grid grid-cols-7 gap-1">
+                  {PITCH_DEGREES.map((deg) => {
+                    const disabled = disable4And7 && (deg === 4 || deg === 7);
+                    return (
+                      <button
+                        key={deg}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => onSetPlesedan(deg)}
+                        className="h-6 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[10px] disabled:opacity-30 hover:border-[#18181B]"
+                      >
+                        ^{deg}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
 
-        {keypadLayout === 'kolotomik' && (
+        {effectiveTab === 'kolotomik' && !isAngkaMode && (
           <div className="space-y-1.5">
             {KOLOTOMIK_SYMBOLS.map((sym) => {
               const fav = favoriteSymbols.includes(sym.kode);
@@ -506,7 +547,7 @@ export function PaletteSidebar({
           </div>
         )}
 
-        {keypadLayout === 'kendhang' && (
+        {effectiveTab === 'kendhang' && !isAngkaMode && (
           <div className="grid grid-cols-2 gap-1">
             {KENDHANG_STROKES.map((k) => (
               <button
@@ -525,7 +566,7 @@ export function PaletteSidebar({
           </div>
         )}
 
-        {keypadLayout === 'penanda' && (
+        {effectiveTab === 'penanda' && (
           <div className="space-y-1.5">
             {PENANDA_SYMBOLS.map((p) => (
               <button
@@ -541,7 +582,7 @@ export function PaletteSidebar({
           </div>
         )}
 
-        {keypadLayout === 'kustom' && (
+        {effectiveTab === 'kustom' && (
           <div className="space-y-2">
             {onOpenCustomStudio && (
               <button
@@ -593,18 +634,37 @@ export function PaletteSidebar({
 
       {/* Tambah Instrumen / Bagian */}
       <div className="p-3 border-t border-[#E2E6EE] dark:border-[#3A342C] space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-1">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#526075] dark:text-[#B5AB9C]">
             Instrumen &amp; Bagian
           </span>
-          <button
-            type="button"
-            onClick={onAddSection}
-            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#18181B] dark:text-[#E2A875] hover:underline"
-          >
-            <Plus className="w-3 h-3" />
-            <span>Bagian</span>
-          </button>
+          {isBlendScore ? (
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onAddSection('kepatihan')}
+                className="text-[10px] font-medium text-[#18181B] dark:text-[#E2A875] hover:underline"
+              >
+                +Kep
+              </button>
+              <button
+                type="button"
+                onClick={() => onAddSection('angka')}
+                className="text-[10px] font-medium text-[#18181B] dark:text-[#E2A875] hover:underline"
+              >
+                +Angka
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onAddSection()}
+              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#18181B] dark:text-[#E2A875] hover:underline"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Bagian</span>
+            </button>
+          )}
         </div>
         <select
           defaultValue=""

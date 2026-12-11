@@ -175,9 +175,8 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
       ? 'slendro'
       : 'pelog';
 
-  const defaultPathet = 'nem';
-  const validPathets =
-    laras === 'slendro' ? ['nem', 'sanga', 'manyura'] : ['lima', 'nem', 'barang', 'bem'];
+  const defaultPathet = '';
+  const validPathets = ['nem', 'sanga', 'manyura', 'lima', 'barang', 'bem', ''];
   const pathet =
     typeof obj.pathet === 'string' && validPathets.includes(obj.pathet)
       ? (obj.pathet as Score['pathet'])
@@ -264,6 +263,10 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
             ? { garisBirama: gObj.garisBirama }
             : {}),
           ...(gObj.istirahatPenuh ? { istirahatPenuh: true } : {}),
+          ...(typeof gObj.tempoOverride === 'number' ? { tempoOverride: gObj.tempoOverride } : {}),
+          ...(typeof gObj.tempoIstilahOverride === 'string'
+            ? { tempoIstilahOverride: gObj.tempoIstilahOverride }
+            : {}),
           namaTabuhan: typeof gObj.namaTabuhan === 'string' ? gObj.namaTabuhan : undefined,
           komentar: typeof gObj.komentar === 'string' ? gObj.komentar : undefined,
           systemBreak: Boolean(gObj.systemBreak),
@@ -311,11 +314,21 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
     return {
       id: typeof bObj.id === 'string' ? bObj.id : genId('bagian'),
       label: typeof bObj.label === 'string' ? bObj.label : `Bagian ${bi + 1}`,
+      ...(bObj.notasi === 'kepatihan' || bObj.notasi === 'angka' || bObj.notasi === 'ganda'
+        ? { notasi: bObj.notasi }
+        : {}),
       ...(typeof bObj.irama === 'string' ? { irama: bObj.irama as Score['irama'] } : {}),
       ...(bObj.laras === 'slendro' || bObj.laras === 'pelog' ? { laras: bObj.laras } : {}),
+      ...(Array.isArray(bObj.larasCampuran)
+        ? { larasCampuran: bObj.larasCampuran as Score['larasCampuran'] }
+        : {}),
       ...(bObj.sistemNada ? { sistemNada: bObj.sistemNada as SistemNada } : {}),
       ...(typeof bObj.pathet === 'string' ? { pathet: bObj.pathet as Score['pathet'] } : {}),
+      ...(Array.isArray(bObj.pathetCampuran)
+        ? { pathetCampuran: bObj.pathetCampuran as Score['pathetCampuran'] }
+        : {}),
       ...(typeof bObj.tempo === 'number' ? { tempo: bObj.tempo } : {}),
+      ...(typeof bObj.tempoIstilah === 'string' ? { tempoIstilah: bObj.tempoIstilah } : {}),
       ...(bObj.biramaOverride
         ? { biramaOverride: bObj.biramaOverride as TimeSignatureSpec }
         : {}),
@@ -348,17 +361,23 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
     judul: typeof obj.judul === 'string' && obj.judul.trim() ? obj.judul : 'Partitur Tanpa Judul',
     ...(typeof obj.subjudul === 'string' ? { subjudul: obj.subjudul } : {}),
     pengarang: typeof obj.pengarang === 'string' ? obj.pengarang : '',
+    ...(typeof obj.penulisLirik === 'string' ? { penulisLirik: obj.penulisLirik } : {}),
+    ...(typeof obj.arranger === 'string' ? { arranger: obj.arranger } : {}),
+    ...(typeof obj.hakCipta === 'string' ? { hakCipta: obj.hakCipta } : {}),
     sumber: typeof obj.sumber === 'string' ? obj.sumber : '',
     notasi,
     inputAktif: obj.inputAktif === 'angka' || obj.inputAktif === 'kepatihan' ? obj.inputAktif : 'kepatihan',
     laras,
+    ...(Array.isArray(obj.larasCampuran) ? { larasCampuran: obj.larasCampuran as Score['larasCampuran'] } : {}),
     sistemNada,
     pathet,
+    ...(Array.isArray(obj.pathetCampuran) ? { pathetCampuran: obj.pathetCampuran as Score['pathetCampuran'] } : {}),
     irama: typeof obj.irama === 'string' ? (obj.irama as Score['irama']) : 'I',
     nadaDasar: typeof obj.nadaDasar === 'string' && obj.nadaDasar ? obj.nadaDasar : 'C4',
     ...(obj.tandaKunci && typeof obj.tandaKunci === 'object'
       ? { tandaKunci: obj.tandaKunci as Score['tandaKunci'] }
       : {}),
+    ...(typeof obj.tandaKunciKepatihan === 'string' ? { tandaKunciKepatihan: obj.tandaKunciKepatihan } : {}),
     ...(obj.modeTonic === 'mayor' || obj.modeTonic === 'minor' ? { modeTonic: obj.modeTonic } : {}),
     tempo: typeof obj.tempo === 'number' && obj.tempo >= 10 && obj.tempo <= 260 ? obj.tempo : 60,
     ...(typeof obj.tempoIstilah === 'string' ? { tempoIstilah: obj.tempoIstilah } : {}),

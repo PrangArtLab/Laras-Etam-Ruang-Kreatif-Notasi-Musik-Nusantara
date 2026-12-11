@@ -22,6 +22,7 @@ import {
   Score,
 } from '../model/types';
 import { SavedMacro } from '../editor/macros';
+import { resolveNotationContext } from '../model/notationContext';
 import { parseClipboardNotasi } from '../notasi/conversion';
 import { formatShortcutForOS } from '../notasi/platform';
 
@@ -273,12 +274,13 @@ export function GotoGatraModal({
   const [bagianIdx, setBagianIdx] = useState(initialBagianIdx);
   const [gatraNum, setGatraNum] = useState(1);
   const maxGatra = score.bagian[bagianIdx]?.instrumen[0]?.gatra.length ?? 1;
+  const unitLabel = resolveNotationContext(score, bagianIdx).terms.unitSingular;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Pergi ke Gatra"
+      aria-label={`Pergi ke ${unitLabel}`}
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
       <form
@@ -290,8 +292,8 @@ export function GotoGatraModal({
         className="w-full max-w-sm rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-3 text-xs"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold">Pergi ke Gatra</h2>
-          <button type="button" onClick={onClose} aria-label="Tutup pergi ke gatra">
+          <h2 className="font-display text-lg font-bold">Pergi ke {unitLabel}</h2>
+          <button type="button" onClick={onClose} aria-label={`Tutup pergi ke ${unitLabel.toLowerCase()}`}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -310,7 +312,7 @@ export function GotoGatraModal({
           </select>
         </label>
         <label className="block space-y-1">
-          <span>Nomor Gatra (1 – {maxGatra})</span>
+          <span>Nomor {unitLabel} (1 – {maxGatra})</span>
           <input
             type="number"
             min={1}

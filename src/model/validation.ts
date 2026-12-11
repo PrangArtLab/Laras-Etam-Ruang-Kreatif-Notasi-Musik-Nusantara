@@ -1,6 +1,10 @@
 import { Gatra, LayerNumber, Score, TimeSignatureSpec, Token, ValidationIssue } from './types';
 import { genId, getEffectiveSistemNada } from './migration';
-import { getCellCountForTimeSignature, resolveEffectiveTimeSignature } from './timeSignature';
+import { getCellCountForTimeSignature } from './timeSignature';
+import {
+  resolveEffectiveSectionTimeSignature,
+  resolveSectionNotation,
+} from './notationContext';
 import { isVocalInstrument } from '../notasi/midiInstruments';
 import {
   calculateTokenBeats,
@@ -114,21 +118,49 @@ export function validateScore(score: Score): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const rootName = normalizeNadaDasarName(score.nadaDasar || 'C');
 
-  // Aturan 4.8: Kunci, tanda birama, dan tempo wajib ada di awal lagu
-  if (!score.nadaDasar?.trim() || !score.birama?.trim() || !score.tempo) {
-    issues.push({
-      id: genId('val'),
-      tingkat: 'peringatan',
-      kode: 'HEADER_TIDAK_LENGKAP',
-      pesan: 'Nada dasar (1 = X), tanda birama, dan tempo wajib diisi di awal partitur.',
-      lokasi: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
-    });
+  // Header wajib berbeda untuk Kepatihan Murni, Notasi Angka, dan Blend
+  if (score.notasi === 'kepatihan') {
+    if (!score.laras || (!score.tempo && !score.tempoIstilah)) {
+      issues.push({
+        id: genId('val'),
+        tingkat: 'peringatan',
+        kode: 'HEADER_TIDAK_LENGKAP',
+        pesan: 'Laras (Pélog/Sléndro) dan tempo/irama awal wajib diisi di awal partitur Kepatihan.',
+        lokasi: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
+      });
+    }
+  } else if (score.notasi === 'angka') {
+    if (!score.nadaDasar?.trim() || !score.birama?.trim() || !score.tempo) {
+      issues.push({
+        id: genId('val'),
+        tingkat: 'peringatan',
+        kode: 'HEADER_TIDAK_LENGKAP',
+        pesan: 'Nada dasar (1 = X), tanda birama, dan tempo wajib diisi di awal partitur.',
+        lokasi: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
+      });
+    }
+  } else {
+    if ((!score.laras && !score.nadaDasar?.trim()) || !score.tempo) {
+      issues.push({
+        id: genId('val'),
+        tingkat: 'peringatan',
+        kode: 'HEADER_TIDAK_LENGKAP',
+        pesan: 'Identitas nada awal dan tempo partitur campuran wajib diisi.',
+        lokasi: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
+      });
+    }
   }
 
   score.bagian.forEach((bag, bi) => {
+    const secNotasi = resolveSectionNotation(score, bag);
+    const isKepSec = secNotasi === 'kepatihan';
+    const isAngkaSec = secNotasi === 'angka';
+    const unitLabel = isAngkaSec ? 'Birama' : 'Gatra';
+    const lyricWord = isAngkaSec ? 'lirik' : 'cakepan';
+
     const activeSistem = getEffectiveSistemNada(score, bi);
-    const isSlendroStrict = activeSistem === 'slendro';
-    const isPentatonikStrict = isPentatonikSistem(activeSistem);
+    const isSlendroStrict = !isAngkaSec && activeSistem === 'slendro';
+    const isPentatonikStrict = !isKepSec && isPentatonikSistem(activeSistem);
     const allowedPentatonik = getAllowedDegreesForSistem(activeSistem);
 
     if (!bag.label.trim()) {
@@ -136,7 +168,7 @@ export function validateScore(score: Score): ValidationIssue[] {
         id: genId('val'),
         tingkat: 'peringatan',
         kode: 'LABEL_KOSONG',
-        pesan: `Bagian #${bi + 1} belum memiliki label bagian (mis. Buka, Umpak, Ngelik, Bait).`,
+        pesan: `Bagian #${bi + 1} belum memiliki label bagian (${isAngkaSec ? 'mis. Bait, Reff, Intro' : 'mis. Buka, Umpak, Ngelik'}).`,
         lokasi: { bagianIdx: bi, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
       });
     }
@@ -145,39 +177,44 @@ export function validateScore(score: Score): ValidationIssue[] {
       let openRepeatCount = 0;
 
       ins.gatra.forEach((gtr, gi) => {
-        const effTimeSig = resolveEffectiveTimeSignature(score, bag, gtr);
+        const effTimeSig = resolveEffectiveSectionTimeSignature(score, bag, gtr);
         const expectedBeats = getCellCountForTimeSignature(effTimeSig);
         const beats = countGatraBeats(gtr, 1, effTimeSig);
         const hasAnyToken = gtr.sel.some((s) => Boolean(s.lapisan?.[1]));
 
-        // 1. Cek ketukan gatra/birama (Aturan 4.1 & 4.2)
+        // 1. Cek kelengkapan ketukan/sabetan
         if (
           effTimeSig.mode !== 'bebas' &&
           hasAnyToken &&
           Math.abs(beats - expectedBeats) > 0.01
         ) {
+          const msg = isKepSec
+            ? `${ins.label} Gatra ${gtr.nomor} berisi ${beats} sabetan, seharusnya ${expectedBeats} sabetan.`
+            : `${ins.label} Birama ${gtr.nomor} berisi ${beats} ketuk, seharusnya ${expectedBeats} ketuk (${effTimeSig.pembilang}/${effTimeSig.penyebut}).`;
           issues.push({
             id: genId('val'),
             tingkat: 'peringatan',
             kode: 'KETUKAN_TIDAK_SESUAI',
-            pesan: `${ins.label} Birama ${gtr.nomor} berisi ${beats} ketuk, seharusnya ${expectedBeats} ketuk (${effTimeSig.pembilang}/${effTimeSig.penyebut}).`,
+            pesan: msg,
             lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: 0, barisTangan: 'kanan' },
           });
         }
 
-        if (gtr.garisBirama === 'ulang_buka') {
-          openRepeatCount += 1;
-        } else if (gtr.garisBirama === 'ulang_tutup') {
-          if (openRepeatCount <= 0) {
-            issues.push({
-              id: genId('val'),
-              tingkat: 'peringatan',
-              kode: 'ULANG_TIDAK_BERPASANGAN',
-              pesan: `${ins.label} Birama ${gtr.nomor}: Garis ulang tutup (:|) tanpa tanda buka (|:).`,
-              lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: 0, barisTangan: 'kanan' },
-            });
-          } else {
-            openRepeatCount -= 1;
+        if (!isKepSec) {
+          if (gtr.garisBirama === 'ulang_buka') {
+            openRepeatCount += 1;
+          } else if (gtr.garisBirama === 'ulang_tutup') {
+            if (openRepeatCount <= 0) {
+              issues.push({
+                id: genId('val'),
+                tingkat: 'peringatan',
+                kode: 'ULANG_TIDAK_BERPASANGAN',
+                pesan: `${ins.label} ${unitLabel} ${gtr.nomor}: Garis ulang tutup (:|) tanpa tanda buka (|:).`,
+                lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: 0, barisTangan: 'kanan' },
+              });
+            } else {
+              openRepeatCount -= 1;
+            }
           }
         }
 
@@ -203,19 +240,19 @@ export function validateScore(score: Score): ValidationIssue[] {
               id: genId('val'),
               tingkat: 'galat',
               kode: 'TITIK_TANPA_NADA',
-              pesan: `${ins.label} Birama ${gtr.nomor} ketukan ${si + 1}: Titik pemanjang tidak boleh berdiri di antara dua angka tanpa menempel pada nada sebelumnya.`,
+              pesan: `${ins.label} ${unitLabel} ${gtr.nomor} ${isAngkaSec ? 'ketukan' : 'sabetan'} ${si + 1}: Titik pemanjang tidak boleh berdiri di antara dua angka tanpa menempel pada nada sebelumnya.`,
               lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
             });
           }
 
-          // 2. Cek laras Sléndro & Tangga Nada Pentatonik (Aturan 4.5)
+          // 2. Cek laras Sléndro (Kepatihan/Ganda) & Tangga Nada Pentatonik (Not Angka)
           if (isSlendroStrict && tok.tipe === 'nada') {
             if (tok.derajat === 4 || tok.derajat === 7) {
               issues.push({
                 id: genId('val'),
                 tingkat: 'galat',
                 kode: 'NADA_LUAR_LARAS',
-                pesan: `${ins.label} Gatra ${gtr.nomor} ketukan ${si + 1}: Nada ${tok.derajat} tidak ada di laras sléndro.`,
+                pesan: `${ins.label} Gatra ${gtr.nomor} sabetan ${si + 1}: Nada ${tok.derajat} tidak ada di laras sléndro.`,
                 lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
               });
             }
@@ -243,8 +280,9 @@ export function validateScore(score: Score): ValidationIssue[] {
             }
           }
 
-          // 3. Cek kolotomik pada sela
+          // 3. Cek kolotomik pada sela (khusus bagian Kepatihan/Ganda)
           if (
+            !isAngkaSec &&
             tok.tipe === 'sela' &&
             tok.mod &&
             tok.mod.some((m) => KOLOTOMIK_MODS.has(m))
@@ -253,7 +291,7 @@ export function validateScore(score: Score): ValidationIssue[] {
               id: genId('val'),
               tingkat: 'peringatan',
               kode: 'KOLOTOMIK_PADA_SELA',
-              pesan: `${ins.label} Gatra ${gtr.nomor} sel ${si + 1}: Simbol kolotomik menempel pada sela (•).`,
+              pesan: `${ins.label} Gatra ${gtr.nomor} sabetan ${si + 1}: Simbol kolotomik menempel pada sela (•).`,
               lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
             });
           }
@@ -268,7 +306,7 @@ export function validateScore(score: Score): ValidationIssue[] {
                 id: genId('val'),
                 tingkat: 'peringatan',
                 kode: 'ULANG_TIDAK_BERPASANGAN',
-                pesan: `${ins.label} Gatra ${gtr.nomor}: Tanda pengulangan tutup (]) tanpa tanda buka ([).`,
+                pesan: `${ins.label} ${unitLabel} ${gtr.nomor}: Tanda pengulangan tutup (]) tanpa tanda buka ([).`,
                 lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
               });
             } else {
@@ -276,13 +314,13 @@ export function validateScore(score: Score): ValidationIssue[] {
             }
           }
 
-          // 5. Aturan 4.6: Lirik / cakepan tidak boleh berada di bawah tanda diam (0 / sela)
+          // 5. Aturan 4.6: Lirik / cakepan tidak boleh berada di bawah tanda diam / sela
           if (lirikVal && tok.tipe === 'sela') {
             issues.push({
               id: genId('val'),
               tingkat: 'galat',
               kode: 'LIRIK_PADA_TANDA_DIAM',
-              pesan: `${ins.label} Birama ${gtr.nomor} ketukan ${si + 1}: Tanda diam (0) tidak boleh diberi lirik "${lirikVal}".`,
+              pesan: `${ins.label} ${unitLabel} ${gtr.nomor} ${isAngkaSec ? 'ketukan' : 'sabetan'} ${si + 1}: Tanda ${isAngkaSec ? 'diam (0)' : 'sela (•)'} tidak boleh diberi ${lyricWord} "${lirikVal}".`,
               lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
             });
           } else if (isVocalInstrument(ins.jenis) && lirikVal && tok.tipe === 'perpanjangan') {
@@ -290,7 +328,7 @@ export function validateScore(score: Score): ValidationIssue[] {
               id: genId('val'),
               tingkat: 'peringatan',
               kode: 'LIRIK_TIDAK_SELARAS',
-              pesan: `${ins.label} Birama ${gtr.nomor} ketukan ${si + 1}: Gunakan melisma (_) di bawah tanda perpanjangan (-).`,
+              pesan: `${ins.label} ${unitLabel} ${gtr.nomor} ${isAngkaSec ? 'ketukan' : 'sabetan'} ${si + 1}: Gunakan melisma (_) di bawah tanda perpanjangan (-).`,
               lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: si, barisTangan: 'kanan' },
             });
           }
@@ -302,7 +340,7 @@ export function validateScore(score: Score): ValidationIssue[] {
             id: genId('val'),
             tingkat: 'peringatan',
             kode: 'JUMLAH_SUKU_KATA',
-            pesan: `${ins.label} Birama ${gtr.nomor}: Jumlah suku kata (${barLyricCount}) belum sama dengan jumlah nada (${barNoteCount}).`,
+            pesan: `${ins.label} ${unitLabel} ${gtr.nomor}: Jumlah suku kata (${barLyricCount}) belum sama dengan jumlah nada (${barNoteCount}).`,
             lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: gi, selIdx: 0, barisTangan: 'kanan' },
           });
         }
@@ -313,7 +351,7 @@ export function validateScore(score: Score): ValidationIssue[] {
           id: genId('val'),
           tingkat: 'peringatan',
           kode: 'ULANG_TIDAK_BERPASANGAN',
-          pesan: `${ins.label}: Ada tanda pengulangan buka ([) yang belum ditutup dengan (]).`,
+          pesan: `${ins.label}: Ada tanda pengulangan buka yang belum ditutup.`,
           lokasi: { bagianIdx: bi, instrumenIdx: ii, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
         });
       }
