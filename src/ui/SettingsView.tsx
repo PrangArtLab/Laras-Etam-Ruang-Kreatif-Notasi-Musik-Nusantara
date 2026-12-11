@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, ExternalLink, HardDrive, RefreshCw, Settings, Trash2, Upload } from 'lucide-react';
 import {
   DeskTexture,
   EditorPreferences,
@@ -24,6 +24,16 @@ interface SettingsViewProps {
   score: Score;
   installedFonts: StoredFontRecord[];
   useNativeFont: boolean;
+  driveConnected?: boolean;
+  driveSyncMode?: 'auto' | 'manual';
+  driveFolderName?: string | null;
+  driveFolderUrl?: string | null;
+  isOnline?: boolean;
+  isSyncing?: boolean;
+  dirtyCount?: number;
+  onChangeDriveSyncMode?: (mode: 'auto' | 'manual') => void;
+  onSyncDriveNow?: () => void;
+  onOpenDriveSettings?: () => void;
   onUpdatePrefs: (patch: Partial<EditorPreferences>) => void;
   onUpdateScoreLayout: (patch: Partial<Score>) => void;
   onToggleNativeFont: (enabled: boolean) => void;
@@ -35,6 +45,16 @@ export function SettingsView({
   score,
   installedFonts,
   useNativeFont,
+  driveConnected = false,
+  driveSyncMode = 'auto',
+  driveFolderName = 'Laras Etam',
+  driveFolderUrl = null,
+  isOnline = true,
+  isSyncing = false,
+  dirtyCount = 0,
+  onChangeDriveSyncMode,
+  onSyncDriveNow,
+  onOpenDriveSettings,
   onUpdatePrefs,
   onUpdateScoreLayout,
   onToggleNativeFont,
@@ -84,10 +104,121 @@ export function SettingsView({
           Pengaturan &amp; Font Kridhamardawa
         </h1>
         <p className="text-[#526075] dark:text-[#AEA598]">
-          Sesuaikan tampilan editor, perilaku bawaan partitur baru, serta unggah berkas font resmi
+          Sesuaikan mode penyimpanan Google Drive, tampilan editor, perilaku bawaan partitur baru, serta unggah berkas font resmi
           Kridhamardawa (.ttf).
         </p>
       </div>
+
+      {/* Seksi Penyimpanan Otomatis & Google Drive */}
+      {(onChangeDriveSyncMode || onSyncDriveNow || onOpenDriveSettings) && (
+        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold flex items-center gap-2">
+                <HardDrive className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+                <span>Penyimpanan Otomatis &amp; Google Drive</span>
+              </h2>
+              <p className="text-[#526075] dark:text-[#AEA598]">
+                Folder tujuan: <strong>{driveFolderName || 'Laras Etam'}</strong> ·{' '}
+                {!isOnline
+                  ? 'Perangkat luring (tersimpan lokal)'
+                  : driveConnected
+                  ? 'Terhubung tanpa API Key'
+                  : 'Belum terhubung di sesi ini'}
+                {dirtyCount > 0 ? ` · ${dirtyCount} perubahan menunggu sinkron` : ''}
+              </p>
+            </div>
+            {driveConnected && isOnline && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A] text-[11px] font-semibold">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Terhubung</span>
+              </span>
+            )}
+          </div>
+
+          {onChangeDriveSyncMode && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label
+                className={`cursor-pointer rounded-xl border p-3.5 space-y-1 transition-colors ${
+                  driveSyncMode === 'auto'
+                    ? 'border-[#18181B] dark:border-[#E2A875] bg-[#18181B]/5 dark:bg-[#E2A875]/10'
+                    : 'border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B]/60'
+                }`}
+              >
+                <div className="flex items-center gap-2 font-semibold">
+                  <input
+                    type="radio"
+                    name="settingsDriveSyncMode"
+                    checked={driveSyncMode === 'auto'}
+                    onChange={() => onChangeDriveSyncMode('auto')}
+                    className="accent-[#18181B] dark:accent-[#E2A875]"
+                  />
+                  <span>Otomatis ke Google Drive</span>
+                </div>
+                <p className="text-[11px] text-[#526075] dark:text-[#AEA598] pl-5">
+                  Tersimpan luring di perangkat dan dicadangkan otomatis ke Google Drive saat online.
+                </p>
+              </label>
+              <label
+                className={`cursor-pointer rounded-xl border p-3.5 space-y-1 transition-colors ${
+                  driveSyncMode === 'manual'
+                    ? 'border-[#18181B] dark:border-[#E2A875] bg-[#18181B]/5 dark:bg-[#E2A875]/10'
+                    : 'border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B]/60'
+                }`}
+              >
+                <div className="flex items-center gap-2 font-semibold">
+                  <input
+                    type="radio"
+                    name="settingsDriveSyncMode"
+                    checked={driveSyncMode === 'manual'}
+                    onChange={() => onChangeDriveSyncMode('manual')}
+                    className="accent-[#18181B] dark:accent-[#E2A875]"
+                  />
+                  <span>Manual (Lokal Lebih Utama)</span>
+                </div>
+                <p className="text-[11px] text-[#526075] dark:text-[#AEA598] pl-5">
+                  Semua perubahan disimpan lokal saja hingga Anda menekan tombol Sinkron Drive.
+                </p>
+              </label>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onSyncDriveNow && (
+              <button
+                type="button"
+                disabled={!isOnline || isSyncing}
+                onClick={onSyncDriveNow}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold disabled:opacity-45"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>{isSyncing ? 'Menyinkronkan...' : 'Sinkronkan ke Drive Sekarang'}</span>
+              </button>
+            )}
+            {onOpenDriveSettings && (
+              <button
+                type="button"
+                onClick={onOpenDriveSettings}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span>Kelola Folder &amp; Tautan Drive</span>
+              </button>
+            )}
+            {driveFolderUrl && (
+              <a
+                href={driveFolderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-medium"
+              >
+                <span>Buka Folder Drive</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Seksi Font Kridhamardawa Lokal */}
       <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-4">

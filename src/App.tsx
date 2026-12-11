@@ -1026,6 +1026,37 @@ export default function App() {
     }
   }, [user, syncWorkspaceNow]);
 
+  const handleChangeDriveSyncMode = useCallback(
+    (mode: DriveSyncMode) => {
+      if (!activeSessionUid) return;
+      const next: DriveUserSetup = {
+        ...(driveSetup ?? {
+          uid: activeSessionUid,
+          configuredAt: new Date().toISOString(),
+          folderName: DRIVE_FOLDER_NAME,
+          syncMode: mode,
+        }),
+        syncMode: mode,
+      };
+      saveDriveUserSetup(activeSessionUid, next);
+      setDriveSetup(next);
+      rawDispatch({
+        type: 'SET_TOAST',
+        toast: {
+          type: 'info',
+          message:
+            mode === 'auto'
+              ? 'Mode penyimpanan otomatis ke Google Drive diaktifkan.'
+              : 'Mode penyimpanan Google Drive diubah ke Manual (lokal lebih utama).',
+        },
+      });
+      if (mode === 'auto' && isOnline && getCachedDriveAccessToken()) {
+        void syncWorkspaceNow(user, { silent: true });
+      }
+    },
+    [activeSessionUid, driveSetup, isOnline, syncWorkspaceNow, user]
+  );
+
   // Konfirmasi timpa / hapus file di Google Drive setelah persetujuan modal
   const handleConfirmDriveAction = useCallback(async () => {
     if (!driveConfirmPending) return;
@@ -3028,6 +3059,10 @@ export default function App() {
           isSyncing={isSyncing}
           isOnline={isOnline}
           driveConnected={driveConnected}
+          driveSyncMode={driveSetup?.syncMode ?? 'auto'}
+          driveFolderUrl={driveFolderUrl}
+          driveFolderName={driveSetup?.folderName ?? DRIVE_FOLDER_NAME}
+          onChangeDriveSyncMode={handleChangeDriveSyncMode}
           onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
           onNavigatePage={(p) => {
             setFocusMode(false);
@@ -3125,11 +3160,13 @@ export default function App() {
           dirtyProjectIds={dirtyProjectIds}
           driveConnected={driveConnected}
           driveFolderUrl={driveFolderUrl}
+          driveFolderName={driveSetup?.folderName ?? DRIVE_FOLDER_NAME}
           driveSyncMode={driveSetup?.syncMode ?? 'auto'}
           isOnline={isOnline}
           isSyncing={isSyncing}
           onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
           onConnectDrive={() => void handleConnectDrive()}
+          onChangeDriveSyncMode={handleChangeDriveSyncMode}
           onRetryLoad={() => void syncWorkspaceNow(user, { silent: false })}
           onOpenScore={(proj) => {
             stopPlayback();
@@ -3163,20 +3200,7 @@ export default function App() {
           driveSetup={driveSetup}
           dirtyCount={dirtyProjectIds.length}
           isOnline={isOnline}
-          onUpdateDriveSyncMode={(mode: DriveSyncMode) => {
-            if (!activeSessionUid) return;
-            const next: DriveUserSetup = {
-              ...(driveSetup ?? {
-                uid: activeSessionUid,
-                configuredAt: new Date().toISOString(),
-                folderName: DRIVE_FOLDER_NAME,
-                syncMode: mode,
-              }),
-              syncMode: mode,
-            };
-            saveDriveUserSetup(activeSessionUid, next);
-            setDriveSetup(next);
-          }}
+          onUpdateDriveSyncMode={handleChangeDriveSyncMode}
           onUpdateDriveFolder={(folder) => {
             if (!activeSessionUid) return;
             clearDriveFolderCache();
@@ -3228,6 +3252,16 @@ export default function App() {
           score={score}
           installedFonts={installedFonts}
           useNativeFont={useNativeFont}
+          driveConnected={driveConnected}
+          driveSyncMode={driveSetup?.syncMode ?? 'auto'}
+          driveFolderName={driveSetup?.folderName ?? DRIVE_FOLDER_NAME}
+          driveFolderUrl={driveFolderUrl}
+          isOnline={isOnline}
+          isSyncing={isSyncing}
+          dirtyCount={dirtyProjectIds.length}
+          onChangeDriveSyncMode={handleChangeDriveSyncMode}
+          onSyncDriveNow={() => void syncWorkspaceNow(user, { silent: false })}
+          onOpenDriveSettings={() => setCurrentPage('account')}
           onUpdatePrefs={handleUpdatePrefs}
           onUpdateScoreLayout={(patch) =>
             dispatch({

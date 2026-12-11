@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Settings,
   Trash2,
 } from 'lucide-react';
 import { Laras, NotationMode, Score } from '../model/types';
@@ -27,11 +28,13 @@ interface HomeProjectsViewProps {
   dirtyProjectIds?: string[];
   driveConnected?: boolean;
   driveFolderUrl?: string | null;
+  driveFolderName?: string | null;
   driveSyncMode?: 'auto' | 'manual';
   isOnline?: boolean;
   isSyncing?: boolean;
   onSyncNow?: () => void;
   onConnectDrive?: () => void;
+  onChangeDriveSyncMode?: (mode: 'auto' | 'manual') => void;
   onRetryLoad: () => void;
   onOpenScore: (score: Score) => void;
   onDeleteProject: (id: string) => void;
@@ -52,11 +55,13 @@ export function HomeProjectsView({
   dirtyProjectIds = [],
   driveConnected = false,
   driveFolderUrl = null,
+  driveFolderName = 'Laras Etam',
   driveSyncMode = 'auto',
   isOnline = true,
   isSyncing = false,
   onSyncNow,
   onConnectDrive,
+  onChangeDriveSyncMode,
   onRetryLoad,
   onOpenScore,
   onDeleteProject,
@@ -196,7 +201,7 @@ export function HomeProjectsView({
             {driveConnected ? (
               <span className="inline-flex items-center gap-1 text-[11px] text-[#15803D] dark:text-[#7CC79A] font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Drive &ldquo;Laras Etam&rdquo; ({driveSyncMode === 'auto' ? 'Otomatis' : 'Manual'})</span>
+                <span>Drive &ldquo;{driveFolderName || 'Laras Etam'}&rdquo;</span>
               </span>
             ) : onConnectDrive && isOnline ? (
               <button
@@ -206,21 +211,39 @@ export function HomeProjectsView({
               >
                 Hubungkan Google Drive
               </button>
-            ) : (
+            ) : null}
+
+            {onChangeDriveSyncMode && (
               <button
                 type="button"
-                onClick={onGoToAccount}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] font-medium text-[#526075] dark:text-[#AEA598]"
+                onClick={() => onChangeDriveSyncMode(driveSyncMode === 'auto' ? 'manual' : 'auto')}
+                title="Klik untuk mengganti mode sinkronisasi Google Drive (Otomatis / Manual)"
+                className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                  driveSyncMode === 'auto'
+                    ? 'border-[#15803D]/40 bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
+                    : 'border-[#E2E6EE] dark:border-[#322D27] text-[#526075] dark:text-[#AEA598] hover:border-[#18181B]'
+                }`}
               >
-                Mode Luring · Pengaturan Drive
+                <span>{driveSyncMode === 'auto' ? 'Auto Drive: Aktif' : 'Auto Drive: Manual'}</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={onGoToAccount}
+              title="Kelola folder tujuan dan pengaturan Google Drive"
+              className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] font-medium hover:border-[#18181B] dark:hover:border-[#E2A875]"
+            >
+              <Settings className="w-3 h-3" />
+              <span>Kelola Drive</span>
+            </button>
+
             {driveFolderUrl && (
               <a
                 href={driveFolderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] text-[#526075] dark:text-[#AEA598] hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] text-[#526075] dark:text-[#AEA598] hover:underline px-1"
               >
                 <span>Buka Drive</span>
                 <ExternalLink className="w-3 h-3" />

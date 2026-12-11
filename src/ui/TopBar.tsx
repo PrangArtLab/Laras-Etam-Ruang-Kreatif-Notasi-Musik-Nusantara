@@ -57,6 +57,10 @@ interface TopBarProps {
   isSyncing?: boolean;
   isOnline?: boolean;
   driveConnected?: boolean;
+  driveSyncMode?: 'auto' | 'manual';
+  driveFolderUrl?: string | null;
+  driveFolderName?: string | null;
+  onChangeDriveSyncMode?: (mode: 'auto' | 'manual') => void;
   onSyncNow?: () => void;
 }
 
@@ -93,10 +97,15 @@ export function TopBar({
   isSyncing = false,
   isOnline = true,
   driveConnected = false,
+  driveSyncMode = 'auto',
+  driveFolderUrl = null,
+  driveFolderName = 'Laras Etam',
+  onChangeDriveSyncMode,
   onSyncNow,
 }: TopBarProps) {
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [driveMenuOpen, setDriveMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState(scoreTitle);
@@ -111,6 +120,7 @@ export function TopBar({
       if (menuWrapRef.current && !menuWrapRef.current.contains(e.target as Node)) {
         setFileMenuOpen(false);
         setExportMenuOpen(false);
+        setDriveMenuOpen(false);
         setUserMenuOpen(false);
       }
     };
@@ -230,6 +240,7 @@ export function TopBar({
                   onClick={() => {
                     setFileMenuOpen(false);
                     setExportMenuOpen(false);
+                    setDriveMenuOpen(false);
                     setUserMenuOpen(false);
                     onToggleInstrumentPanel();
                   }}
@@ -257,6 +268,7 @@ export function TopBar({
                   onClick={() => {
                     setFileMenuOpen((v) => !v);
                     setExportMenuOpen(false);
+                    setDriveMenuOpen(false);
                     setUserMenuOpen(false);
                   }}
                   aria-label="Menu Berkas"
@@ -312,6 +324,7 @@ export function TopBar({
                   onClick={() => {
                     setExportMenuOpen((v) => !v);
                     setFileMenuOpen(false);
+                    setDriveMenuOpen(false);
                     setUserMenuOpen(false);
                   }}
                   aria-label="Menu Ekspor"
@@ -449,38 +462,152 @@ export function TopBar({
             </>
           )}
 
-          {/* Tombol Sinkron Google Drive */}
-          {onSyncNow && (
-            <button
-              type="button"
-              disabled={!isOnline || isSyncing}
-              onClick={onSyncNow}
-              title={
-                !isOnline
-                  ? 'Perangkat sedang luring — semua perubahan aman tersimpan lokal'
-                  : !driveConnected
-                  ? 'Hubungkan dan cadangkan ke folder Google Drive Laras Etam'
-                  : dirtyCount > 0
-                  ? `${dirtyCount} partitur menunggu dicadangkan ke Google Drive`
-                  : 'Sinkronkan partitur dengan Google Drive Anda'
-              }
-              className="hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-medium hover:bg-[#EEF1F6] dark:hover:bg-[#25211D] disabled:opacity-45 whitespace-nowrap shrink-0"
-            >
-              {isSyncing ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <HardDrive className="w-3.5 h-3.5" />
+          {/* Dropdown Kelola & Sinkron Google Drive */}
+          {(onSyncNow || onChangeDriveSyncMode) && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setDriveMenuOpen((v) => !v);
+                  setFileMenuOpen(false);
+                  setExportMenuOpen(false);
+                  setUserMenuOpen(false);
+                }}
+                aria-expanded={driveMenuOpen}
+                title="Kelola penyimpanan otomatis dan sinkronisasi Google Drive"
+                className={`inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  driveMenuOpen
+                    ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#11100E] dark:border-[#E2A875]'
+                    : 'border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
+                }`}
+              >
+                {isSyncing ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <HardDrive className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span className="hidden md:inline">
+                  {isSyncing
+                    ? 'Sinkron...'
+                    : dirtyCount > 0
+                    ? `Drive (${dirtyCount})`
+                    : driveSyncMode === 'auto'
+                    ? 'Drive · Auto'
+                    : 'Drive · Manual'}
+                </span>
+                <span className="md:hidden">
+                  {dirtyCount > 0 ? `Drive (${dirtyCount})` : 'Drive'}
+                </span>
+                <ChevronDown className="w-3 h-3 opacity-70" />
+              </button>
+
+              {driveMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-72 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] shadow-xl p-2.5 z-50 text-xs space-y-2.5">
+                  <div className="px-1.5 pb-2 border-b border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate text-[#0F172A] dark:text-[#F3EFE8]">
+                        Google Drive &ldquo;{driveFolderName || 'Laras Etam'}&rdquo;
+                      </div>
+                      <div className="text-[11px] text-[#526075] dark:text-[#AEA598]">
+                        {!isOnline
+                          ? 'Sedang luring · Tersimpan aman lokal'
+                          : driveConnected
+                          ? 'Terhubung · Tanpa API Key'
+                          : 'Belum terhubung di sesi ini'}
+                      </div>
+                    </div>
+                    {driveConnected && isOnline && (
+                      <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
+                    )}
+                  </div>
+
+                  {onChangeDriveSyncMode && (
+                    <div className="space-y-1">
+                      <div className="px-1 text-[10px] font-semibold uppercase tracking-wide text-[#526075] dark:text-[#AEA598]">
+                        Mode Penyimpanan Drive
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onChangeDriveSyncMode('auto')}
+                          className={`min-h-[36px] px-2.5 py-1.5 rounded-lg border text-left font-medium transition-colors ${
+                            driveSyncMode === 'auto'
+                              ? 'border-[#18181B] bg-[#18181B] text-white dark:border-[#E2A875] dark:bg-[#E2A875] dark:text-[#11100E]'
+                              : 'border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
+                          }`}
+                        >
+                          <div className="text-[11px] font-semibold">Otomatis</div>
+                          <div className="text-[10px] opacity-80">Sinkron saat online</div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeDriveSyncMode('manual')}
+                          className={`min-h-[36px] px-2.5 py-1.5 rounded-lg border text-left font-medium transition-colors ${
+                            driveSyncMode === 'manual'
+                              ? 'border-[#18181B] bg-[#18181B] text-white dark:border-[#E2A875] dark:bg-[#E2A875] dark:text-[#11100E]'
+                              : 'border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
+                          }`}
+                        >
+                          <div className="text-[11px] font-semibold">Manual</div>
+                          <div className="text-[10px] opacity-80">Simpan saat diklik</div>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-1 pt-1 border-t border-[#E2E6EE] dark:border-[#322D27]">
+                    {onSyncNow && (
+                      <button
+                        type="button"
+                        disabled={!isOnline || isSyncing}
+                        onClick={() => {
+                          setDriveMenuOpen(false);
+                          onSyncNow();
+                        }}
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D] disabled:opacity-45 font-semibold"
+                      >
+                        <span className="flex items-center gap-2">
+                          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                          <span>
+                            {driveConnected
+                              ? 'Sinkronkan ke Drive Sekarang'
+                              : 'Hubungkan & Sinkronkan Drive'}
+                          </span>
+                        </span>
+                        {dirtyCount > 0 && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#B45309] dark:text-[#F0C070]">
+                            {dirtyCount}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                    {driveFolderUrl && (
+                      <a
+                        href={driveFolderUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setDriveMenuOpen(false)}
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left flex items-center gap-2 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5" />
+                        <span>Buka Folder di Google Drive</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDriveMenuOpen(false);
+                        onNavigatePage('account');
+                      }}
+                      className="w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left flex items-center gap-2 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>Kelola Folder &amp; Pengaturan Drive...</span>
+                    </button>
+                  </div>
+                </div>
               )}
-              <span>
-                {isSyncing
-                  ? 'Sinkron...'
-                  : dirtyCount > 0
-                  ? `Drive (${dirtyCount})`
-                  : driveConnected
-                  ? 'Sinkron Drive'
-                  : 'Drive'}
-              </span>
-            </button>
+            </div>
           )}
 
           {/* Toggle Gelap / Terang */}
@@ -502,6 +629,7 @@ export function TopBar({
                 setUserMenuOpen((v) => !v);
                 setFileMenuOpen(false);
                 setExportMenuOpen(false);
+                setDriveMenuOpen(false);
               }}
               aria-label="Menu Profil dan Pengaturan"
               className={`inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
