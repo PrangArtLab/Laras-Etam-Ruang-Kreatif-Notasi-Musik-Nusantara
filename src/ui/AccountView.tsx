@@ -7,6 +7,7 @@ import {
   ExternalLink,
   HardDrive,
   KeyRound,
+  Link2,
   LogOut,
   Mail,
   RefreshCw,
@@ -17,6 +18,7 @@ import {
   clearVerifiedSessionCache,
   connectGoogleDrive,
   formatFirebaseAuthError,
+  getCachedDriveAccessToken,
   logoutUser,
   reauthenticateCurrentUser,
   refreshAuthUser,
@@ -27,6 +29,9 @@ import {
   DRIVE_FOLDER_NAME,
   DriveSyncMode,
   DriveUserSetup,
+  ensureLarasEtamFolder,
+  parseGoogleDriveFolderInput,
+  verifyDriveFolderAccess,
 } from '../account/googleDriveStore';
 import {
   clearGuestProjects,
@@ -44,6 +49,11 @@ interface AccountViewProps {
   dirtyCount?: number;
   isOnline?: boolean;
   onUpdateDriveSyncMode?: (mode: DriveSyncMode) => void;
+  onUpdateDriveFolder?: (folder: {
+    folderId?: string;
+    folderName: string;
+    folderUrl?: string;
+  }) => void;
   onDriveConnected?: (token: string | null) => Promise<void> | void;
   onSyncNow?: () => Promise<void> | void;
   onRefreshUser?: (u: User) => Promise<void> | void;
@@ -61,6 +71,7 @@ export function AccountView({
   dirtyCount = 0,
   isOnline = true,
   onUpdateDriveSyncMode,
+  onUpdateDriveFolder,
   onDriveConnected,
   onSyncNow,
   onRefreshUser,
@@ -68,6 +79,7 @@ export function AccountView({
 }: AccountViewProps) {
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [folderLinkInput, setFolderLinkInput] = useState(driveFolderUrl || driveSetup?.folderUrl || '');
 
   const [currPass, setCurrPass] = useState('');
   const [newPass, setNewPass] = useState('');
@@ -243,7 +255,7 @@ export function AccountView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-sm flex items-center gap-2">
             <HardDrive className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
-            <span>Folder Google Drive &ldquo;{DRIVE_FOLDER_NAME}&rdquo;</span>
+            <span>Folder Google Drive &ldquo;{driveSetup?.folderName || DRIVE_FOLDER_NAME}&rdquo;</span>
           </h2>
           <span
             className={`text-[11px] font-semibold ${
@@ -252,14 +264,97 @@ export function AccountView({
                 : 'text-[#B45309] dark:text-[#F0C070]'
             }`}
           >
-            {driveConnected ? 'Terhubung' : 'Belum Terhubung di Sesi Ini'}
+            {driveConnected ? 'Terhubung (Tanpa API Key)' : 'Belum Terhubung di Sesi Ini'}
           </span>
         </div>
         <p className="text-[#526075] dark:text-[#AEA598]">
-          Seluruh partitur bekerja penuh secara luring di perangkat dan dicadangkan mandiri ke folder{' '}
-          <strong>{DRIVE_FOLDER_NAME}</strong> di Google Drive milik Anda sendiri.
+          Cukup hubungkan dengan akun Google Anda tanpa API Key. Partitur bekerja penuh secara luring di perangkat dan dicadangkan mandiri ke folder{' '}
+          <strong>{driveSetup?.folderName || DRIVE_FOLDER_NAME}</strong> di Google Drive pribadi Anda.
           {dirtyCount > 0 ? ` (${dirtyCount} perubahan lokal menunggu sinkronisasi ke Drive.)` : ''}
         </p>
+
+        {onUpdateDriveFolder && (
+          <div className="rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] p-3 space-y-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold">
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Tautkan Link Folder Drive (Opsional)</span>
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                value={folderLinkInput}
+                onChange={(e) => setFolderLinkInput(e.target.value)}
+                placeholder="https://drive.google.com/drive/folders/..."
+                className="flex-1 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs"
+              />
+              <button
+                type="button"
+                disabled={busy || !isOnline}
+                onClick={() => {
+                  void (async () => {
+                    setBusy(true);
+                    setStatusMsg(null);
+                    try {
+                      const raw = folderLinkInput.trim();
+                      const parsed = raw ? parseGoogleDriveFolderInput(raw) : null;
+                      if (raw && !parsed) {
+                        setStatusMsg({
+                          type: 'err',
+                          text: 'Format link folder Google Drive tidak dikenali.',
+                        });
+                        return;
+                      }
+                      const tok = getCachedDriveAccessToken() ?? (await connectGoogleDrive(user));
+                      if (!tok) {
+                        setStatusMsg({
+                          type: 'err',
+                          text: 'Izin Google Drive diperlukan untuk menautkan folder.',
+                        });
+                        return;
+                      }
+                      if (parsed) {
+                        const verified = await verifyDriveFolderAccess(tok, parsed.folderId);
+                        onUpdateDriveFolder({
+                          folderId: verified.folderId,
+                          folderName: verified.folderName,
+                          folderUrl: verified.webViewLink,
+                        });
+                        await onDriveConnected?.(tok);
+                        setStatusMsg({
+                          type: 'ok',
+                          text: `Folder tujuan diperbarui ke "${verified.folderName}".`,
+                        });
+                      } else {
+                        const def = await ensureLarasEtamFolder(tok);
+                        onUpdateDriveFolder({
+                          folderId: def.folderId,
+                          folderName: def.folderName || DRIVE_FOLDER_NAME,
+                          folderUrl: def.webViewLink,
+                        });
+                        setFolderLinkInput(def.webViewLink || '');
+                        await onDriveConnected?.(tok);
+                        setStatusMsg({
+                          type: 'ok',
+                          text: `Menggunakan folder bawaan "${def.folderName || DRIVE_FOLDER_NAME}".`,
+                        });
+                      }
+                    } catch (err) {
+                      setStatusMsg({
+                        type: 'err',
+                        text: formatFirebaseAuthError(err, 'Gagal menautkan folder Drive.'),
+                      });
+                    } finally {
+                      setBusy(false);
+                    }
+                  })();
+                }}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold disabled:opacity-45 shrink-0"
+              >
+                {folderLinkInput.trim() ? 'Terapkan Folder' : 'Pakai Folder Bawaan'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {onUpdateDriveSyncMode && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">

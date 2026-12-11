@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FolderCheck,
   HardDrive,
+  Link2,
   LogOut,
   Moon,
   RefreshCw,
@@ -23,6 +24,8 @@ import {
   DriveSyncMode,
   DriveUserSetup,
   ensureLarasEtamFolder,
+  parseGoogleDriveFolderInput,
+  verifyDriveFolderAccess,
 } from '../account/googleDriveStore';
 
 interface DriveSetupGateViewProps {
@@ -51,13 +54,15 @@ export function DriveSetupGateView({
   onLogout,
 }: DriveSetupGateViewProps) {
   const [syncMode, setSyncMode] = useState<DriveSyncMode>('auto');
+  const [folderLinkInput, setFolderLinkInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [driveReady, setDriveReady] = useState(false);
   const [folderId, setFolderId] = useState<string | undefined>(undefined);
+  const [folderName, setFolderName] = useState<string>(DRIVE_FOLDER_NAME);
   const [folderUrl, setFolderUrl] = useState<string | undefined>(undefined);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Jika pengguna baru masuk dengan Google dan token Drive sudah tersedia, siapkan folder otomatis
+  // Jika token Google Drive sudah aktif, langsung siapkan folder tanpa perlu klik tambahan
   useEffect(() => {
     const token = getCachedDriveAccessToken();
     if (!token || !isOnline || driveReady) return;
@@ -67,12 +72,13 @@ export function DriveSetupGateView({
       .then(async (folder) => {
         if (cancelled) return;
         setFolderId(folder.folderId);
+        setFolderName(folder.folderName || DRIVE_FOLDER_NAME);
         setFolderUrl(folder.webViewLink);
         setDriveReady(true);
         await onDriveConnected?.(token);
       })
       .catch(() => {
-        // Pengguna tetap bisa menekan tombol Hubungkan secara manual
+        // Pengguna tetap dapat menekan tombol Hubungkan secara manual
       })
       .finally(() => {
         if (!cancelled) setBusy(false);
@@ -86,23 +92,49 @@ export function DriveSetupGateView({
     setBusy(true);
     setStatusMsg(null);
     try {
-      const tok = await connectGoogleDrive(user);
-      if (!tok) {
+      const parsedLink = folderLinkInput.trim()
+        ? parseGoogleDriveFolderInput(folderLinkInput)
+        : null;
+      if (folderLinkInput.trim() && !parsedLink) {
         setStatusMsg({
           type: 'err',
-          text: 'Izin akses Google Drive belum diberikan. Pilih akun Google Anda dan setujui izin folder aplikasi.',
+          text: 'Format link folder Google Drive tidak dikenali. Contoh: https://drive.google.com/drive/folders/...',
         });
         return;
       }
-      const folder = await ensureLarasEtamFolder(tok);
-      setFolderId(folder.folderId);
-      setFolderUrl(folder.webViewLink);
-      setDriveReady(true);
-      await onDriveConnected?.(tok);
-      setStatusMsg({
-        type: 'ok',
-        text: `Folder "${DRIVE_FOLDER_NAME}" di Google Drive Anda sudah siap digunakan.`,
-      });
+
+      const tok = getCachedDriveAccessToken() ?? (await connectGoogleDrive(user));
+      if (!tok) {
+        setStatusMsg({
+          type: 'err',
+          text: 'Izin Google Drive belum diberikan. Pilih akun Google Anda lalu klik Izinkan.',
+        });
+        return;
+      }
+
+      if (parsedLink) {
+        const verified = await verifyDriveFolderAccess(tok, parsedLink.folderId);
+        setFolderId(verified.folderId);
+        setFolderName(verified.folderName);
+        setFolderUrl(verified.webViewLink);
+        setDriveReady(true);
+        await onDriveConnected?.(tok);
+        setStatusMsg({
+          type: 'ok',
+          text: `Folder "${verified.folderName}" berhasil ditautkan dan siap disinkronkan.`,
+        });
+      } else {
+        const folder = await ensureLarasEtamFolder(tok);
+        setFolderId(folder.folderId);
+        setFolderName(folder.folderName || DRIVE_FOLDER_NAME);
+        setFolderUrl(folder.webViewLink);
+        setDriveReady(true);
+        await onDriveConnected?.(tok);
+        setStatusMsg({
+          type: 'ok',
+          text: `Folder "${folder.folderName || DRIVE_FOLDER_NAME}" di Google Drive Anda sudah siap digunakan.`,
+        });
+      }
     } catch (err) {
       setStatusMsg({
         type: 'err',
@@ -117,13 +149,23 @@ export function DriveSetupGateView({
     const setup: DriveUserSetup = {
       uid,
       configuredAt: new Date().toISOString(),
-      folderName: DRIVE_FOLDER_NAME,
+      folderName: folderName || DRIVE_FOLDER_NAME,
       folderId,
       folderUrl,
       syncMode: isOnline ? syncMode : 'manual',
       deferredOffline: !isOnline && !driveReady,
     };
     onCompleteSetup(setup);
+  };
+
+  const handleSkipLocalForNow = () => {
+    onCompleteSetup({
+      uid,
+      configuredAt: new Date().toISOString(),
+      folderName: DRIVE_FOLDER_NAME,
+      syncMode: 'manual',
+      deferredOffline: true,
+    });
   };
 
   return (
@@ -140,7 +182,7 @@ export function DriveSetupGateView({
               Laras Etam
             </span>
             <span className="text-[11px] text-[#526075] dark:text-[#AEA598]">
-              Pengaturan Penyimpanan Awal
+              Tautan Google Drive 1-Klik
             </span>
           </div>
         </div>
@@ -170,16 +212,14 @@ export function DriveSetupGateView({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#B45309] dark:text-[#E2A875] uppercase tracking-wide">
               <ShieldCheck className="w-4 h-4" />
-              <span>Langkah Pertama Setelah Masuk</span>
+              <span>Tanpa API Key · Cukup 1 Klik Izinkan Google</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
-              Atur Penyimpanan Google Drive Anda
+              Hubungkan Google Drive Anda
             </h1>
             <p className="text-xs sm:text-sm text-[#526075] dark:text-[#AEA598] leading-relaxed">
-              Halo <strong>{displayName || email || 'Musisi'}</strong>. Akun Anda hanya digunakan untuk
-              verifikasi masuk. Seluruh partitur tersimpan secara <strong>luring (offline)</strong>{' '}
-              di perangkat ini dan dicadangkan mandiri ke folder{' '}
-              <strong>&ldquo;{DRIVE_FOLDER_NAME}&rdquo;</strong> di Google Drive milik Anda sendiri.
+              Halo <strong>{displayName || email || 'Musisi'}</strong>. Anda tidak perlu membuat API Key atau pengaturan teknis apa pun—cukup klik tombol di bawah untuk mengizinkan Laras Etam menyimpan cadangan partitur ke folder{' '}
+              <strong>&ldquo;{folderName}&rdquo;</strong> di Google Drive pribadi Anda.
             </p>
           </div>
 
@@ -189,10 +229,10 @@ export function DriveSetupGateView({
               <div className="space-y-1">
                 <div className="text-xs font-bold flex items-center gap-2">
                   <HardDrive className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
-                  <span>1. Hubungkan Folder Google Drive &ldquo;{DRIVE_FOLDER_NAME}&rdquo;</span>
+                  <span>1. Hubungkan Folder Google Drive &ldquo;{folderName}&rdquo;</span>
                 </div>
                 <p className="text-[11px] text-[#526075] dark:text-[#AEA598]">
-                  Aplikasi hanya meminta akses ke file yang dibuat oleh Laras Etam sendiri (bukan seluruh isi Drive Anda).
+                  Aplikasi hanya mengakses folder/file buatan Laras Etam saja, bukan seluruh isi Google Drive Anda.
                 </p>
               </div>
               {driveReady && (
@@ -202,6 +242,22 @@ export function DriveSetupGateView({
                 </span>
               )}
             </div>
+
+            {isOnline && (
+              <div className="space-y-1">
+                <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#526075] dark:text-[#AEA598]">
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>Tempel link folder Drive yang sudah dibuka (opsional, kosongkan untuk folder otomatis)</span>
+                </label>
+                <input
+                  type="url"
+                  value={folderLinkInput}
+                  onChange={(e) => setFolderLinkInput(e.target.value)}
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  className="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs"
+                />
+              </div>
+            )}
 
             {!isOnline ? (
               <div className="flex items-center gap-2 rounded-lg border border-[#B45309]/40 bg-[#B45309]/10 px-3 py-2 text-xs text-[#B45309] dark:text-[#F0C070]">
@@ -233,8 +289,10 @@ export function DriveSetupGateView({
                     {busy
                       ? 'Menyiapkan Folder...'
                       : driveReady
-                      ? `Folder "${DRIVE_FOLDER_NAME}" Siap (Uji Ulang)`
-                      : 'Hubungkan Google Drive Sekarang'}
+                      ? `Folder "${folderName}" Siap`
+                      : folderLinkInput.trim()
+                      ? 'Tautkan Link & Hubungkan Drive'
+                      : 'Hubungkan Google Drive (1-Klik)'}
                   </span>
                 </button>
                 {folderUrl && (
@@ -315,10 +373,15 @@ export function DriveSetupGateView({
             </div>
           )}
 
-          <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-[#E2E6EE] dark:border-[#322D27]">
-            <p className="text-[11px] text-[#526075] dark:text-[#AEA598]">
-              Pengaturan ini dapat diubah kapan saja melalui menu <strong>Profil &amp; Google Drive</strong>.
-            </p>
+          <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 border-t border-[#E2E6EE] dark:border-[#322D27]">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleSkipLocalForNow}
+              className="inline-flex items-center justify-center min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] text-xs font-medium text-[#526075] dark:text-[#AEA598] hover:border-[#18181B] hover:text-[#0F172A] dark:hover:text-[#F3EFE8] disabled:opacity-45"
+            >
+              Lewati Dulu (Simpan Lokal Saja)
+            </button>
             <button
               type="button"
               disabled={busy || (isOnline && !driveReady)}
@@ -328,7 +391,7 @@ export function DriveSetupGateView({
               <span>
                 {!isOnline && !driveReady
                   ? 'Lanjutkan Mode Luring'
-                  : 'Simpan Pengaturan & Masuk Studio'}
+                  : 'Simpan & Masuk Studio'}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>

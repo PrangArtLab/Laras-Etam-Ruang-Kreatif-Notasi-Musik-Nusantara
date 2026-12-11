@@ -105,10 +105,68 @@ export class DriveApiError extends Error {
   }
 }
 
-let cachedFolderState: { tokenPrefix: string; folderId: string; webViewLink?: string } | null = null;
+let cachedFolderState: { tokenPrefix: string; folderId: string; folderName?: string; webViewLink?: string } | null = null;
 
 export function clearDriveFolderCache(): void {
   cachedFolderState = null;
+}
+
+export function parseGoogleDriveFolderInput(
+  raw: string
+): { folderId: string; folderUrl: string } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Cocokkan pola URL Google Drive folder atau ?id=...
+  const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+  const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+  const directIdMatch = /^[a-zA-Z0-9_-]{10,}$/.test(trimmed) ? [trimmed, trimmed] : null;
+  const folderId = folderMatch?.[1] ?? idParamMatch?.[1] ?? directIdMatch?.[1] ?? null;
+
+  if (!folderId) return null;
+  return {
+    folderId,
+    folderUrl: `https://drive.google.com/drive/folders/${folderId}`,
+  };
+}
+
+export async function verifyDriveFolderAccess(
+  token: string,
+  folderId: string
+): Promise<{ folderId: string; folderName: string; webViewLink: string }> {
+  const res = await fetch(
+    `${DRIVE_FILES_ENDPOINT}/${encodeURIComponent(folderId)}?fields=id,name,mimeType,webViewLink,trashed&supportsAllDrives=true`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  if (!res.ok) {
+    if (res.status === 404 || res.status === 403) {
+      throw new DriveApiError(
+        'Folder dari link tersebut tidak dapat diakses oleh izin aplikasi. Untuk folder baru, kosongkan kolom link agar Laras Etam membuat folder otomatis di Google Drive Anda.',
+        res.status
+      );
+    }
+    throw await parseDriveError(res, 'Gagal memeriksa folder Google Drive dari link');
+  }
+  const data = (await res.json()) as {
+    id: string;
+    name?: string;
+    mimeType?: string;
+    webViewLink?: string;
+    trashed?: boolean;
+  };
+  if (data.trashed) {
+    throw new DriveApiError('Folder Google Drive tersebut berada di Sampah (Trash).', 400);
+  }
+  if (data.mimeType !== 'application/vnd.google-apps.folder') {
+    throw new DriveApiError('Link yang dimasukkan bukan merupakan folder Google Drive.', 400);
+  }
+  return {
+    folderId: data.id,
+    folderName: data.name || DRIVE_FOLDER_NAME,
+    webViewLink: data.webViewLink || `https://drive.google.com/drive/folders/${data.id}`,
+  };
 }
 
 function buildScoreFileName(score: Score): string {
@@ -136,10 +194,38 @@ async function parseDriveError(res: Response, fallback: string): Promise<DriveAp
 
 export async function ensureLarasEtamFolder(
   token: string,
-): Promise<{ folderId: string; webViewLink?: string }> {
+  preferredFolderId?: string,
+): Promise<{ folderId: string; folderName?: string; webViewLink?: string }> {
   const prefix = token.slice(0, 24);
-  if (cachedFolderState && cachedFolderState.tokenPrefix === prefix) {
-    return { folderId: cachedFolderState.folderId, webViewLink: cachedFolderState.webViewLink };
+  if (
+    cachedFolderState &&
+    cachedFolderState.tokenPrefix === prefix &&
+    (!preferredFolderId || cachedFolderState.folderId === preferredFolderId)
+  ) {
+    return {
+      folderId: cachedFolderState.folderId,
+      folderName: cachedFolderState.folderName,
+      webViewLink: cachedFolderState.webViewLink,
+    };
+  }
+
+  if (preferredFolderId) {
+    try {
+      const verified = await verifyDriveFolderAccess(token, preferredFolderId);
+      cachedFolderState = {
+        tokenPrefix: prefix,
+        folderId: verified.folderId,
+        folderName: verified.folderName,
+        webViewLink: verified.webViewLink,
+      };
+      return {
+        folderId: verified.folderId,
+        folderName: verified.folderName,
+        webViewLink: verified.webViewLink,
+      };
+    } catch {
+      // Lanjut cari/buat folder bawaan Laras Etam bila folder kustom belum dapat diakses
+    }
   }
 
   const q = encodeURIComponent(
@@ -154,15 +240,22 @@ export async function ensureLarasEtamFolder(
   if (!findRes.ok) {
     throw await parseDriveError(findRes, 'Gagal memeriksa folder Laras Etam di Google Drive');
   }
-  const findData = (await findRes.json()) as { files?: Array<{ id: string; webViewLink?: string }> };
+  const findData = (await findRes.json()) as {
+    files?: Array<{ id: string; name?: string; webViewLink?: string }>;
+  };
   if (findData.files && findData.files.length > 0) {
     const existing = findData.files[0];
     cachedFolderState = {
       tokenPrefix: prefix,
       folderId: existing.id,
+      folderName: existing.name || DRIVE_FOLDER_NAME,
       webViewLink: existing.webViewLink || `https://drive.google.com/drive/folders/${existing.id}`,
     };
-    return { folderId: cachedFolderState.folderId, webViewLink: cachedFolderState.webViewLink };
+    return {
+      folderId: cachedFolderState.folderId,
+      folderName: cachedFolderState.folderName,
+      webViewLink: cachedFolderState.webViewLink,
+    };
   }
 
   const createRes = await fetch(`${DRIVE_FILES_ENDPOINT}?fields=id,name,webViewLink`, {
@@ -179,13 +272,18 @@ export async function ensureLarasEtamFolder(
   if (!createRes.ok) {
     throw await parseDriveError(createRes, 'Gagal membuat folder Laras Etam di Google Drive');
   }
-  const created = (await createRes.json()) as { id: string; webViewLink?: string };
+  const created = (await createRes.json()) as { id: string; name?: string; webViewLink?: string };
   cachedFolderState = {
     tokenPrefix: prefix,
     folderId: created.id,
+    folderName: created.name || DRIVE_FOLDER_NAME,
     webViewLink: created.webViewLink || `https://drive.google.com/drive/folders/${created.id}`,
   };
-  return { folderId: cachedFolderState.folderId, webViewLink: cachedFolderState.webViewLink };
+  return {
+    folderId: cachedFolderState.folderId,
+    folderName: cachedFolderState.folderName,
+    webViewLink: cachedFolderState.webViewLink,
+  };
 }
 
 export async function listDriveScores(token: string, folderId: string): Promise<DriveScoreFileMeta[]> {

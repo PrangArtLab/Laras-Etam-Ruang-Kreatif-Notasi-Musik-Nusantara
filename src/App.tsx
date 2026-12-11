@@ -391,6 +391,7 @@ export default function App() {
   const [driveSetupLoaded, setDriveSetupLoaded] = useState<boolean>(() =>
     initialSessionUid ? Boolean(loadDriveUserSetup(initialSessionUid)) : true
   );
+  const [autoProvisioningDrive, setAutoProvisioningDrive] = useState<boolean>(false);
   const [driveConnected, setDriveConnected] = useState<boolean>(() =>
     Boolean(getCachedDriveAccessToken())
   );
@@ -745,6 +746,43 @@ export default function App() {
     };
   }, [activeSessionUid]);
 
+  // Alur 1-klik otomatis: bila pengguna baru masuk dengan Google (token Drive sudah aktif),
+  // siapkan folder Google Drive & masuk studio otomatis tanpa layar setup tambahan
+  useEffect(() => {
+    const token = getCachedDriveAccessToken();
+    if (!activeSessionUid || !driveSetupLoaded || driveSetup || !isOnline || !token) return;
+    let cancelled = false;
+    setAutoProvisioningDrive(true);
+    void ensureLarasEtamFolder(token)
+      .then((folder) => {
+        if (cancelled) return;
+        const resolvedUrl =
+          folder.webViewLink ?? `https://drive.google.com/drive/folders/${folder.folderId}`;
+        const nextSetup: DriveUserSetup = {
+          uid: activeSessionUid,
+          configuredAt: new Date().toISOString(),
+          folderName: folder.folderName || DRIVE_FOLDER_NAME,
+          folderId: folder.folderId,
+          folderUrl: resolvedUrl,
+          syncMode: 'auto',
+          deferredOffline: false,
+        };
+        saveDriveUserSetup(activeSessionUid, nextSetup);
+        setDriveSetup(nextSetup);
+        setDriveFolderId(folder.folderId);
+        setDriveFolderUrl(resolvedUrl);
+      })
+      .catch(() => {
+        // Jika gagal menyiapkan otomatis, pengguna dapat menyelesaikannya di DriveSetupGateView
+      })
+      .finally(() => {
+        if (!cancelled) setAutoProvisioningDrive(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSessionUid, driveSetupLoaded, driveSetup, isOnline, driveConnected]);
+
   // Langganan Firebase Auth ONLY (zero Firestore) + tangkap token Google Drive
   useEffect(() => {
     void completeGoogleRedirectSignIn()
@@ -837,8 +875,8 @@ export default function App() {
         idbList.forEach((p) => localMap.set(p.id, p));
         localMap.set(score.id, score);
 
-        // 2. Pastikan folder "Laras Etam" di Google Drive pengguna tersedia
-        const folder = await ensureLarasEtamFolder(driveToken);
+        // 2. Pastikan folder tujuan ("Laras Etam" atau folder tautan pengguna) tersedia
+        const folder = await ensureLarasEtamFolder(driveToken, driveSetup?.folderId);
         setDriveConnected(true);
         setDriveFolderId(folder.folderId);
         const resolvedFolderUrl =
@@ -848,6 +886,7 @@ export default function App() {
         if (activeSessionUid && driveSetup && (!driveSetup.folderId || driveSetup.deferredOffline)) {
           const updatedSetup: DriveUserSetup = {
             ...driveSetup,
+            folderName: folder.folderName || driveSetup.folderName || DRIVE_FOLDER_NAME,
             folderId: folder.folderId,
             folderUrl: resolvedFolderUrl,
             deferredOffline: false,
@@ -1401,7 +1440,7 @@ export default function App() {
       try {
         const folder = driveFolderId
           ? { folderId: driveFolderId }
-          : await ensureLarasEtamFolder(driveToken);
+          : await ensureLarasEtamFolder(driveToken, driveSetup?.folderId);
         const existingDrive = driveFilesByScoreId[score.id];
         if (!existingDrive) {
           const createdMeta = await createDriveScoreFile(driveToken, folder.folderId, score);
@@ -1452,7 +1491,7 @@ export default function App() {
           : 'Partitur tersimpan aman di perangkat (luring).',
       },
     });
-  }, [readOnlyShare, score, isOnline, driveFolderId, driveFilesByScoreId]);
+  }, [readOnlyShare, score, isOnline, driveFolderId, driveSetup?.folderId, driveFilesByScoreId]);
 
   // Handler Keyboard Global (Windows Ctrl & macOS Cmd + Editor)
   useEffect(() => {
@@ -2551,7 +2590,7 @@ export default function App() {
     );
   }
 
-  if (activeSessionUid && !driveSetupLoaded) {
+  if (activeSessionUid && (!driveSetupLoaded || autoProvisioningDrive)) {
     return (
       <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8] px-4">
         <img
@@ -2560,7 +2599,9 @@ export default function App() {
           className="h-14 w-auto object-contain animate-pulse"
         />
         <p className="text-xs font-medium text-[#526075] dark:text-[#AEA598]">
-          Memuat pengaturan Google Drive...
+          {autoProvisioningDrive
+            ? 'Menyiapkan folder Google Drive Anda secara otomatis...'
+            : 'Memuat pengaturan Google Drive...'}
         </p>
       </div>
     );
@@ -3135,6 +3176,26 @@ export default function App() {
             };
             saveDriveUserSetup(activeSessionUid, next);
             setDriveSetup(next);
+          }}
+          onUpdateDriveFolder={(folder) => {
+            if (!activeSessionUid) return;
+            clearDriveFolderCache();
+            const next: DriveUserSetup = {
+              ...(driveSetup ?? {
+                uid: activeSessionUid,
+                configuredAt: new Date().toISOString(),
+                folderName: folder.folderName,
+                syncMode: 'auto',
+              }),
+              folderName: folder.folderName,
+              folderId: folder.folderId,
+              folderUrl: folder.folderUrl,
+              deferredOffline: false,
+            };
+            saveDriveUserSetup(activeSessionUid, next);
+            setDriveSetup(next);
+            setDriveFolderId(folder.folderId ?? null);
+            setDriveFolderUrl(folder.folderUrl ?? null);
           }}
           onDriveConnected={async (token) => {
             if (token) {

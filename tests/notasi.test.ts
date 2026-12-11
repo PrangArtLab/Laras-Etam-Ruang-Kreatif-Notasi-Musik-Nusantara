@@ -72,6 +72,7 @@ import {
   clearDriveUserSetup,
   DRIVE_FOLDER_NAME,
   loadDriveUserSetup,
+  parseGoogleDriveFolderInput,
   saveDriveUserSetup,
 } from '../src/account/googleDriveStore';
 
@@ -1114,6 +1115,31 @@ test('DriveUserSetup persistence stores and clears per-UID sync preferences clea
       (globalThis as Record<string, unknown>).window = prevWindow;
     }
   }
+});
+
+test('parseGoogleDriveFolderInput extracts folderId and canonical URL from various Drive links', () => {
+  const fromStandard = parseGoogleDriveFolderInput(
+    'https://drive.google.com/drive/folders/1AbCDefGhIjKlMnOpQrStUvWxYz?usp=sharing'
+  );
+  assert.equal(fromStandard?.folderId, '1AbCDefGhIjKlMnOpQrStUvWxYz');
+  assert.equal(
+    fromStandard?.folderUrl,
+    'https://drive.google.com/drive/folders/1AbCDefGhIjKlMnOpQrStUvWxYz'
+  );
+
+  const fromMultiAccount = parseGoogleDriveFolderInput(
+    'https://drive.google.com/drive/u/0/folders/Folder_ID_123456'
+  );
+  assert.equal(fromMultiAccount?.folderId, 'Folder_ID_123456');
+
+  const fromQueryId = parseGoogleDriveFolderInput('https://drive.google.com/open?id=QueryId_987654321');
+  assert.equal(fromQueryId?.folderId, 'QueryId_987654321');
+
+  const fromRawId = parseGoogleDriveFolderInput('RawFolderId_12345678');
+  assert.equal(fromRawId?.folderId, 'RawFolderId_12345678');
+
+  assert.equal(parseGoogleDriveFolderInput('   '), null);
+  assert.equal(parseGoogleDriveFolderInput('https://example.com/not-drive'), null);
 });
 
 
