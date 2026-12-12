@@ -21,6 +21,7 @@ import {
   Settings,
   SlidersHorizontal,
   Sun,
+  Upload,
   UserCircle2,
 } from 'lucide-react';
 
@@ -64,6 +65,8 @@ interface TopBarProps {
   driveFolderName?: string | null;
   onChangeDriveSyncMode?: (mode: 'auto' | 'manual') => void;
   onSyncNow?: () => void;
+  nativeFontLoaded?: boolean;
+  onUploadFontFiles?: (files: FileList) => void;
 }
 
 export function TopBar({
@@ -104,12 +107,15 @@ export function TopBar({
   driveFolderName = 'Laras Etam',
   onChangeDriveSyncMode,
   onSyncNow,
+  nativeFontLoaded = false,
+  onUploadFontFiles,
 }: TopBarProps) {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [hubMenuOpen, setHubMenuOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState(scoreTitle);
   const menuWrapRef = useRef<HTMLDivElement>(null);
+  const fontInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setDraftTitle(scoreTitle);
@@ -600,6 +606,25 @@ export function TopBar({
                     <span>Akun &amp; Kelola Folder Drive</span>
                   </button>
 
+                  {onUploadFontFiles && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHubMenuOpen(false);
+                        fontInputRef.current?.click();
+                      }}
+                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Upload className="w-4 h-4" />
+                        <span>Unggah Font (.ttf)</span>
+                      </span>
+                      {nativeFontLoaded && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
+                      )}
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => {
@@ -655,6 +680,21 @@ export function TopBar({
           </div>
         </div>
       </div>
+
+      {onUploadFontFiles && (
+        <input
+          ref={fontInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files && e.target.files.length > 0) {
+              onUploadFontFiles(e.target.files);
+            }
+            e.target.value = '';
+          }}
+        />
+      )}
     </header>
   );
 }

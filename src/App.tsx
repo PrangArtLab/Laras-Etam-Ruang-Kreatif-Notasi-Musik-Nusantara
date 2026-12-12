@@ -54,9 +54,13 @@ import { mapKeyEventToAction } from './notasi/keyboard';
 import { KRIDHAMARDAWA_CREDIT } from './notasi/kridhamardawa';
 import {
   detectSystemKridhamardawaFont,
+  loadBundledFontsFromPublic,
   loadSavedFontsFromDb,
   registerFontBufferInBrowser,
+  saveFontToDb,
   StoredFontRecord,
+  uploadFontFilesToDb,
+  validateFontArrayBuffer,
 } from './notasi/fontLoader';
 import { connectWebMidiInput, parseMidiBufferToGatras } from './notasi/midiImport';
 import { getNoteFrequency } from './notasi/tuning';
@@ -118,6 +122,7 @@ import {
   clearDriveFolderCache,
   createDriveScoreFile,
   deleteDriveScoreFile,
+  downloadDriveFontBuffer,
   downloadDriveScore,
   DRIVE_FOLDER_NAME,
   DriveApiError,
@@ -126,11 +131,13 @@ import {
   DriveUserSetup,
   ensureLarasEtamFolder,
   hydrateDriveUserSetup,
+  listDriveFontFiles,
   listDriveScores,
   loadDriveUserSetup,
   parseGoogleDriveFolderInput,
   saveDriveUserSetup,
   updateDriveScoreFile,
+  uploadDriveFontFile,
   verifyDriveFolderAccess,
 } from './account/googleDriveStore';
 import { buildPlaybackPlan, LoopMode } from './playback/scheduler';
@@ -709,6 +716,13 @@ export default function App() {
       });
     }
 
+    void loadBundledFontsFromPublic().then((res) => {
+      if (res.loaded) {
+        setSystemFontDetected(true);
+        setUseNativeFont(true);
+      }
+    });
+
     void loadSavedFontsFromDb().then(async (records) => {
       if (records.length === 0) return;
       for (const rec of records) {
@@ -986,6 +1000,59 @@ export default function App() {
             action: 'overwrite',
             items: overwriteQueue,
           });
+        }
+
+        // 5. Sinkronisasi otomatis Font Kridhamardawa (.ttf) dengan folder Drive
+        try {
+          const driveFonts = await listDriveFontFiles(driveToken, folder.folderId);
+          let localFonts = await loadSavedFontsFromDb();
+          let downloadedFontsCount = 0;
+
+          for (const df of driveFonts) {
+            const existsLocally = localFonts.some(
+              (lf) => lf.name === df.name && lf.weight === df.weight
+            );
+            if (!existsLocally) {
+              try {
+                const buf = await downloadDriveFontBuffer(driveToken, df.id);
+                const valid = validateFontArrayBuffer(df.name, buf);
+                if (!valid.ok) continue;
+                await registerFontBufferInBrowser(buf.slice(0), df.weight);
+                await saveFontToDb({
+                  id: `font_drive_${df.id}`,
+                  name: df.name,
+                  weight: df.weight,
+                  sizeBytes: buf.byteLength,
+                  uploadedAt: df.modifiedTime || new Date().toISOString(),
+                  buffer: buf,
+                });
+                downloadedFontsCount += 1;
+              } catch {
+                // Abaikan berkas font Drive yang rusak/tidak kompatibel
+              }
+            }
+          }
+
+          if (downloadedFontsCount > 0) {
+            localFonts = await loadSavedFontsFromDb();
+            setInstalledFonts(localFonts);
+            setUseNativeFont(true);
+          }
+
+          for (const lf of localFonts) {
+            const existsInDrive = driveFonts.some(
+              (df) => df.name === lf.name && df.weight === lf.weight
+            );
+            if (!existsInDrive) {
+              try {
+                await uploadDriveFontFile(driveToken, folder.folderId, lf);
+              } catch {
+                // Abaikan bila unggah cadangan font tertunda
+              }
+            }
+          }
+        } catch {
+          // Sinkronisasi font bersifat pelengkap dan tidak menggagalkan sinkronisasi partitur
         }
 
         const mergedList = dedupeScoresById(Array.from(localMap.values()));
@@ -2684,6 +2751,63 @@ export default function App() {
     ]
   );
 
+  const syncFontsToDriveIfConnected = useCallback(
+    async (records: StoredFontRecord[]) => {
+      if (!isOnline || records.length === 0) return;
+      const token = getCachedDriveAccessToken();
+      if (!token) return;
+      try {
+        const targetFolderId = driveFolderId || (await ensureLarasEtamFolder(token)).folderId;
+        const driveFonts = await listDriveFontFiles(token, targetFolderId);
+        for (const rec of records) {
+          const existsInDrive = driveFonts.some(
+            (df) => df.name === rec.name && df.weight === rec.weight
+          );
+          if (!existsInDrive) {
+            await uploadDriveFontFile(token, targetFolderId, rec);
+          }
+        }
+      } catch {
+        // Akan tersinkron otomatis saat sinkronisasi Drive berikutnya
+      }
+    },
+    [isOnline, driveFolderId]
+  );
+
+  const handleUploadFontFiles = useCallback(
+    async (files: FileList | File[]) => {
+      const result = await uploadFontFilesToDb(files, 'auto');
+      setInstalledFonts(result.fonts);
+      if (result.fonts.length > 0 || systemFontDetected) {
+        setUseNativeFont(true);
+      }
+      if (result.newlyInstalledRecords.length > 0) {
+        void syncFontsToDriveIfConnected(result.newlyInstalledRecords);
+      }
+      if (result.installedNames.length > 0 && result.errors.length === 0) {
+        rawDispatch({
+          type: 'SET_TOAST',
+          toast: {
+            type: 'info',
+            message: `Font Kridhamardawa terpasang: ${result.installedNames.join(', ')}`,
+          },
+        });
+      } else if (result.errors.length > 0) {
+        rawDispatch({
+          type: 'SET_TOAST',
+          toast: {
+            type: result.installedNames.length > 0 ? 'warning' : 'error',
+            message:
+              result.installedNames.length > 0
+                ? `Terpasang: ${result.installedNames.join(', ')}. Gagal: ${result.errors.join(' · ')}`
+                : result.errors.join(' · '),
+          },
+        });
+      }
+    },
+    [systemFontDetected, syncFontsToDriveIfConnected]
+  );
+
   if (!authInitialized) {
     return (
       <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8] px-4">
@@ -2726,10 +2850,11 @@ export default function App() {
             <AboutPrivacyView onOpenFontTest={() => setUnauthView('fonttest')} />
           ) : (
             <FontTestView
-              nativeFontLoaded={installedFonts.length > 0}
+              nativeFontLoaded={installedFonts.length > 0 || systemFontDetected}
               useNativeFont={useNativeFont}
               enableSs01={prefs.aktifkanSs01}
               onToggleSs01={(val) => handleUpdatePrefs({ aktifkanSs01: val })}
+              onUploadFontFiles={(files) => void handleUploadFontFiles(files)}
               onBack={() => setUnauthView('about')}
             />
           )}
@@ -3198,6 +3323,8 @@ export default function App() {
           driveFolderName={driveSetup?.folderName ?? DRIVE_FOLDER_NAME}
           onChangeDriveSyncMode={handleChangeDriveSyncMode}
           onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
+          nativeFontLoaded={installedFonts.length > 0 || systemFontDetected}
+          onUploadFontFiles={(files) => void handleUploadFontFiles(files)}
           onNavigatePage={(p) => {
             setFocusMode(false);
             setMobileDrawer('none');
@@ -3320,6 +3447,8 @@ export default function App() {
           onGoToAccount={() => setCurrentPage('account')}
           onOpenDownloadCenter={() => setShowDownloadCenter(true)}
           onOpenQuickStart={() => setShowQuickStart(true)}
+          nativeFontLoaded={installedFonts.length > 0 || systemFontDetected}
+          onUploadFontFiles={(files) => void handleUploadFontFiles(files)}
         />
       )}
 
@@ -3410,6 +3539,7 @@ export default function App() {
           onFontsChanged={(fonts, enableNative) => {
             setInstalledFonts(fonts);
             setUseNativeFont(enableNative || systemFontDetected);
+            void syncFontsToDriveIfConnected(fonts);
           }}
           onOpenAbout={() => setCurrentPage('about')}
           onOpenFontTest={() => setCurrentPage('fonttest')}
@@ -3428,6 +3558,7 @@ export default function App() {
           useNativeFont={useNativeFont}
           enableSs01={prefs.aktifkanSs01}
           onToggleSs01={(val) => handleUpdatePrefs({ aktifkanSs01: val })}
+          onUploadFontFiles={(files) => void handleUploadFontFiles(files)}
           onBack={() => setCurrentPage('about')}
         />
       )}

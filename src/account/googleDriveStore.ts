@@ -1,6 +1,7 @@
 import { migrateScoreToCurrentVersion } from '../model/migration';
 import type { Score } from '../model/types';
 import { idbGetKv, idbPutKv } from '../editor/localDb';
+import { inferFontWeightFromFilename, type StoredFontRecord } from '../notasi/fontLoader';
 
 export const DRIVE_FOLDER_NAME = 'Laras Etam';
 const DRIVE_FILES_ENDPOINT = 'https://www.googleapis.com/drive/v3/files';
@@ -329,7 +330,12 @@ export async function listDriveScores(token: string, folderId: string): Promise<
     }>;
   };
   return (data.files ?? [])
-    .filter((f) => f.name.endsWith('.laras.json') || f.appProperties?.app === 'laras-etam')
+    .filter(
+      (f) =>
+        f.appProperties?.app !== 'laras-etam-font' &&
+        !/\.(ttf|otf)$/i.test(f.name) &&
+        (f.name.endsWith('.laras.json') || f.appProperties?.app === 'laras-etam')
+    )
     .map((f) => ({
       id: f.id,
       name: f.name,
@@ -337,6 +343,126 @@ export async function listDriveScores(token: string, folderId: string): Promise<
       webViewLink: f.webViewLink,
       scoreId: f.appProperties?.larasEtamId,
     }));
+}
+
+export interface DriveFontFileMeta {
+  id: string;
+  name: string;
+  weight: '400' | '700';
+  modifiedTime?: string;
+}
+
+export async function listDriveFontFiles(
+  token: string,
+  folderId: string
+): Promise<DriveFontFileMeta[]> {
+  const q = encodeURIComponent(
+    `'${folderId}' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'`
+  );
+  const res = await fetch(
+    `${DRIVE_FILES_ENDPOINT}?q=${q}&fields=files(id,name,modifiedTime,appProperties)&pageSize=100`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  if (!res.ok) {
+    throw await parseDriveError(res, 'Gagal membaca daftar berkas font dari Google Drive');
+  }
+  const data = (await res.json()) as {
+    files?: Array<{
+      id: string;
+      name: string;
+      modifiedTime?: string;
+      appProperties?: Record<string, string>;
+    }>;
+  };
+  return (data.files ?? [])
+    .filter(
+      (f) =>
+        f.appProperties?.app === 'laras-etam-font' ||
+        (/\.(ttf|otf)$/i.test(f.name) && !f.name.startsWith('._'))
+    )
+    .map((f) => {
+      const propWeight = f.appProperties?.larasEtamFontWeight;
+      const weight: '400' | '700' =
+        propWeight === '700' || propWeight === '400'
+          ? propWeight
+          : inferFontWeightFromFilename(f.name);
+      return {
+        id: f.id,
+        name: f.name,
+        weight,
+        modifiedTime: f.modifiedTime,
+      };
+    });
+}
+
+export async function downloadDriveFontBuffer(token: string, fileId: string): Promise<ArrayBuffer> {
+  const res = await fetch(`${DRIVE_FILES_ENDPOINT}/${encodeURIComponent(fileId)}?alt=media`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    throw await parseDriveError(res, 'Gagal mengunduh berkas font dari Google Drive');
+  }
+  return res.arrayBuffer();
+}
+
+export async function uploadDriveFontFile(
+  token: string,
+  folderId: string,
+  font: StoredFontRecord
+): Promise<DriveFontFileMeta> {
+  const boundary = `laras_etam_font_boundary_${Date.now()}`;
+  const metadata = {
+    name: font.name,
+    parents: [folderId],
+    mimeType: font.name.toLowerCase().endsWith('.otf') ? 'font/otf' : 'font/ttf',
+    appProperties: {
+      app: 'laras-etam-font',
+      larasEtamFontWeight: font.weight,
+      larasEtamFontName: font.name,
+    },
+  };
+  const bodyBlob = new Blob(
+    [
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
+      JSON.stringify(metadata),
+      `\r\n--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`,
+      font.buffer.slice(0),
+      `\r\n--${boundary}--`,
+    ],
+    { type: `multipart/related; boundary=${boundary}` }
+  );
+
+  const res = await fetch(
+    `${DRIVE_UPLOAD_ENDPOINT}?uploadType=multipart&fields=id,name,modifiedTime,appProperties`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+      },
+      body: bodyBlob,
+    }
+  );
+  if (!res.ok) {
+    throw await parseDriveError(res, 'Gagal mengunggah berkas font ke Google Drive');
+  }
+  const created = (await res.json()) as {
+    id: string;
+    name: string;
+    modifiedTime?: string;
+    appProperties?: Record<string, string>;
+  };
+  return {
+    id: created.id,
+    name: created.name,
+    weight:
+      created.appProperties?.larasEtamFontWeight === '700'
+        ? '700'
+        : inferFontWeightFromFilename(created.name),
+    modifiedTime: created.modifiedTime,
+  };
 }
 
 export async function downloadDriveScore(token: string, fileId: string): Promise<Score> {

@@ -52,6 +52,25 @@ function main() {
     );
   }
 
+  const fontsDir = path.join(ROOT_DIR, 'public', 'fonts');
+  if (fs.existsSync(fontsDir)) {
+    const fontFiles = fs.readdirSync(fontsDir).filter((f) => /\.(ttf|otf)$/i.test(f));
+    const fontFaceCss = fontFiles
+      .map((fileName) => {
+        const fontPath = path.join(fontsDir, fileName);
+        const buf = fs.readFileSync(fontPath);
+        const mime = fileName.toLowerCase().endsWith('.otf') ? 'font/otf' : 'font/ttf';
+        const fmt = fileName.toLowerCase().endsWith('.otf') ? 'opentype' : 'truetype';
+        const weight = /bold|700/i.test(fileName) ? '700' : '400';
+        const b64 = buf.toString('base64');
+        return `@font-face{font-family:'Kridhamardawa';src:url(data:${mime};base64,${b64}) format('${fmt}');font-weight:${weight};font-style:normal;font-display:swap;}`;
+      })
+      .join('');
+    if (fontFaceCss) {
+      html = html.replace('</head>', `<style>${fontFaceCss}</style></head>`);
+    }
+  }
+
   html = html.replace('<!-- laras-etam-offline-marker -->', '');
 
   fs.mkdirSync(path.dirname(PUBLIC_OUT), { recursive: true });

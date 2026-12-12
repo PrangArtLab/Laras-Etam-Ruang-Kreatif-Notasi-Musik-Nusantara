@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, ExternalLink, FileText, HardDrive, RefreshCw, Settings, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, ExternalLink, FileType2, HardDrive, RefreshCw, Settings, Trash2, Upload } from 'lucide-react';
 import {
   DeskTexture,
   EditorPreferences,
@@ -10,14 +10,10 @@ import {
 } from '../model/types';
 import {
   deleteFontFromDb,
-  KRIDHAMARDAWA_GUIDE_PDF_PATH,
   loadSavedFontsFromDb,
-  registerFontBufferInBrowser,
-  saveFontToDb,
   StoredFontRecord,
-  validateFontArrayBuffer,
+  uploadFontFilesToDb,
 } from '../notasi/fontLoader';
-import { genId } from '../model/migration';
 import { PAPER_OPTIONS } from '../model/paper';
 
 interface SettingsViewProps {
@@ -67,40 +63,37 @@ export function SettingsView({
   onOpenAbout,
   onOpenFontTest,
 }: SettingsViewProps) {
-  const [fontWeightChoice, setFontWeightChoice] = useState<'400' | '700'>('400');
+  const [fontWeightChoice, setFontWeightChoice] = useState<'auto' | '400' | '700'>('auto');
   const [fontStatus, setFontStatus] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+  const [isDraggingFont, setIsDraggingFont] = useState(false);
+  const [isUploadingFont, setIsUploadingFont] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const handleUploadFont = async (file: File) => {
+  const handleUploadFonts = async (files: FileList | File[]) => {
+    if (!files || files.length === 0) return;
     setFontStatus(null);
-    const buffer = await file.arrayBuffer();
-    const valid = validateFontArrayBuffer(file.name, buffer);
-    if (!valid.ok) {
-      setFontStatus({ type: 'err', msg: valid.error });
-      return;
-    }
+    setIsUploadingFont(true);
     try {
-      await registerFontBufferInBrowser(buffer.slice(0), fontWeightChoice);
-      const record: StoredFontRecord = {
-        id: genId('font'),
-        name: file.name,
-        weight: fontWeightChoice,
-        sizeBytes: buffer.byteLength,
-        uploadedAt: new Date().toISOString(),
-        buffer,
-      };
-      await saveFontToDb(record);
-      const updated = await loadSavedFontsFromDb();
-      onFontsChanged(updated, true);
-      setFontStatus({
-        type: 'ok',
-        msg: `Font "${file.name}" (${fontWeightChoice === '700' ? 'Bold' : 'Regular'}) berhasil dipasang ke IndexedDB.`,
-      });
-    } catch (err) {
-      setFontStatus({
-        type: 'err',
-        msg: err instanceof Error ? err.message : 'Gagal memuat font Kridhamardawa.',
-      });
+      const result = await uploadFontFilesToDb(files, fontWeightChoice);
+      onFontsChanged(result.fonts, result.fonts.length > 0 || systemFontDetected);
+      if (result.installedNames.length > 0 && result.errors.length === 0) {
+        setFontStatus({
+          type: 'ok',
+          msg: `Berhasil memasang ${result.installedNames.join(', ')} ke penyimpanan lokal browser.`,
+        });
+      } else if (result.installedNames.length > 0 && result.errors.length > 0) {
+        setFontStatus({
+          type: 'err',
+          msg: `Terpasang: ${result.installedNames.join(', ')}. Gagal: ${result.errors.join(' · ')}`,
+        });
+      } else {
+        setFontStatus({
+          type: 'err',
+          msg: result.errors.join(' · ') || 'Gagal memasang berkas font.',
+        });
+      }
+    } finally {
+      setIsUploadingFont(false);
     }
   };
 
@@ -115,6 +108,149 @@ export function SettingsView({
           Kridhamardawa (.ttf).
         </p>
       </div>
+
+      {/* Seksi Font Kridhamardawa Lokal (Paling Atas agar Mudah Diunggah) */}
+      <section
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDraggingFont(true);
+        }}
+        onDragLeave={() => setIsDraggingFont(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDraggingFont(false);
+          if (e.dataTransfer.files?.length) {
+            void handleUploadFonts(e.dataTransfer.files);
+          }
+        }}
+        className={`rounded-2xl border p-5 space-y-4 transition-colors ${
+          isDraggingFont
+            ? 'border-[#18181B] dark:border-[#E2A875] bg-[#18181B]/5 dark:bg-[#E2A875]/10'
+            : 'border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]'
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-bold flex items-center gap-2">
+              <FileType2 className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+              <span>Font Asli Kridhamardawa (.ttf)</span>
+            </h2>
+            <p className="text-[#526075] dark:text-[#AEA598]">
+              Pilih atau seret satu/dua berkas <code>.ttf</code> (Regular &amp; Bold sekaligus). Disimpan
+              luring di perangkat agar seluruh ligatur OpenType (liga/clig/dlig/ss02) tampil presisi.
+            </p>
+          </div>
+          {(installedFonts.length > 0 || systemFontDetected) && (
+            <label className="inline-flex items-center gap-2 font-semibold shrink-0 min-h-[38px]">
+              <input
+                type="checkbox"
+                checked={useNativeFont}
+                onChange={(e) => onToggleNativeFont(e.target.checked)}
+                className="accent-[#18181B] dark:accent-[#E2A875]"
+              />
+              <span>Aktifkan Font Kridhamardawa</span>
+            </label>
+          )}
+        </div>
+
+        {systemFontDetected && installedFonts.length === 0 && (
+          <div className="rounded-xl bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A] px-3.5 py-2.5 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              Font <strong>Kridhamardawa</strong> dari sistem perangkat Anda terdeteksi dan aktif otomatis untuk seluruh notasi Kepatihan.
+            </span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={fontWeightChoice}
+            onChange={(e) => setFontWeightChoice(e.target.value as 'auto' | '400' | '700')}
+            aria-label="Mode deteksi ketebalan font"
+            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+          >
+            <option value="auto">Ketebalan Otomatis (Regular / Bold)</option>
+            <option value="400">Regular (Weight 400)</option>
+            <option value="700">Bold (Weight 700)</option>
+          </select>
+          <button
+            type="button"
+            disabled={isUploadingFont}
+            onClick={() => fileRef.current?.click()}
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90 disabled:opacity-50"
+          >
+            <Upload className="w-4 h-4" />
+            <span>{isUploadingFont ? 'Memasang Font...' : 'Unggah File .ttf Kridhamardawa'}</span>
+          </button>
+          {onOpenFontTest && (
+            <button
+              type="button"
+              onClick={onOpenFontTest}
+              className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] font-medium hover:border-[#18181B] dark:hover:border-[#E2A875]"
+            >
+              <FileType2 className="w-4 h-4" />
+              <span>Uji Karakter Font</span>
+            </button>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                void handleUploadFonts(e.target.files);
+              }
+              e.target.value = '';
+            }}
+          />
+        </div>
+
+        {fontStatus && (
+          <div
+            className={`rounded-xl px-3.5 py-2.5 ${
+              fontStatus.type === 'err'
+                ? 'bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
+                : 'bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
+            }`}
+          >
+            {fontStatus.msg}
+          </div>
+        )}
+
+        {installedFonts.length > 0 && (
+          <div className="space-y-1.5">
+            {installedFonts.map((f) => (
+              <div
+                key={f.id}
+                className="flex items-center justify-between rounded-xl bg-[#EEF1F6] dark:bg-[#25211D] px-3.5 py-2.5"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
+                  <span className="font-semibold truncate">{f.name}</span>
+                  <span className="text-[11px] text-[#526075] dark:text-[#AEA598] shrink-0 font-mono-tabular">
+                    {f.weight === '700' ? 'Bold (700)' : 'Regular (400)'} · {(f.sizeBytes / 1024).toFixed(0)} KB
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void (async () => {
+                      await deleteFontFromDb(f.id);
+                      const next = await loadSavedFontsFromDb();
+                      onFontsChanged(next, next.length > 0 ? useNativeFont : false);
+                    })();
+                  }}
+                  aria-label={`Hapus font ${f.name}`}
+                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[#DC2626] dark:text-[#F08A80] hover:bg-[#DC2626]/10"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Seksi Penyimpanan Otomatis & Google Drive */}
       {(onChangeDriveSyncMode || onSyncDriveNow || onOpenDriveSettings) && (
@@ -226,122 +362,6 @@ export function SettingsView({
           </div>
         </section>
       )}
-
-      {/* Seksi Font Kridhamardawa Lokal */}
-      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-lg font-bold">Font Asli Kridhamardawa (.ttf)</h2>
-            <p className="text-[#526075] dark:text-[#AEA598]">
-              Disimpan lokal di IndexedDB peramban — tanpa mengunggah ke server dan menjaga keutuhan
-              tabel ligatur OpenType (liga/clig/dlig/ss02).
-            </p>
-          </div>
-          {(installedFonts.length > 0 || systemFontDetected) && (
-            <label className="inline-flex items-center gap-2 font-semibold shrink-0 min-h-[38px]">
-              <input
-                type="checkbox"
-                checked={useNativeFont}
-                onChange={(e) => onToggleNativeFont(e.target.checked)}
-              />
-              <span>Aktifkan Font Kridhamardawa</span>
-            </label>
-          )}
-        </div>
-
-        {systemFontDetected && installedFonts.length === 0 && (
-          <div className="rounded-xl bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A] px-3.5 py-2.5 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>
-              Font <strong>Kridhamardawa</strong> dari sistem perangkat Anda terdeteksi dan aktif otomatis untuk seluruh notasi Kepatihan.
-            </span>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={fontWeightChoice}
-            onChange={(e) => setFontWeightChoice(e.target.value as '400' | '700')}
-            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
-          >
-            <option value="400">Regular (Weight 400)</option>
-            <option value="700">Bold (Weight 700)</option>
-          </select>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Unggah File .ttf Kridhamardawa</span>
-          </button>
-          <a
-            href={KRIDHAMARDAWA_GUIDE_PDF_PATH}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] font-medium hover:border-[#18181B] dark:hover:border-[#E2A875]"
-          >
-            <FileText className="w-4 h-4" />
-            <span>Petunjuk Teknis Font (PDF)</span>
-          </a>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".ttf,.otf"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void handleUploadFont(f);
-              e.target.value = '';
-            }}
-          />
-        </div>
-
-        {fontStatus && (
-          <div
-            className={`rounded-xl px-3.5 py-2.5 ${
-              fontStatus.type === 'err'
-                ? 'bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
-                : 'bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
-            }`}
-          >
-            {fontStatus.msg}
-          </div>
-        )}
-
-        {installedFonts.length > 0 && (
-          <div className="space-y-1.5">
-            {installedFonts.map((f) => (
-              <div
-                key={f.id}
-                className="flex items-center justify-between rounded-xl bg-[#EEF1F6] dark:bg-[#25211D] px-3.5 py-2.5"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
-                  <span className="font-semibold truncate">{f.name}</span>
-                  <span className="text-[11px] text-[#526075] dark:text-[#AEA598] shrink-0">
-                    Weight {f.weight} · {(f.sizeBytes / 1024).toFixed(0)} KB
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void (async () => {
-                      await deleteFontFromDb(f.id);
-                      const next = await loadSavedFontsFromDb();
-                      onFontsChanged(next, next.length > 0 ? useNativeFont : false);
-                    })();
-                  }}
-                  aria-label={`Hapus font ${f.name}`}
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[#DC2626] dark:text-[#F08A80] hover:bg-[#DC2626]/10"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
 
       {/* Preferensi Umum & Editor */}
       <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 grid grid-cols-1 md:grid-cols-2 gap-4">

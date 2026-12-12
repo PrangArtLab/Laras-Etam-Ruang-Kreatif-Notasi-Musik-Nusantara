@@ -5,6 +5,7 @@ import {
   ClipboardPaste,
   Download,
   FilePlus2,
+  FileType2,
   FolderOpen,
   HardDrive,
   Link2,
@@ -14,6 +15,7 @@ import {
   Search,
   Settings,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { Laras, NotationMode, Score } from '../model/types';
 import { formatScoreSummaryMeta } from '../model/notationContext';
@@ -46,6 +48,8 @@ interface HomeProjectsViewProps {
   onGoToAccount: () => void;
   onOpenDownloadCenter: () => void;
   onOpenQuickStart: () => void;
+  nativeFontLoaded?: boolean;
+  onUploadFontFiles?: (files: FileList) => void;
 }
 
 export function HomeProjectsView({
@@ -73,6 +77,8 @@ export function HomeProjectsView({
   onGoToAccount,
   onOpenDownloadCenter,
   onOpenQuickStart,
+  nativeFontLoaded = true,
+  onUploadFontFiles,
 }: HomeProjectsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterNotasi, setFilterNotasi] = useState<'semua' | NotationMode>('semua');
@@ -84,6 +90,7 @@ export function HomeProjectsView({
   const [driveLinkFeedback, setDriveLinkFeedback] = useState<string | null>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const midiInputRef = useRef<HTMLInputElement>(null);
+  const fontInputRef = useRef<HTMLInputElement>(null);
   const openMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -312,6 +319,47 @@ export function HomeProjectsView({
           </div>
         </div>
       </section>
+
+      {/* Pita Cepat Unggah Font Kridhamardawa (tampil bila font belum terpasang) */}
+      {!nativeFontLoaded && onUploadFontFiles && (
+        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#18181B]/10 dark:bg-[#E2A875]/15 flex items-center justify-center shrink-0">
+              <FileType2 className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+                Font Kridhamardawa (.ttf) belum terpasang
+              </div>
+              <p className="text-[11px] text-[#526075] dark:text-[#AEA598]">
+                Unggah berkas <code>.ttf</code> Anda agar simbol ligatur Kepatihan tampil autentik dan tersimpan luring.
+              </p>
+            </div>
+          </div>
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={() => fontInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 whitespace-nowrap"
+            >
+              <Upload className="w-4 h-4" />
+              <span>Unggah Font .ttf</span>
+            </button>
+            <input
+              ref={fontInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                  onUploadFontFiles(e.target.files);
+                }
+                e.target.value = '';
+              }}
+            />
+          </div>
+        </section>
+      )}
 
       {/* Panduan Pengaturan Tautan Folder Google Drive */}
       {loadError && (

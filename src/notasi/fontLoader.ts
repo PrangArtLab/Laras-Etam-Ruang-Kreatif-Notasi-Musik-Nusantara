@@ -173,3 +173,107 @@ export async function deleteFontFromDb(id: string): Promise<void> {
     req.onerror = () => reject(req.error ?? new Error('Gagal menghapus font dari IndexedDB.'));
   });
 }
+
+export function inferFontWeightFromFilename(fileName: string): '400' | '700' {
+  const lower = fileName.toLowerCase();
+  if (/(^|[-_.\s])(bold|bd|700)([-_.\s]|$)/.test(lower) || lower.includes('bold')) {
+    return '700';
+  }
+  return '400';
+}
+
+export interface FontUploadResult {
+  fonts: StoredFontRecord[];
+  newlyInstalledRecords: StoredFontRecord[];
+  installedNames: string[];
+  errors: string[];
+}
+
+export async function uploadFontFilesToDb(
+  files: FileList | File[],
+  weightMode: 'auto' | '400' | '700' = 'auto'
+): Promise<FontUploadResult> {
+  const list = Array.from(files);
+  const existing = await loadSavedFontsFromDb();
+  const newlyInstalledRecords: StoredFontRecord[] = [];
+  const installedNames: string[] = [];
+  const errors: string[] = [];
+
+  for (const file of list) {
+    try {
+      const buffer = await file.arrayBuffer();
+      const valid = validateFontArrayBuffer(file.name, buffer);
+      if (!valid.ok) {
+        errors.push(`${file.name}: ${valid.error}`);
+        continue;
+      }
+      const weight: '400' | '700' =
+        weightMode === 'auto' ? inferFontWeightFromFilename(file.name) : weightMode;
+
+      await registerFontBufferInBrowser(buffer.slice(0), weight);
+
+      for (const prev of existing) {
+        if (prev.name === file.name && prev.weight === weight) {
+          await deleteFontFromDb(prev.id);
+        }
+      }
+
+      const id = `font_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const record: StoredFontRecord = {
+        id,
+        name: file.name,
+        weight,
+        sizeBytes: buffer.byteLength,
+        uploadedAt: new Date().toISOString(),
+        buffer,
+      };
+      await saveFontToDb(record);
+      newlyInstalledRecords.push(record);
+      installedNames.push(`${file.name} (${weight === '700' ? 'Bold' : 'Regular'})`);
+    } catch (err) {
+      errors.push(
+        `${file.name}: ${err instanceof Error ? err.message : 'Gagal memuat font Kridhamardawa.'}`
+      );
+    }
+  }
+
+  const fonts = await loadSavedFontsFromDb();
+  return { fonts, newlyInstalledRecords, installedNames, errors };
+}
+
+const BUNDLED_FONT_CANDIDATES: Array<{ path: string; name: string; weight: '400' | '700' }> = [
+  { path: './fonts/kridhamardawa-regular.ttf', name: 'kridhamardawa-regular.ttf', weight: '400' },
+  { path: './fonts/kridhamardawa-bold.ttf', name: 'kridhamardawa-bold.ttf', weight: '700' },
+  { path: './fonts/Kridhamardawa-Regular.ttf', name: 'Kridhamardawa-Regular.ttf', weight: '400' },
+  { path: './fonts/Kridhamardawa-Bold.ttf', name: 'Kridhamardawa-Bold.ttf', weight: '700' },
+  { path: './fonts/Kridhamardawa.ttf', name: 'Kridhamardawa.ttf', weight: '400' },
+  { path: './fonts/kridhamardawa.ttf', name: 'kridhamardawa.ttf', weight: '400' },
+];
+
+export async function loadBundledFontsFromPublic(): Promise<{ loaded: boolean; names: string[] }> {
+  if (typeof fetch === 'undefined') return { loaded: false, names: [] };
+  const loadedNames: string[] = [];
+  const loadedWeights = new Set<'400' | '700'>();
+
+  for (const candidate of BUNDLED_FONT_CANDIDATES) {
+    if (loadedWeights.has(candidate.weight)) continue;
+    try {
+      const res = await fetch(candidate.path, { cache: 'force-cache' });
+      if (!res.ok) continue;
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (contentType.includes('text/html')) continue;
+      const buffer = await res.arrayBuffer();
+      const valid = validateFontArrayBuffer(candidate.name, buffer);
+      if (!valid.ok) continue;
+      await registerFontBufferInBrowser(buffer.slice(0), candidate.weight);
+      loadedWeights.add(candidate.weight);
+      loadedNames.push(candidate.name);
+    } catch {
+      // Abaikan jika berkas tidak tersedia
+    }
+  }
+
+  return { loaded: loadedNames.length > 0, names: loadedNames };
+}
+
+
