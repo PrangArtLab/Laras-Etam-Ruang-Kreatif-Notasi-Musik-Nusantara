@@ -1,13 +1,12 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#11100E" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#11100E" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Laras Etam" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -21,8 +20,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-C1hwcG9K.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DHmJXa38.css">
+    <script>
+      try {
+        var raw = localStorage.getItem('tamu:laras_etam_prefs_v3');
+        if (raw && JSON.parse(raw).tema === 'light') {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="./assets/index-Dn3t_Cz2.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BVUcObZ7.css">
   <link rel="manifest" href="./manifest.webmanifest"></head>
   <body class="bg-[#F5F7FA] text-[#0F172A] dark:bg-[#11100E] dark:text-[#F3EFE8] antialiased selection:bg-[#18181B]/12 selection:text-[#18181B] dark:selection:bg-[#E2A875]/20 dark:selection:text-[#E2A875]">
     <div id="root"></div>
