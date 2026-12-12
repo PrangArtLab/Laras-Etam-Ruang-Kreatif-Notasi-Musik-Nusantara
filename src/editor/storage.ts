@@ -44,7 +44,7 @@ export interface FloatingPadState {
 
 export function getDefaultPreferences(): EditorPreferences {
   return {
-    tema: 'light',
+    tema: 'dark',
     saatMulai: 'beranda',
     notasiDefault: 'kepatihan',
     larasDefault: 'pelog',

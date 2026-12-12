@@ -3,7 +3,7 @@ import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
 
 export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => void }) {
   return (
-    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
+    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
       <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
         <img
           src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}

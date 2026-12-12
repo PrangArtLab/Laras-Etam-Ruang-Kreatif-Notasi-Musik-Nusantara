@@ -1,19 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Calendar, 
-  Users, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  FileText, 
-  Clock, 
-  CheckCircle2, 
-  UserCheck, 
-  Music, 
-  ArrowLeft,
+import {
+  Users,
+  Plus,
+  Trash2,
+  Edit3,
+  Clock,
+  Music,
   Download,
-  Upload,
-  Sparkles
 } from 'lucide-react';
 import { Score } from '../model/types';
 
@@ -60,7 +53,7 @@ const DEFAULT_RUNDOWN: RundownItem[] = [
   { id: 'r3', waktu: '09:45 - 10:30', durasiMenit: 45, judulSesi: 'Pementasan Musik Tradisional Sampeq', pengisi: 'Awang Darmawan', pic: 'Rian Hidayat', keterangan: 'Karya instrumental tradisi Dayak Kaltim.' },
 ];
 
-export function EventRundownView({ scores, onNavigateEditorWithScore, onBackHome }: EventRundownViewProps) {
+export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRundownViewProps) {
   const [activeTab, setActiveTab] = useState<'rundown' | 'participants'>('rundown');
   
   // State Participants
@@ -261,38 +254,27 @@ export function EventRundownView({ scores, onNavigateEditorWithScore, onBackHome
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#12110F] text-[#0F172A] dark:text-[#F3EFE8] flex flex-col">
-      {/* Header Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur border-b border-[#E2E6EE] dark:border-[#322D27] px-4 md:px-8 py-3.5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-semibold hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Beranda</span>
-          </button>
-          <div className="h-5 w-px bg-[#E2E6EE] dark:bg-[#322D27]" />
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#B45309]/15 dark:bg-[#E2A875]/20 flex items-center justify-center text-[#B45309] dark:text-[#E2A875]">
-              <Calendar className="w-4 h-4" />
-            </div>
-            <div>
-              <h1 className="text-sm md:text-base font-display font-bold">Manajemen Pendaftaran &amp; Rundown Acara</h1>
-              <p className="text-[11px] text-[#526075] dark:text-[#AEA598]">Sinkronisasi data peserta dan susunan acara kesenian</p>
-            </div>
-          </div>
+    <>
+    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto space-y-6 px-safe text-[#0F172A] dark:text-[#F3EFE8]">
+      {/* Heading Halaman Acara */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-display font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+            Pendaftaran &amp; Rundown Acara
+          </h1>
+          <p className="text-xs text-[#526075] dark:text-[#AEA598]">
+            Kelola susunan sesi pementasan, peserta, dan tautan partitur acara Anda.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleExportTxt}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-semibold hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875]"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Unduh Rekap Teks</span>
+            <span>Unduh Rekap (.txt)</span>
           </button>
           <button
             type="button"
@@ -305,16 +287,16 @@ export function EventRundownView({ scores, onNavigateEditorWithScore, onBackHome
                 setShowRunModal(true);
               }
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E] text-xs font-semibold shadow hover:opacity-90"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E] text-xs font-semibold hover:opacity-90"
           >
             <Plus className="w-4 h-4" />
-            <span>{activeTab === 'participants' ? 'Tambah Peserta' : 'Tambah Sesi Rundown'}</span>
+            <span>{activeTab === 'participants' ? 'Tambah Peserta' : 'Tambah Sesi'}</span>
           </button>
         </div>
-      </header>
+      </div>
 
-      {/* Main Container */}
-      <main className="max-w-7xl w-full mx-auto p-4 md:p-8 flex-1 space-y-6">
+      {/* Konten Utama */}
+      <div className="space-y-6">
         {/* Tabs */}
         <div className="flex items-center gap-2 border-b border-[#E2E6EE] dark:border-[#322D27] pb-3">
           <button
@@ -523,7 +505,8 @@ export function EventRundownView({ scores, onNavigateEditorWithScore, onBackHome
             </div>
           </div>
         )}
-      </main>
+      </div>
+    </main>
 
       {/* Modal Form Peserta */}
       {showPartModal && (
@@ -725,6 +708,6 @@ export function EventRundownView({ scores, onNavigateEditorWithScore, onBackHome
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -111,7 +111,7 @@ export function AccountView({
 
   if (!user && offlineSessionEmail) {
     return (
-      <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-3xl w-full mx-auto space-y-5 text-xs">
+      <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-3xl w-full mx-auto space-y-5 text-xs px-safe">
         <div className="rounded-2xl border border-[#B45309]/40 bg-white dark:bg-[#1E1A16] p-6 space-y-3">
           <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
             Sesi Luring Aktif
@@ -147,7 +147,7 @@ export function AccountView({
 
   if (!user) {
     return (
-      <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-3xl w-full mx-auto text-xs">
+      <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-3xl w-full mx-auto text-xs px-safe">
         <div className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-6 space-y-2">
           <h1 className="font-display text-xl font-bold">Profil &amp; Google Drive</h1>
           <p className="text-[#526075] dark:text-[#AEA598]">
@@ -161,7 +161,7 @@ export function AccountView({
   const syncMode: DriveSyncMode = driveSetup?.syncMode ?? 'auto';
 
   return (
-    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-3xl w-full mx-auto space-y-6 text-xs">
+    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-3xl w-full mx-auto space-y-6 text-xs px-safe">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">

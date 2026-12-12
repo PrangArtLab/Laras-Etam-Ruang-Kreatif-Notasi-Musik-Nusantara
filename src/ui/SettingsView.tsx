@@ -40,6 +40,8 @@ interface SettingsViewProps {
   onUpdateScoreLayout: (patch: Partial<Score>) => void;
   onToggleNativeFont: (enabled: boolean) => void;
   onFontsChanged: (fonts: StoredFontRecord[], enableNative: boolean) => void;
+  onOpenAbout?: () => void;
+  onOpenFontTest?: () => void;
 }
 
 export function SettingsView({
@@ -62,6 +64,8 @@ export function SettingsView({
   onUpdateScoreLayout,
   onToggleNativeFont,
   onFontsChanged,
+  onOpenAbout,
+  onOpenFontTest,
 }: SettingsViewProps) {
   const [fontWeightChoice, setFontWeightChoice] = useState<'400' | '700'>('400');
   const [fontStatus, setFontStatus] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
@@ -101,7 +105,7 @@ export function SettingsView({
   };
 
   return (
-    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
+    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
       <div>
         <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
           Pengaturan &amp; Font Kridhamardawa
@@ -569,6 +573,39 @@ export function SettingsView({
           </label>
         </div>
       </section>
+
+      {(onOpenAbout || onOpenFontTest) && (
+        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+              Tentang Aplikasi, Kredit &amp; Pengujian Font
+            </h2>
+            <p className="text-[#526075] dark:text-[#AEA598]">
+              Lihat lisensi font Kridhamardawa, informasi privasi, atau uji tampilan karakter notasi.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onOpenFontTest && (
+              <button
+                type="button"
+                onClick={onOpenFontTest}
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] font-medium whitespace-nowrap"
+              >
+                Uji Karakter Font
+              </button>
+            )}
+            {onOpenAbout && (
+              <button
+                type="button"
+                onClick={onOpenAbout}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90 whitespace-nowrap"
+              >
+                Tentang &amp; Privasi
+              </button>
+            )}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

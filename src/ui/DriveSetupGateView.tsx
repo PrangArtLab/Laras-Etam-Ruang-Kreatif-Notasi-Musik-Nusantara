@@ -381,9 +381,9 @@ export function DriveSetupGateView({
               type="button"
               disabled={busy}
               onClick={handleSkipLocalForNow}
-              className="inline-flex items-center justify-center min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] text-xs font-medium text-[#526075] dark:text-[#AEA598] hover:border-[#18181B] hover:text-[#0F172A] dark:hover:text-[#F3EFE8] disabled:opacity-45"
+              className="inline-flex items-center justify-center min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] text-xs font-semibold text-[#18181B] dark:text-[#E2A875] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] hover:bg-[#EEF1F6] transition-colors disabled:opacity-45"
             >
-              Lewati Dulu (Simpan Lokal Saja)
+              Gunakan Penyimpanan Lokal Instan (Tanpa Drive)
             </button>
             <button
               type="button"

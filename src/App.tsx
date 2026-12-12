@@ -1,6 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
-import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  Home,
+  Info,
+  Music2,
+  Settings,
+  X,
+} from 'lucide-react';
 import {
   CellAddress,
   CustomNotationPack,
@@ -311,7 +320,7 @@ export default function App() {
   const [paletteCollapsed, setPaletteCollapsed] = useState(false);
   const [keypadLayout, setKeypadLayout] = useState<KeypadLayoutId>('nada');
   const [lockedDuration, setLockedDuration] = useState<FloatingLockedDuration>('none');
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('elemen');
   const [mobileDrawer, setMobileDrawer] = useState<'none' | 'palette' | 'inspector'>('none');
   const [focusMode, setFocusMode] = useState(false);
@@ -3402,6 +3411,8 @@ export default function App() {
             setInstalledFonts(fonts);
             setUseNativeFont(enableNative || systemFontDetected);
           }}
+          onOpenAbout={() => setCurrentPage('about')}
+          onOpenFontTest={() => setCurrentPage('fonttest')}
         />
       )}
 
@@ -4197,11 +4208,54 @@ export default function App() {
         </>
       )}
 
-      {/* Footer credit Kridhamardawa & PrangArt Lab + Tajau Cultural Archives pada halaman non-editor */}
+      {/* Footer credit Kridhamardawa & PrangArt Lab + Tajau Cultural Archives pada desktop non-editor */}
       {currentPage !== 'editor' && (
-        <footer className="no-print pb-safe border-t border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-4 py-3 text-[11px] text-[#526075] dark:text-[#AEA598] text-center shrink-0">
+        <footer className="no-print hidden md:block border-t border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-4 py-3 text-[11px] text-[#526075] dark:text-[#AEA598] text-center shrink-0">
           {KRIDHAMARDAWA_CREDIT} · Dikembangkan oleh PrangArt Lab + Tajau Cultural Archives
         </footer>
+      )}
+
+      {/* Bilah Navigasi Bawah Ramah Ibu Jari (Ponsel < md pada halaman non-editor) */}
+      {currentPage !== 'editor' && (
+        <nav
+          aria-label="Navigasi Cepat Ponsel"
+          className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur-md border-t border-[#E2E6EE] dark:border-[#322D27]"
+        >
+          <div className="grid grid-cols-4 h-14">
+            {(
+              [
+                ['home', 'Beranda', Home],
+                ['editor', 'Editor', Music2],
+                ['rundown', 'Acara', Calendar],
+                ['settings', 'Pengaturan', Settings],
+              ] as const
+            ).map(([page, label, Icon]) => {
+              const active =
+                currentPage === page ||
+                (page === 'settings' &&
+                  (currentPage === 'about' || currentPage === 'fonttest' || currentPage === 'account'));
+              return (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => {
+                    setFocusMode(false);
+                    setMobileDrawer('none');
+                    setCurrentPage(page);
+                  }}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[10px] transition-colors ${
+                    active
+                      ? 'text-[#0F172A] dark:text-[#E2A875] font-semibold'
+                      : 'text-[#526075] dark:text-[#AEA598] font-medium'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       )}
 
       {/* MODALS */}

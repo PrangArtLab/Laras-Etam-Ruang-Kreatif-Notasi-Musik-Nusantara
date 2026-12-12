@@ -200,14 +200,19 @@ export function InspectorSidebar({
     ? resolveCustomGlyph(currentToken.customGlyph, customPacks, score)
     : null;
 
-  const tabs: Array<{ id: InspectorTab; label: string }> = [
-    { id: 'elemen', label: 'Elemen' },
-    { id: 'partitur', label: 'Partitur' },
-    { id: 'struktur', label: 'Struktur' },
-    { id: 'penjelajah', label: 'Pohon' },
-    { id: 'riwayat', label: `Riwayat (${past.length})` },
-    { id: 'validasi', label: `Validasi (${issues.length})` },
-    { id: 'tinjau', label: 'Tinjau' },
+  const primaryTabs: Array<{
+    id: 'elemen' | 'struktur' | 'partitur' | 'validasi';
+    label: string;
+    active: boolean;
+  }> = [
+    { id: 'elemen', label: 'Seleksi', active: tab === 'elemen' },
+    { id: 'struktur', label: 'Struktur', active: tab === 'struktur' || tab === 'penjelajah' },
+    { id: 'partitur', label: 'Partitur', active: tab === 'partitur' },
+    {
+      id: 'validasi',
+      label: issues.length > 0 ? `Cek (${issues.length})` : 'Cek & Riwayat',
+      active: tab === 'validasi' || tab === 'riwayat' || tab === 'tinjau',
+    },
   ];
 
   return (
@@ -217,8 +222,8 @@ export function InspectorSidebar({
       } bg-white dark:bg-[#1A1815] flex flex-col overflow-hidden shrink-0 text-xs`}
     >
       <div className="px-3.5 py-2.5 border-b border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-between">
-        <span className="font-semibold text-[11px] uppercase tracking-wider text-[#526075] dark:text-[#AEA598]">
-          Inspektor &amp; Alat
+        <span className="font-semibold text-xs text-[#0F172A] dark:text-[#F3EFE8]">
+          Inspektor
         </span>
         <button
           type="button"
@@ -230,22 +235,24 @@ export function InspectorSidebar({
         </button>
       </div>
 
-      {/* Tab Navigasi Inspektor */}
-      <div className="px-2 py-1.5 border-b border-[#E2E6EE] dark:border-[#3A342C] flex flex-wrap gap-1">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-2 py-1 rounded text-[11px] whitespace-nowrap ${
-              tab === t.id
-                ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#15120F] font-semibold'
-                : 'text-[#526075] dark:text-[#B5AB9C] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* 4 Tab Utama Inspektor */}
+      <div className="px-3 py-2 border-b border-[#E2E6EE] dark:border-[#322D27] shrink-0">
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#EEF1F6] dark:bg-[#25211D]">
+          {primaryTabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`min-h-[32px] px-1.5 py-1 rounded-lg text-[11px] whitespace-nowrap truncate transition-colors ${
+                t.active
+                  ? 'bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#E2A875] font-semibold shadow-sm'
+                  : 'text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8] font-medium'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
@@ -1015,6 +1022,33 @@ export function InspectorSidebar({
           </div>
         )}
 
+        {(tab === 'struktur' || tab === 'penjelajah') && (
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#EEF1F6] dark:bg-[#25211D] mb-2">
+            <button
+              type="button"
+              onClick={() => setTab('struktur')}
+              className={`min-h-[30px] rounded-md text-[11px] transition-colors ${
+                tab === 'struktur'
+                  ? 'bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#E2A875] font-semibold shadow-sm'
+                  : 'text-[#526075] dark:text-[#AEA598]'
+              }`}
+            >
+              Kelola Track
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('penjelajah')}
+              className={`min-h-[30px] rounded-md text-[11px] transition-colors ${
+                tab === 'penjelajah'
+                  ? 'bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#E2A875] font-semibold shadow-sm'
+                  : 'text-[#526075] dark:text-[#AEA598]'
+              }`}
+            >
+              Pohon Navigasi
+            </button>
+          </div>
+        )}
+
         {tab === 'struktur' && (
           <div className="space-y-3">
             {ctx.isBlendScore ? (
@@ -1380,6 +1414,44 @@ export function InspectorSidebar({
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {(tab === 'riwayat' || tab === 'validasi' || tab === 'tinjau') && (
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#EEF1F6] dark:bg-[#25211D] mb-2">
+            <button
+              type="button"
+              onClick={() => setTab('validasi')}
+              className={`min-h-[30px] rounded-md text-[11px] transition-colors ${
+                tab === 'validasi'
+                  ? 'bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#E2A875] font-semibold shadow-sm'
+                  : 'text-[#526075] dark:text-[#AEA598]'
+              }`}
+            >
+              Validasi ({issues.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('riwayat')}
+              className={`min-h-[30px] rounded-md text-[11px] transition-colors ${
+                tab === 'riwayat'
+                  ? 'bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#E2A875] font-semibold shadow-sm'
+                  : 'text-[#526075] dark:text-[#AEA598]'
+              }`}
+            >
+              Riwayat ({past.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('tinjau')}
+              className={`min-h-[30px] rounded-md text-[11px] transition-colors ${
+                tab === 'tinjau'
+                  ? 'bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#E2A875] font-semibold shadow-sm'
+                  : 'text-[#526075] dark:text-[#AEA598]'
+              }`}
+            >
+              Tinjau
+            </button>
           </div>
         )}
 
