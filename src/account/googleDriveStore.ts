@@ -143,11 +143,14 @@ export async function verifyDriveFolderAccess(
   if (!res.ok) {
     if (res.status === 404 || res.status === 403) {
       throw new DriveApiError(
-        'Folder dari link tersebut tidak dapat diakses oleh izin aplikasi. Untuk folder baru, kosongkan kolom link agar Laras Etam membuat folder otomatis di Google Drive Anda.',
+        'Folder dari tautan tersebut tidak dapat diakses oleh izin aplikasi. Untuk folder baru, kosongkan kolom tautan agar Laras Etam membuat folder otomatis di Google Drive Anda.',
         res.status
       );
     }
-    throw await parseDriveError(res, 'Gagal memeriksa folder Google Drive dari link');
+    throw await parseDriveError(
+      res,
+      'Folder dari tautan Google Drive tersebut belum tersambung. Periksa kembali tautan folder Google Drive Anda atau gunakan folder bawaan.'
+    );
   }
   const data = (await res.json()) as {
     id: string;
@@ -157,10 +160,16 @@ export async function verifyDriveFolderAccess(
     trashed?: boolean;
   };
   if (data.trashed) {
-    throw new DriveApiError('Folder Google Drive tersebut berada di Sampah (Trash).', 400);
+    throw new DriveApiError(
+      'Folder pada tautan Google Drive tersebut sedang berada di Sampah (Trash). Pulihkan folder atau tempelkan tautan folder lainnya.',
+      400
+    );
   }
   if (data.mimeType !== 'application/vnd.google-apps.folder') {
-    throw new DriveApiError('Link yang dimasukkan bukan merupakan folder Google Drive.', 400);
+    throw new DriveApiError(
+      'Tautan yang dimasukkan bukan folder Google Drive. Buka folder tujuan di Google Drive lalu salin tautannya dari bilah alamat.',
+      400
+    );
   }
   return {
     folderId: data.id,
@@ -183,8 +192,13 @@ async function parseDriveError(res: Response, fallback: string): Promise<DriveAp
   let msg = fallback;
   try {
     const data = await res.json();
-    if (data?.error?.message) {
-      msg = `${fallback}: ${data.error.message}`;
+    const apiMsg = typeof data?.error?.message === 'string' ? data.error.message : '';
+    if (apiMsg) {
+      if (res.status === 403 && /has not been used|disabled|insufficient/i.test(apiMsg)) {
+        msg = `${fallback} (Izin Drive pada akun atau proyek Google belum aktif sepenuhnya.)`;
+      } else {
+        msg = `${fallback} (${apiMsg})`;
+      }
     }
   } catch {
     // ignore JSON error parse failure
@@ -238,7 +252,10 @@ export async function ensureLarasEtamFolder(
     },
   );
   if (!findRes.ok) {
-    throw await parseDriveError(findRes, 'Gagal memeriksa folder Laras Etam di Google Drive');
+    throw await parseDriveError(
+      findRes,
+      'Penyimpanan Google Drive belum tersambung. Silakan isi tautan folder Google Drive Anda atau hubungkan ulang akun Google.'
+    );
   }
   const findData = (await findRes.json()) as {
     files?: Array<{ id: string; name?: string; webViewLink?: string }>;
@@ -270,7 +287,10 @@ export async function ensureLarasEtamFolder(
     }),
   });
   if (!createRes.ok) {
-    throw await parseDriveError(createRes, 'Gagal membuat folder Laras Etam di Google Drive');
+    throw await parseDriveError(
+      createRes,
+      'Belum dapat menyiapkan folder Google Drive otomatis. Anda dapat mengisi tautan folder Google Drive yang sudah terbuka di pengaturan.'
+    );
   }
   const created = (await createRes.json()) as { id: string; name?: string; webViewLink?: string };
   cachedFolderState = {

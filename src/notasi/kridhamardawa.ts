@@ -133,6 +133,21 @@ const MOD_TO_FONT_CHAR: Record<string, string> = {
   KD: '|',
 };
 
+export const PLESEDAN_FONT_CHARS: Record<number, string> = {
+  1: 'Q',
+  2: 'W',
+  3: 'E',
+  4: 'R',
+  5: 'T',
+  6: 'Y',
+  7: 'U',
+};
+
+export function getPlesedanFontChar(degree: number | '' | undefined): string {
+  if (!degree) return '';
+  return PLESEDAN_FONT_CHARS[degree] ?? '';
+}
+
 export function mapModToKridhamardawaChar(modCode: string): string {
   return MOD_TO_FONT_CHAR[modCode] ?? modCode;
 }

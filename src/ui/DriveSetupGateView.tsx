@@ -98,7 +98,7 @@ export function DriveSetupGateView({
       if (folderLinkInput.trim() && !parsedLink) {
         setStatusMsg({
           type: 'err',
-          text: 'Format link folder Google Drive tidak dikenali. Contoh: https://drive.google.com/drive/folders/...',
+          text: 'Format tautan folder Google Drive belum sesuai. Buka folder di Google Drive, salin alamat URL (contoh: https://drive.google.com/drive/folders/...), lalu tempelkan ke kolom di atas.',
         });
         return;
       }
@@ -107,7 +107,7 @@ export function DriveSetupGateView({
       if (!tok) {
         setStatusMsg({
           type: 'err',
-          text: 'Izin Google Drive belum diberikan. Pilih akun Google Anda lalu klik Izinkan.',
+          text: 'Izin Google Drive belum aktif. Tekan tombol hubungkan, pilih akun Google Anda, lalu setujui akses.',
         });
         return;
       }
@@ -247,7 +247,7 @@ export function DriveSetupGateView({
               <div className="space-y-1">
                 <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#526075] dark:text-[#AEA598]">
                   <Link2 className="w-3.5 h-3.5" />
-                  <span>Tempel link folder Drive yang sudah dibuka (opsional, kosongkan untuk folder otomatis)</span>
+                  <span>Tempel tautan folder Google Drive yang sudah dibuka (opsional, kosongkan untuk folder otomatis)</span>
                 </label>
                 <input
                   type="url"
@@ -291,7 +291,7 @@ export function DriveSetupGateView({
                       : driveReady
                       ? `Folder "${folderName}" Siap`
                       : folderLinkInput.trim()
-                      ? 'Tautkan Link & Hubungkan Drive'
+                      ? 'Tautkan Folder & Hubungkan Drive'
                       : 'Hubungkan Google Drive (1-Klik)'}
                   </span>
                 </button>
@@ -363,13 +363,16 @@ export function DriveSetupGateView({
           {statusMsg && (
             <div
               role="status"
-              className={`rounded-xl px-3.5 py-2.5 text-xs ${
+              className={`rounded-xl border px-4 py-3 text-xs space-y-1.5 ${
                 statusMsg.type === 'err'
-                  ? 'bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
-                  : 'bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
+                  ? 'border-[#B45309]/40 bg-[#FFFBEB] dark:bg-[#251E14] text-[#92400E] dark:text-[#F0C070]'
+                  : 'border-[#15803D]/35 bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
               }`}
             >
-              {statusMsg.text}
+              <div className="font-semibold">
+                {statusMsg.type === 'err' ? 'Panduan Tautan Google Drive' : 'Google Drive Siap'}
+              </div>
+              <p className="leading-relaxed">{statusMsg.text}</p>
             </div>
           )}
 

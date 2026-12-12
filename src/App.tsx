@@ -44,6 +44,7 @@ import { loadCustomNotationPacks, saveCustomNotationPacks } from './notasi/custo
 import { mapKeyEventToAction } from './notasi/keyboard';
 import { KRIDHAMARDAWA_CREDIT } from './notasi/kridhamardawa';
 import {
+  detectSystemKridhamardawaFont,
   loadSavedFontsFromDb,
   registerFontBufferInBrowser,
   StoredFontRecord,
@@ -118,8 +119,10 @@ import {
   hydrateDriveUserSetup,
   listDriveScores,
   loadDriveUserSetup,
+  parseGoogleDriveFolderInput,
   saveDriveUserSetup,
   updateDriveScoreFile,
+  verifyDriveFolderAccess,
 } from './account/googleDriveStore';
 import { buildPlaybackPlan, LoopMode } from './playback/scheduler';
 import {
@@ -155,6 +158,7 @@ import { FloatingNavigatorPanel } from './ui/FloatingNavigatorPanel';
 import { EngravingHouseStyleModal } from './ui/EngravingHouseStyleModal';
 import { WorksheetModal } from './ui/WorksheetModal';
 import { HomeProjectsView } from './ui/HomeProjectsView';
+import { EventRundownView } from './ui/EventRundownView';
 import { MixerPerangkatModal } from './ui/MixerPerangkatModal';
 import { AccountView } from './ui/AccountView';
 import { SettingsView } from './ui/SettingsView';
@@ -337,9 +341,14 @@ export default function App() {
     });
   }, []);
 
-  // Font Kridhamardawa lokal (IndexedDB)
+  // Font Kridhamardawa lokal (sistem perangkat atau IndexedDB)
   const [installedFonts, setInstalledFonts] = useState<StoredFontRecord[]>([]);
-  const [useNativeFont, setUseNativeFont] = useState(false);
+  const [systemFontDetected, setSystemFontDetected] = useState<boolean>(() =>
+    detectSystemKridhamardawaFont()
+  );
+  const [useNativeFont, setUseNativeFont] = useState<boolean>(() =>
+    detectSystemKridhamardawaFont()
+  );
 
   // Audio & Mixer
   const [mixer, setMixer] = useState<MixerStateMap>(() =>
@@ -682,6 +691,15 @@ export default function App() {
       if (data.floatingPad) setFloatingPadState(data.floatingPad);
     });
 
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (detectSystemKridhamardawaFont()) {
+          setSystemFontDetected(true);
+          setUseNativeFont(true);
+        }
+      });
+    }
+
     void loadSavedFontsFromDb().then(async (records) => {
       if (records.length === 0) return;
       for (const rec of records) {
@@ -823,7 +841,10 @@ export default function App() {
 
   // Sinkronisasi 100% Lokal (IndexedDB/localStorage) + Google Drive Folder "Laras Etam" (Nol Firestore)
   const syncWorkspaceNow = useCallback(
-    async (explicitUser?: User | null, opts?: { silent?: boolean; promptOverwrite?: boolean }) => {
+    async (
+      explicitUser?: User | null,
+      opts?: { silent?: boolean; promptOverwrite?: boolean; folderIdOverride?: string | null }
+    ) => {
       const activeUser = explicitUser ?? user;
       const onlineNow = typeof navigator === 'undefined' ? true : navigator.onLine;
       if (!onlineNow) {
@@ -851,8 +872,11 @@ export default function App() {
             rawDispatch({
               type: 'SET_TOAST',
               toast: {
-                type: 'error',
-                message: err instanceof Error ? err.message : 'Gagal menghubungkan Google Drive.',
+                type: 'warning',
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : 'Akses Google Drive belum tersambung. Silakan izinkan Google Drive atau isi tautan folder Anda di menu Drive.',
               },
             });
             return;
@@ -876,7 +900,12 @@ export default function App() {
         localMap.set(score.id, score);
 
         // 2. Pastikan folder tujuan ("Laras Etam" atau folder tautan pengguna) tersedia
-        const folder = await ensureLarasEtamFolder(driveToken, driveSetup?.folderId);
+        const latestSetup = activeSessionUid ? loadDriveUserSetup(activeSessionUid) : null;
+        const targetFolderId =
+          opts?.folderIdOverride !== undefined
+            ? opts.folderIdOverride ?? undefined
+            : latestSetup?.folderId ?? driveSetup?.folderId;
+        const folder = await ensureLarasEtamFolder(driveToken, targetFolderId);
         setDriveConnected(true);
         setDriveFolderId(folder.folderId);
         const resolvedFolderUrl =
@@ -982,12 +1011,19 @@ export default function App() {
             });
           }
         } else {
-          const msg = err instanceof Error ? err.message : 'Gagal menyinkronkan Google Drive.';
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Folder Google Drive belum dapat disinkronkan. Isi tautan folder Google Drive Anda agar sinkronisasi berjalan lancar.';
           setWorkspaceError(msg);
           if (!opts?.silent) {
             rawDispatch({
               type: 'SET_TOAST',
-              toast: { type: 'error', message: msg },
+              toast: {
+                type: 'warning',
+                message:
+                  'Pengaturan folder Google Drive belum tersambung. Isi tautan folder Google Drive Anda atau kelola di menu Drive.',
+              },
             });
           }
         }
@@ -1019,12 +1055,100 @@ export default function App() {
       rawDispatch({
         type: 'SET_TOAST',
         toast: {
-          type: 'error',
-          message: err instanceof Error ? err.message : 'Gagal menghubungkan Google Drive.',
+          type: 'warning',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Akses Google Drive belum tersambung. Anda tetap dapat menyimpan luring atau menautkan folder di menu Drive.',
         },
       });
     }
   }, [user, syncWorkspaceNow]);
+
+  const handleApplyDriveFolderLink = useCallback(
+    async (rawUrl: string) => {
+      const trimmed = rawUrl.trim();
+      if (trimmed) {
+        const parsed = parseGoogleDriveFolderInput(trimmed);
+        if (!parsed) {
+          throw new Error(
+            'Format tautan folder Google Drive belum sesuai. Pastikan Anda menyalin tautan folder (contoh: https://drive.google.com/drive/folders/...).'
+          );
+        }
+        const token = getCachedDriveAccessToken() ?? (await connectGoogleDrive(user));
+        if (!token) {
+          throw new Error(
+            'Izin Google Drive belum aktif. Silakan izinkan akses Google Drive terlebih dahulu lalu coba tautkan ulang.'
+          );
+        }
+        const verified = await verifyDriveFolderAccess(token, parsed.folderId);
+        const resolvedFolderUrl = verified.webViewLink || parsed.folderUrl;
+        if (activeSessionUid) {
+          clearDriveFolderCache();
+          const next: DriveUserSetup = {
+            ...(driveSetup ?? {
+              uid: activeSessionUid,
+              configuredAt: new Date().toISOString(),
+              folderName: verified.folderName,
+              syncMode: 'auto',
+            }),
+            folderName: verified.folderName,
+            folderId: verified.folderId,
+            folderUrl: resolvedFolderUrl,
+            deferredOffline: false,
+          };
+          saveDriveUserSetup(activeSessionUid, next);
+          setDriveSetup(next);
+        }
+        setDriveConnected(true);
+        setDriveFolderId(verified.folderId);
+        setDriveFolderUrl(resolvedFolderUrl);
+        setWorkspaceError(null);
+        await syncWorkspaceNow(user, {
+          silent: false,
+          folderIdOverride: verified.folderId,
+        });
+        return;
+      }
+
+      const token = getCachedDriveAccessToken() ?? (await connectGoogleDrive(user));
+      if (!token) {
+        throw new Error(
+          'Izin Google Drive belum aktif. Silakan izinkan akses Google Drive terlebih dahulu.'
+        );
+      }
+      clearDriveFolderCache();
+      const ensured = await ensureLarasEtamFolder(token);
+      const ensuredName = ensured.folderName || DRIVE_FOLDER_NAME;
+      const ensuredUrl =
+        ensured.webViewLink || `https://drive.google.com/drive/folders/${ensured.folderId}`;
+      if (activeSessionUid) {
+        const next: DriveUserSetup = {
+          ...(driveSetup ?? {
+            uid: activeSessionUid,
+            configuredAt: new Date().toISOString(),
+            folderName: ensuredName,
+            syncMode: 'auto',
+          }),
+          folderName: ensuredName,
+          folderId: ensured.folderId,
+          folderUrl: ensuredUrl,
+          deferredOffline: false,
+        };
+        saveDriveUserSetup(activeSessionUid, next);
+        setDriveSetup(next);
+      }
+      setDriveConnected(true);
+      setDriveFolderId(ensured.folderId);
+      setDriveFolderUrl(ensuredUrl);
+      setWorkspaceError(null);
+      await syncWorkspaceNow(user, {
+        silent: false,
+        folderIdOverride: ensured.folderId,
+      });
+    },
+    [activeSessionUid, driveSetup, syncWorkspaceNow, user]
+  );
 
   const handleChangeDriveSyncMode = useCallback(
     (mode: DriveSyncMode) => {
@@ -2686,6 +2810,7 @@ export default function App() {
     pathet: score.pathet,
     irama: score.irama,
     modeInput: activeInputMode,
+    useNativeFont,
     isBlendScore: isBlendNotation(score.notasi),
     activeLayer,
     keypadLayout,
@@ -3167,6 +3292,7 @@ export default function App() {
           onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
           onConnectDrive={() => void handleConnectDrive()}
           onChangeDriveSyncMode={handleChangeDriveSyncMode}
+          onApplyDriveFolderLink={handleApplyDriveFolderLink}
           onRetryLoad={() => void syncWorkspaceNow(user, { silent: false })}
           onOpenScore={(proj) => {
             stopPlayback();
@@ -3251,6 +3377,7 @@ export default function App() {
           prefs={prefs}
           score={score}
           installedFonts={installedFonts}
+          systemFontDetected={systemFontDetected}
           useNativeFont={useNativeFont}
           driveConnected={driveConnected}
           driveSyncMode={driveSetup?.syncMode ?? 'auto'}
@@ -3273,7 +3400,7 @@ export default function App() {
           onToggleNativeFont={setUseNativeFont}
           onFontsChanged={(fonts, enableNative) => {
             setInstalledFonts(fonts);
-            setUseNativeFont(enableNative);
+            setUseNativeFont(enableNative || systemFontDetected);
           }}
         />
       )}
@@ -3286,11 +3413,28 @@ export default function App() {
       {/* HALAMAN UJI KARAKTER FONT (Diakses dari Tentang & Privasi) */}
       {currentPage === 'fonttest' && (
         <FontTestView
-          nativeFontLoaded={installedFonts.length > 0}
+          nativeFontLoaded={installedFonts.length > 0 || systemFontDetected}
           useNativeFont={useNativeFont}
           enableSs01={prefs.aktifkanSs01}
           onToggleSs01={(val) => handleUpdatePrefs({ aktifkanSs01: val })}
           onBack={() => setCurrentPage('about')}
+        />
+      )}
+
+      {/* HALAMAN RUNDOWN & PENDAFTARAN ACARA */}
+      {currentPage === 'rundown' && (
+        <EventRundownView
+          scores={projectsForHome}
+          onNavigateEditorWithScore={(s) => {
+            stopPlayback();
+            setReadOnlyShare(false);
+            localFileHandleRef.current = null;
+            setLocalFileName(null);
+            skipNextAutoSaveRef.current = true;
+            rawDispatch({ type: 'LOAD_SCORE', score: s });
+            setCurrentPage('editor');
+          }}
+          onBackHome={() => setCurrentPage('home')}
         />
       )}
 
@@ -3730,6 +3874,7 @@ export default function App() {
                 readOnly={readOnlyShare}
                 customPacks={customPacks}
                 onViewportMeasure={setViewportSize}
+                onOpenFontSettings={() => setCurrentPage('settings')}
                 onSelectCell={(addr, extend) =>
                   dispatch({
                     type: 'SET_ACTIVE_CELL',
@@ -3914,6 +4059,7 @@ export default function App() {
               laras={score.laras}
               sistemNada={getEffectiveSistemNada(score, activeCell.bagianIdx)}
               modeInput={activeInputMode}
+              useNativeFont={useNativeFont}
               padState={floatingPadState}
               onUpdatePadState={updateFloatingPadState}
               modeInputDurasi={prefs.modeInputDurasi}

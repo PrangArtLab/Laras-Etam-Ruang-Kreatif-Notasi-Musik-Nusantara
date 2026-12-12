@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, ExternalLink, HardDrive, RefreshCw, Settings, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, ExternalLink, FileText, HardDrive, RefreshCw, Settings, Trash2, Upload } from 'lucide-react';
 import {
   DeskTexture,
   EditorPreferences,
@@ -10,6 +10,7 @@ import {
 } from '../model/types';
 import {
   deleteFontFromDb,
+  KRIDHAMARDAWA_GUIDE_PDF_PATH,
   loadSavedFontsFromDb,
   registerFontBufferInBrowser,
   saveFontToDb,
@@ -23,6 +24,7 @@ interface SettingsViewProps {
   prefs: EditorPreferences;
   score: Score;
   installedFonts: StoredFontRecord[];
+  systemFontDetected?: boolean;
   useNativeFont: boolean;
   driveConnected?: boolean;
   driveSyncMode?: 'auto' | 'manual';
@@ -44,6 +46,7 @@ export function SettingsView({
   prefs,
   score,
   installedFonts,
+  systemFontDetected = false,
   useNativeFont,
   driveConnected = false,
   driveSyncMode = 'auto',
@@ -230,17 +233,26 @@ export function SettingsView({
               tabel ligatur OpenType (liga/clig/dlig/ss02).
             </p>
           </div>
-          {installedFonts.length > 0 && (
+          {(installedFonts.length > 0 || systemFontDetected) && (
             <label className="inline-flex items-center gap-2 font-semibold shrink-0 min-h-[38px]">
               <input
                 type="checkbox"
                 checked={useNativeFont}
                 onChange={(e) => onToggleNativeFont(e.target.checked)}
               />
-              <span>Aktifkan Font Native</span>
+              <span>Aktifkan Font Kridhamardawa</span>
             </label>
           )}
         </div>
+
+        {systemFontDetected && installedFonts.length === 0 && (
+          <div className="rounded-xl bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A] px-3.5 py-2.5 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              Font <strong>Kridhamardawa</strong> dari sistem perangkat Anda terdeteksi dan aktif otomatis untuk seluruh notasi Kepatihan.
+            </span>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -259,6 +271,15 @@ export function SettingsView({
             <Upload className="w-4 h-4" />
             <span>Unggah File .ttf Kridhamardawa</span>
           </button>
+          <a
+            href={KRIDHAMARDAWA_GUIDE_PDF_PATH}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] font-medium hover:border-[#18181B] dark:hover:border-[#E2A875]"
+          >
+            <FileText className="w-4 h-4" />
+            <span>Petunjuk Teknis Font (PDF)</span>
+          </a>
           <input
             ref={fileRef}
             type="file"

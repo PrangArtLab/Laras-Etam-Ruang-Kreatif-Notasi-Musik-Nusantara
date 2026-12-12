@@ -77,23 +77,29 @@
     font-family: "Kridhamardawa", "Plus Jakarta Sans", sans-serif;
     font-kerning: none;
     text-transform: none;
+    line-height: 1.15;
+    --km-liga: 0;
+    --km-ss01: 0;
+    --km-ss02: 0;
+    font-feature-settings:
+      "liga" var(--km-liga),
+      "clig" var(--km-liga),
+      "dlig" var(--km-liga),
+      "ss01" var(--km-ss01),
+      "ss02" var(--km-ss02);
   }
 
   .kridhamardawa-liga {
     font-variant-ligatures: common-ligatures discretionary-ligatures;
-    font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+    --km-liga: 1;
   }
 
   .kridhamardawa-ss02 {
-    font-feature-settings: "ss02" 1;
+    --km-ss02: 1;
   }
 
   .kridhamardawa-ss01 {
-    font-feature-settings: "ss01" 1;
-  }
-
-  .kridhamardawa-liga.kridhamardawa-ss02 {
-    font-feature-settings: "liga" 1, "clig" 1, "dlig" 1, "ss02" 1;
+    --km-ss01: 1;
   }
 
   /* Plèsèdan CSS superskrip (v3 fontVerification & U17) */

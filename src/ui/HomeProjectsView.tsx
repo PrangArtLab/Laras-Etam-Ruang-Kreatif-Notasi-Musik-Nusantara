@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
   ClipboardPaste,
   Download,
@@ -8,6 +7,7 @@ import {
   FilePlus2,
   FolderOpen,
   HardDrive,
+  Link2,
   Music2,
   Plus,
   RefreshCw,
@@ -35,6 +35,7 @@ interface HomeProjectsViewProps {
   onSyncNow?: () => void;
   onConnectDrive?: () => void;
   onChangeDriveSyncMode?: (mode: 'auto' | 'manual') => void;
+  onApplyDriveFolderLink?: (rawUrl: string) => Promise<void> | void;
   onRetryLoad: () => void;
   onOpenScore: (score: Score) => void;
   onDeleteProject: (id: string) => void;
@@ -62,6 +63,7 @@ export function HomeProjectsView({
   onSyncNow,
   onConnectDrive,
   onChangeDriveSyncMode,
+  onApplyDriveFolderLink,
   onRetryLoad,
   onOpenScore,
   onDeleteProject,
@@ -77,6 +79,9 @@ export function HomeProjectsView({
   const [filterNotasi, setFilterNotasi] = useState<'semua' | NotationMode>('semua');
   const [filterLaras, setFilterLaras] = useState<'semua' | Laras>('semua');
   const [sortBy, setSortBy] = useState<'diperbarui' | 'judul'>('diperbarui');
+  const [driveLinkInput, setDriveLinkInput] = useState(driveFolderUrl ?? '');
+  const [driveLinkBusy, setDriveLinkBusy] = useState(false);
+  const [driveLinkFeedback, setDriveLinkFeedback] = useState<string | null>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const midiInputRef = useRef<HTMLInputElement>(null);
 
@@ -322,7 +327,122 @@ export function HomeProjectsView({
           </div>
         </div>
 
-        {/* 4 State: Loading / Error / Empty / Normal */}
+        {/* Panduan Tenang Pengaturan Tautan Folder Google Drive */}
+        {loadError && (
+          <div className="rounded-2xl border border-[#B45309]/35 bg-[#FFFBEB]/90 dark:bg-[#251E14] p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#B45309]/12 dark:bg-[#E2A875]/15 flex items-center justify-center shrink-0">
+                <HardDrive className="w-5 h-5 text-[#B45309] dark:text-[#F0C070]" />
+              </div>
+              <div className="space-y-1 flex-1 min-w-0">
+                <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+                  Pengaturan Tautan Folder Google Drive Diperlukan
+                </h3>
+                <p className="text-xs text-[#92400E] dark:text-[#F0C070] leading-relaxed">
+                  {loadError}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#B45309]/20 bg-white/80 dark:bg-[#1A1815]/90 p-3.5 space-y-2 text-xs text-[#334155] dark:text-[#D9D0C3]">
+              <p className="font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+                Langkah menautkan folder Google Drive Anda:
+              </p>
+              <ol className="list-decimal list-inside space-y-1 leading-relaxed">
+                <li>
+                  Buka Google Drive Anda lalu pilih atau buat folder khusus partitur (atau biarkan kolom di bawah kosong agar aplikasi menyiapkan folder bawaan <span className="font-semibold">&ldquo;Laras Etam&rdquo;</span>).
+                </li>
+                <li>
+                  Salin tautan folder Google Drive dari bilah alamat browser (contoh: <span className="font-mono text-[11px]">https://drive.google.com/drive/folders/...</span>).
+                </li>
+                <li>
+                  Tempel tautan folder Google Drive pada kolom di bawah, lalu tekan <span className="font-semibold">Tautkan &amp; Sinkronkan</span>.
+                </li>
+              </ol>
+            </div>
+
+            {onApplyDriveFolderLink && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setDriveLinkBusy(true);
+                  setDriveLinkFeedback(null);
+                  try {
+                    await onApplyDriveFolderLink(driveLinkInput);
+                  } catch (err) {
+                    setDriveLinkFeedback(
+                      err instanceof Error
+                        ? err.message
+                        : 'Tautan folder Google Drive belum dapat dihubungkan. Periksa kembali tautan yang ditempel.'
+                    );
+                  } finally {
+                    setDriveLinkBusy(false);
+                  }
+                }}
+                className="space-y-2.5"
+              >
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-medium text-[#526075] dark:text-[#AEA598]">
+                    Tautan Folder Google Drive (opsional, kosongkan untuk folder bawaan Laras Etam)
+                  </span>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="url"
+                      value={driveLinkInput}
+                      onChange={(e) => {
+                        setDriveLinkInput(e.target.value);
+                        setDriveLinkFeedback(null);
+                      }}
+                      placeholder="https://drive.google.com/drive/folders/..."
+                      className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs text-[#0F172A] dark:text-[#F3EFE8] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#B45309] dark:focus:border-[#E2A875]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={driveLinkBusy || !isOnline}
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 disabled:opacity-50 shrink-0"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>{driveLinkBusy ? 'Menautkan...' : 'Tautkan & Sinkronkan'}</span>
+                    </button>
+                  </div>
+                </label>
+
+                {driveLinkFeedback && (
+                  <p className="text-[11px] text-[#92400E] dark:text-[#F0C070] leading-relaxed">
+                    {driveLinkFeedback}
+                  </p>
+                )}
+              </form>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#B45309]/15">
+              <p className="text-[11px] text-[#526075] dark:text-[#AEA598]">
+                Partitur lokal di perangkat Anda tetap aman dan dapat langsung dibuka di bawah ini.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onGoToAccount}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border border-[#B45309]/35 bg-white/80 dark:bg-[#1A1815] text-xs font-medium text-[#0F172A] dark:text-[#F3EFE8] hover:border-[#B45309]"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Kelola Drive</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onRetryLoad}
+                  disabled={!isOnline || isSyncing}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs font-medium text-[#0F172A] dark:text-[#F3EFE8] hover:border-[#18181B] disabled:opacity-45"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                  <span>Coba Sinkron Lagi</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Daftar Partitur Lokal (tetap tampil meski sinkronisasi Drive perlu diatur) */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map((n) => (
@@ -331,20 +451,6 @@ export function HomeProjectsView({
                 className="h-32 rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-4 animate-pulse"
               />
             ))}
-          </div>
-        ) : loadError ? (
-          <div className="rounded-2xl border border-[#DC2626]/40 bg-white dark:bg-[#1A1815] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 text-xs text-[#DC2626] dark:text-[#F08A80]">
-              <AlertTriangle className="w-5 h-5 shrink-0" />
-              <span>Gagal memuat daftar proyek lokal / Drive: {loadError}</span>
-            </div>
-            <button
-              type="button"
-              onClick={onRetryLoad}
-              className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold shrink-0"
-            >
-              Coba Lagi
-            </button>
           </div>
         ) : filteredProjects.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#E2E6EE] dark:border-[#322D27] bg-white/70 dark:bg-[#1A1815]/70 p-8 text-center space-y-2">

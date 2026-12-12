@@ -1,6 +1,6 @@
 import { Cell, Laras, LayerNumber, Score, Token } from '../model/types';
 import { createEmptyCell, genId } from '../model/migration';
-import { getKendhangFontChar, mapModToKridhamardawaChar } from './kridhamardawa';
+import { getKendhangFontChar, getPlesedanFontChar, mapModToKridhamardawaChar } from './kridhamardawa';
 import { DEFAULT_TUNING } from './tuning';
 
 const LOW_LETTERS: Record<number, string> = {
@@ -115,8 +115,18 @@ export function tokenToKridhamardawaRaw(token: Token | null | undefined): string
     noteStr = `${mainChar}/${pairChar}`;
   }
 
-  const prefix = (token.mod ?? []).map(mapModToKridhamardawaChar).join('');
-  return `${prefix}${noteStr}`;
+  const rawMods = token.mod ?? [];
+  const kolotomikCodes = new Set(['G', 'S0', 'S9', 'SG', 'N', 'P', '=', '-', 'SJ', 'KM', 'KD']);
+  const kolPrefix = rawMods
+    .filter((m) => kolotomikCodes.has(m))
+    .map(mapModToKridhamardawaChar)
+    .join('');
+  const durVokalPrefix = rawMods
+    .filter((m) => !kolotomikCodes.has(m))
+    .map(mapModToKridhamardawaChar)
+    .join('');
+  const plesedanChar = getPlesedanFontChar(token.plesedan);
+  return `${kolPrefix}${plesedanChar}${durVokalPrefix}${noteStr}`;
 }
 
 export function tokenToAngkaText(token: Token | null | undefined): string {

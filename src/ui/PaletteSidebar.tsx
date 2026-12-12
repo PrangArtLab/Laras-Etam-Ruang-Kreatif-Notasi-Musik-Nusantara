@@ -12,10 +12,12 @@ import {
 } from '../model/types';
 import { KEPATIHAN_PATHET_BY_LARAS, PATHET_LABELS } from '../model/notationContext';
 import {
+  getPlesedanFontChar,
   KENDHANG_STROKES,
   KOLOTOMIK_SYMBOLS,
   PENANDA_SYMBOLS,
 } from '../notasi/kridhamardawa';
+import { noteToKridhamardawaChar } from '../notasi/conversion';
 import { getInstrumentsByGroup } from '../notasi/midiInstruments';
 import { FULL_INSTRUMENT_CATALOG } from '../audio/instrumentCatalog';
 
@@ -31,6 +33,7 @@ interface PaletteSidebarProps {
   pathet: Pathet;
   irama: Irama;
   modeInput: NotationMode;
+  useNativeFont?: boolean;
   activeLayer: LayerNumber;
   keypadLayout: KeypadLayoutId;
   onChangeKeypadLayout: (layout: KeypadLayoutId) => void;
@@ -78,6 +81,7 @@ export function PaletteSidebar({
   pathet,
   irama,
   modeInput,
+  useNativeFont = false,
   activeLayer,
   keypadLayout,
   onChangeKeypadLayout,
@@ -390,6 +394,7 @@ export function PaletteSidebar({
                 <div className="grid grid-cols-7 gap-1">
                   {PITCH_DEGREES.map((deg) => {
                     const disabled = disable4And7 && (deg === 4 || deg === 7);
+                    const kridhaChar = noteToKridhamardawaChar(deg, oct);
                     return (
                       <button
                         key={deg}
@@ -401,9 +406,15 @@ export function PaletteSidebar({
                             ? `Nada ${deg} tidak tersedia pada sistem nada aktif`
                             : `Nada ${deg} (oktaf ${oct})`
                         }
-                        className="h-7 rounded border border-[#E2E6EE] dark:border-[#3A342C] font-bold hover:border-[#18181B] disabled:opacity-30"
+                        className="h-7 rounded border border-[#E2E6EE] dark:border-[#3A342C] font-bold hover:border-[#18181B] disabled:opacity-30 flex items-center justify-center"
                       >
-                        {deg}
+                        {!isAngkaMode && useNativeFont ? (
+                          <span className="font-kridhamardawa text-lg leading-none">
+                            {kridhaChar}
+                          </span>
+                        ) : (
+                          deg
+                        )}
                       </button>
                     );
                   })}
@@ -498,15 +509,22 @@ export function PaletteSidebar({
                 <div className="grid grid-cols-7 gap-1">
                   {PITCH_DEGREES.map((deg) => {
                     const disabled = disable4And7 && (deg === 4 || deg === 7);
+                    const plesedanGlyph = getPlesedanFontChar(deg);
                     return (
                       <button
                         key={deg}
                         type="button"
                         disabled={disabled}
                         onClick={() => onSetPlesedan(deg)}
-                        className="h-6 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[10px] disabled:opacity-30 hover:border-[#18181B]"
+                        className="h-6 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[10px] disabled:opacity-30 hover:border-[#18181B] flex items-center justify-center"
                       >
-                        ^{deg}
+                        {useNativeFont && plesedanGlyph ? (
+                          <span className="font-kridhamardawa text-sm leading-none">
+                            {plesedanGlyph}
+                          </span>
+                        ) : (
+                          `^${deg}`
+                        )}
                       </button>
                     );
                   })}
@@ -525,11 +543,18 @@ export function PaletteSidebar({
                   <button
                     type="button"
                     onClick={() => onToggleModifier(sym.kode)}
-                    className="flex-1 px-2.5 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center justify-between"
+                    className="flex-1 px-2.5 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center justify-between gap-2"
                   >
                     <span className="font-medium truncate">{sym.label}</span>
-                    <span className="font-mono-tabular text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                      {sym.tombol}
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      {useNativeFont && (
+                        <span className="font-kridhamardawa text-base leading-none">
+                          {sym.karakterFont}
+                        </span>
+                      )}
+                      <span className="font-mono-tabular text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                        {sym.tombol}
+                      </span>
                     </span>
                   </button>
                   <button
@@ -556,12 +581,18 @@ export function PaletteSidebar({
                 type="button"
                 onClick={() => onInsertKendhang(k.kode)}
                 title={k.keterangan ?? k.label}
-                className="px-2 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-left flex items-center justify-between"
+                className="px-2 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-left flex items-center justify-between gap-1"
               >
-                <span className="font-semibold text-[11px]">{k.kode}</span>
-                <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] truncate max-w-[60px]">
-                  {k.label}
-                </span>
+                <span className="font-semibold text-[11px] truncate">{k.kode}</span>
+                {useNativeFont ? (
+                  <span className="font-kridhamardawa text-base leading-none shrink-0">
+                    {k.karakterFont}
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] truncate max-w-[60px]">
+                    {k.label}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -577,7 +608,15 @@ export function PaletteSidebar({
                 className="w-full px-2.5 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center justify-between text-left"
               >
                 <span className="font-medium truncate">{p.label}</span>
-                <span className="font-mono-tabular text-[11px]">{p.karakterFont}</span>
+                <span
+                  className={
+                    !isAngkaMode && useNativeFont
+                      ? 'font-kridhamardawa text-base leading-none'
+                      : 'font-mono-tabular text-[11px]'
+                  }
+                >
+                  {p.karakterFont}
+                </span>
               </button>
             ))}
           </div>

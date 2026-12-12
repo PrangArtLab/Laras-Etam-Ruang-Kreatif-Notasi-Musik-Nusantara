@@ -115,6 +115,7 @@ interface ScoreCanvasProps {
     gatraIdx?: number
   ) => void;
   onViewportMeasure?: (size: { width: number; height: number }) => void;
+  onOpenFontSettings?: () => void;
 }
 
 const KOLOTOMIK_BADGES: Record<string, string> = {
@@ -613,10 +614,19 @@ function TokenRender({
       ? '〰'
       : undefined;
 
+  const hasVokalLiga = mods.includes('Z') || mods.includes('X') || mods.includes('C');
+  const kepFontSizeClass =
+    ukuranHurufNotasi === 'kecil'
+      ? 'text-[20px]'
+      : ukuranHurufNotasi === 'besar'
+      ? 'text-[29px]'
+      : 'text-[24px]';
+
   if (useNativeFont) {
     const featureClasses = [
-      'relative font-kridhamardawa text-[24px]',
-      hasHarga ? 'kridhamardawa-liga' : '',
+      'relative inline-block font-kridhamardawa',
+      kepFontSizeClass,
+      hasHarga || hasVokalLiga ? 'kridhamardawa-liga' : '',
       hasKempyung ? 'kridhamardawa-ss02' : '',
       enableSs01 ? 'kridhamardawa-ss01' : '',
       token.ditandaiMerah ? 'text-[#DC2626] dark:text-[#F08A80]' : '',
@@ -646,7 +656,6 @@ function TokenRender({
           </span>
         )}
         {raw}
-        {token.plesedan && <span className="plesedan-sup">{token.plesedan}</span>}
         {kepDynText && (
           <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 font-serif italic text-[9px] font-bold text-[#18181B] dark:text-[#E2A875] leading-none pointer-events-none">
             {kepDynText}
@@ -873,6 +882,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   onOpenHeaderModal,
   onOpenBiramaModal,
   onViewportMeasure,
+  onOpenFontSettings,
 }) => {
   const lyricInputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -1220,6 +1230,22 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
               </div>
             </div>
           </header>
+        )}
+
+        {/* Pengingat halus Font Kridhamardawa saat Kepatihan aktif & font belum terpasang */}
+        {!readOnly && !useNativeFont && scoreCtx.scoreMode !== 'angka' && onOpenFontSettings && (
+          <div className="no-print mb-5 rounded-xl border border-[#B45309]/30 bg-[#FFFBEB]/90 dark:bg-[#251E14] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#92400E] dark:text-[#F0C070]">
+            <span>
+              Mode Kepatihan menggunakan font resmi <strong>Kridhamardawa</strong>. Pasang di komputer atau unggah berkas <code>.ttf</code> agar aksara asli Kridhamardawa tampil langsung di kanvas.
+            </span>
+            <button
+              type="button"
+              onClick={onOpenFontSettings}
+              className="px-2.5 py-1 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90 shrink-0"
+            >
+              Atur Font Kridhamardawa
+            </button>
+          </div>
         )}
 
         {/* Daftar Bagian */}

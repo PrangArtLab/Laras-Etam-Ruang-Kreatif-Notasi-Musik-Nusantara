@@ -240,13 +240,17 @@ export function AccountView({
 
       {statusMsg && (
         <div
-          className={`rounded-lg px-3 py-2 ${
+          role="status"
+          className={`rounded-xl border px-4 py-3 text-xs space-y-1.5 ${
             statusMsg.type === 'err'
-              ? 'bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
-              : 'bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
+              ? 'border-[#B45309]/40 bg-[#FFFBEB] dark:bg-[#251E14] text-[#92400E] dark:text-[#F0C070]'
+              : 'border-[#15803D]/35 bg-[#15803D]/10 text-[#15803D] dark:text-[#7CC79A]'
           }`}
         >
-          {statusMsg.text}
+          <div className="font-semibold">
+            {statusMsg.type === 'err' ? 'Petunjuk Pengaturan Google Drive' : 'Status Tersimpan'}
+          </div>
+          <p className="leading-relaxed">{statusMsg.text}</p>
         </div>
       )}
 
@@ -274,11 +278,14 @@ export function AccountView({
         </p>
 
         {onUpdateDriveFolder && (
-          <div className="rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] p-3 space-y-2">
+          <div className="rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] p-3.5 space-y-2">
             <label className="flex items-center gap-1.5 text-[11px] font-semibold">
               <Link2 className="w-3.5 h-3.5" />
-              <span>Tautkan Link Folder Drive (Opsional)</span>
+              <span>Tautan Folder Google Drive (Opsional)</span>
             </label>
+            <p className="text-[11px] text-[#526075] dark:text-[#AEA598]">
+              Buka folder tujuan di Google Drive, salin tautan alamatnya (<code>https://drive.google.com/drive/folders/...</code>), lalu tempelkan di bawah ini.
+            </p>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="url"
@@ -300,7 +307,7 @@ export function AccountView({
                       if (raw && !parsed) {
                         setStatusMsg({
                           type: 'err',
-                          text: 'Format link folder Google Drive tidak dikenali.',
+                          text: 'Format tautan folder Google Drive belum sesuai. Pastikan tautan diawali https://drive.google.com/drive/folders/...',
                         });
                         return;
                       }

@@ -65,6 +65,64 @@ export function validateFontArrayBuffer(
   return { ok: true };
 }
 
+export const KRIDHAMARDAWA_GUIDE_PDF_PATH =
+  './assets/aistudio/Petunjuk_Teknis_Font_Kridhamardawa_b7771b63.pdf';
+
+export function detectSystemKridhamardawaFont(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    if (document.fonts && typeof document.fonts.check === 'function') {
+      if (document.fonts.check('24px "Kridhamardawa"')) {
+        // Verifikasi lebih lanjut lewat canvas agar tidak tertukar fallback browser
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return true;
+        const probe = 'npg=jklqwert!@#$%12345';
+        ctx.font = '24px monospace';
+        const wMono = ctx.measureText(probe).width;
+        ctx.font = '24px serif';
+        const wSerif = ctx.measureText(probe).width;
+        ctx.font = '24px sans-serif';
+        const wSans = ctx.measureText(probe).width;
+        ctx.font = '24px "Kridhamardawa", monospace';
+        const wKridhaMono = ctx.measureText(probe).width;
+        ctx.font = '24px "Kridhamardawa", serif';
+        const wKridhaSerif = ctx.measureText(probe).width;
+        ctx.font = '24px "Kridhamardawa", sans-serif';
+        const wKridhaSans = ctx.measureText(probe).width;
+        return (
+          Math.abs(wKridhaMono - wMono) > 0.5 &&
+          Math.abs(wKridhaSerif - wSerif) > 0.5 &&
+          Math.abs(wKridhaSans - wSans) > 0.5
+        );
+      }
+    }
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+    const probe = 'npg=jklqwert!@#$%12345';
+    ctx.font = '24px monospace';
+    const wMono = ctx.measureText(probe).width;
+    ctx.font = '24px serif';
+    const wSerif = ctx.measureText(probe).width;
+    ctx.font = '24px sans-serif';
+    const wSans = ctx.measureText(probe).width;
+    ctx.font = '24px "Kridhamardawa", monospace';
+    const wKridhaMono = ctx.measureText(probe).width;
+    ctx.font = '24px "Kridhamardawa", serif';
+    const wKridhaSerif = ctx.measureText(probe).width;
+    ctx.font = '24px "Kridhamardawa", sans-serif';
+    const wKridhaSans = ctx.measureText(probe).width;
+    return (
+      Math.abs(wKridhaMono - wMono) > 0.5 &&
+      Math.abs(wKridhaSerif - wSerif) > 0.5 &&
+      Math.abs(wKridhaSans - wSans) > 0.5
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function registerFontBufferInBrowser(
   buffer: ArrayBuffer,
   weight: '400' | '700'

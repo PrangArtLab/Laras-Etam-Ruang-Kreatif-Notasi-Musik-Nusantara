@@ -3,11 +3,13 @@ import { Delete, GripHorizontal, RotateCcw, X } from 'lucide-react';
 import { EditorPreferences, Laras, NotationMode, SistemNada } from '../model/types';
 import { FloatingPadState } from '../editor/storage';
 import {
+  getPlesedanFontChar,
   KENDHANG_STROKES,
   KOLOTOMIK_SYMBOLS,
   PENANDA_SYMBOLS,
   VOKAL_SYMBOLS,
 } from '../notasi/kridhamardawa';
+import { noteToKridhamardawaChar } from '../notasi/conversion';
 
 export type FloatingLockedDuration = 'none' | 'J' | 'K' | 'L' | 'U2';
 
@@ -15,6 +17,7 @@ interface FloatingPapanNadaProps {
   laras: Laras;
   sistemNada?: SistemNada;
   modeInput: NotationMode;
+  useNativeFont?: boolean;
   padState: FloatingPadState;
   onUpdatePadState: (patch: Partial<FloatingPadState>) => void;
   modeInputDurasi: EditorPreferences['modeInputDurasi'];
@@ -56,6 +59,7 @@ export function FloatingPapanNada({
   laras,
   sistemNada,
   modeInput,
+  useNativeFont = false,
   padState,
   onUpdatePadState,
   modeInputDurasi,
@@ -241,6 +245,7 @@ export function FloatingPapanNada({
               <div key={oct} className="grid grid-cols-7 gap-1.5">
                 {([1, 2, 3, 4, 5, 6, 7] as const).map((deg) => {
                   const disabled = disable4And7 && (deg === 4 || deg === 7);
+                  const kridhaChar = noteToKridhamardawaChar(deg, oct);
                   return (
                     <button
                       key={deg}
@@ -249,9 +254,17 @@ export function FloatingPapanNada({
                       onClick={() => onInsertNote(deg, oct)}
                       className="min-h-[42px] sm:h-9 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] dark:hover:border-[#E2A875] active:scale-95 font-bold disabled:opacity-30 flex flex-col items-center justify-center leading-none transition-transform"
                     >
-                      {oct === 1 && <span className="text-[8px]">•</span>}
-                      <span className="text-sm sm:text-xs">{deg}</span>
-                      {oct === -1 && <span className="text-[8px]">•</span>}
+                      {!isAngkaMode && useNativeFont ? (
+                        <span className="font-kridhamardawa text-xl leading-none">
+                          {kridhaChar}
+                        </span>
+                      ) : (
+                        <>
+                          {oct === 1 && <span className="text-[8px]">•</span>}
+                          <span className="text-sm sm:text-xs">{deg}</span>
+                          {oct === -1 && <span className="text-[8px]">•</span>}
+                        </>
+                      )}
                     </button>
                   );
                 })}
@@ -332,17 +345,26 @@ export function FloatingPapanNada({
 
             {!isAngkaMode && (
               <div className="grid grid-cols-7 gap-1">
-                {([1, 2, 3, 4, 5, 6, 7] as const).map((deg) => (
-                  <button
-                    key={deg}
-                    type="button"
-                    disabled={disable4And7 && (deg === 4 || deg === 7)}
-                    onClick={() => onSetPlesedan(deg)}
-                    className="min-h-[32px] py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[10px] disabled:opacity-30"
-                  >
-                    ^{deg}
-                  </button>
-                ))}
+                {([1, 2, 3, 4, 5, 6, 7] as const).map((deg) => {
+                  const plesedanGlyph = getPlesedanFontChar(deg);
+                  return (
+                    <button
+                      key={deg}
+                      type="button"
+                      disabled={disable4And7 && (deg === 4 || deg === 7)}
+                      onClick={() => onSetPlesedan(deg)}
+                      className="min-h-[32px] py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[10px] disabled:opacity-30 flex items-center justify-center"
+                    >
+                      {useNativeFont && plesedanGlyph ? (
+                        <span className="font-kridhamardawa text-sm leading-none">
+                          {plesedanGlyph}
+                        </span>
+                      ) : (
+                        `^${deg}`
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </>
@@ -355,10 +377,18 @@ export function FloatingPapanNada({
                 key={s.kode}
                 type="button"
                 onClick={() => onToggleModifier(s.kode)}
-                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between"
+                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between gap-1"
               >
                 <span className="truncate">{s.label}</span>
-                <span className="font-mono-tabular opacity-70">{s.karakterFont}</span>
+                <span
+                  className={
+                    useNativeFont
+                      ? 'font-kridhamardawa text-base leading-none shrink-0'
+                      : 'font-mono-tabular opacity-70'
+                  }
+                >
+                  {s.karakterFont}
+                </span>
               </button>
             ))}
           </div>
@@ -372,9 +402,14 @@ export function FloatingPapanNada({
                 type="button"
                 onClick={() => onInsertKendhang(k.kode)}
                 title={k.label}
-                className="min-h-[40px] px-2 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold"
+                className="min-h-[40px] px-2 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold flex items-center justify-between gap-1"
               >
-                {k.kode}
+                <span className="truncate">{k.kode}</span>
+                {useNativeFont && (
+                  <span className="font-kridhamardawa text-base leading-none shrink-0">
+                    {k.karakterFont}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -387,10 +422,18 @@ export function FloatingPapanNada({
                 key={p.kode}
                 type="button"
                 onClick={() => onInsertPenanda(p.kode)}
-                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between"
+                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between gap-1"
               >
                 <span className="truncate">{p.label}</span>
-                <span className="font-mono-tabular">{p.karakterFont}</span>
+                <span
+                  className={
+                    !isAngkaMode && useNativeFont
+                      ? 'font-kridhamardawa text-base leading-none shrink-0'
+                      : 'font-mono-tabular'
+                  }
+                >
+                  {p.karakterFont}
+                </span>
               </button>
             ))}
           </div>
@@ -403,10 +446,18 @@ export function FloatingPapanNada({
                 key={v.kode}
                 type="button"
                 onClick={() => onToggleModifier(v.kode)}
-                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between"
+                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between gap-1"
               >
                 <span className="truncate">{v.label}</span>
-                <span className="font-mono-tabular opacity-70">{v.karakterFont}</span>
+                <span
+                  className={
+                    useNativeFont
+                      ? 'font-kridhamardawa text-base leading-none shrink-0'
+                      : 'font-mono-tabular opacity-70'
+                  }
+                >
+                  {v.karakterFont}
+                </span>
               </button>
             ))}
           </div>

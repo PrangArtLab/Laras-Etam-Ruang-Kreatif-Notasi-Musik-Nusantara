@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Calendar,
   CheckCircle2,
   ChevronDown,
   Download,
@@ -22,7 +23,7 @@ import {
   UserCircle2,
 } from 'lucide-react';
 
-export type AppPage = 'home' | 'editor' | 'account' | 'settings' | 'about' | 'fonttest';
+export type AppPage = 'home' | 'editor' | 'account' | 'settings' | 'about' | 'fonttest' | 'rundown';
 
 interface TopBarProps {
   currentPage: AppPage;
@@ -177,6 +178,7 @@ export function TopBar({
 
           <nav aria-label="Navigasi Utama" className="flex items-center gap-1">
             {navBtn('home', 'Beranda', Home)}
+            {navBtn('rundown', 'Rundown Acara', Calendar)}
             {currentPage === 'editor' && navBtn('editor', 'Editor', Music2)}
             {navBtn('about', 'Tentang', Info)}
           </nav>

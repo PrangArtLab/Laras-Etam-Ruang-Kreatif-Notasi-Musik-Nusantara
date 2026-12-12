@@ -26,7 +26,7 @@ export function generateKridhamardawaTxt(score: Score): string {
               .map((c) => {
                 const tok = c.lapisan?.[1 as LayerNumber];
                 const raw = tokenToKridhamardawaRaw(tok);
-                return tok?.plesedan ? `${raw}^${tok.plesedan}` : raw || ' ';
+                return raw || ' ';
               })
               .join('');
             return cells;
