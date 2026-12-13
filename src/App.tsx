@@ -1578,6 +1578,28 @@ export default function App() {
     ]
   );
 
+  const previewInsertedKendhang = useCallback(
+    (kode: string) => {
+      try {
+        const previewInst =
+          activeInstrument.includes('kendhang') || activeInstrument === 'kendhangan'
+            ? activeInstrument
+            : 'kendhangan';
+        sharedAudioEngine.previewSingleNote(
+          110,
+          [],
+          previewInst,
+          activeCatalogInstrumentId,
+          'normal',
+          kode
+        );
+      } catch {
+        // Abaikan jika audio belum siap
+      }
+    },
+    [activeInstrument, activeCatalogInstrumentId]
+  );
+
   const handleOpenFromComputer = useCallback(async () => {
     try {
       const opened = await openLocalScoreFile();
@@ -2077,6 +2099,7 @@ export default function App() {
           dispatch({ type: 'INSERT_PENANDA', kode: action.kode });
           break;
         case 'insert_kendhang':
+          previewInsertedKendhang(action.kode);
           dispatch({ type: 'INSERT_KENDHANG', kode: action.kode });
           break;
         case 'shift_active_octave':
@@ -3019,7 +3042,10 @@ export default function App() {
     onSetPlesedan: (deg) => dispatch({ type: 'SET_PLESEDAN', degree: deg }),
     onStartKempyung: () => dispatch({ type: 'START_KEMPYUNG' }),
     onInsertPenanda: (kode) => dispatch({ type: 'INSERT_PENANDA', kode }),
-    onInsertKendhang: (kode) => dispatch({ type: 'INSERT_KENDHANG', kode }),
+    onInsertKendhang: (kode) => {
+      previewInsertedKendhang(kode);
+      dispatch({ type: 'INSERT_KENDHANG', kode });
+    },
     onChangeLaras: handleRequestLarasChange,
     onChangeSistemNada: (next: SistemNada) => {
       dispatch({
@@ -4246,7 +4272,10 @@ export default function App() {
               onToggleTitik={() => dispatch({ type: 'TOGGLE_TITIK' })}
               onSetPlesedan={(deg) => dispatch({ type: 'SET_PLESEDAN', degree: deg })}
               onStartKempyung={() => dispatch({ type: 'START_KEMPYUNG' })}
-              onInsertKendhang={(kode) => dispatch({ type: 'INSERT_KENDHANG', kode })}
+              onInsertKendhang={(kode) => {
+                previewInsertedKendhang(kode);
+                dispatch({ type: 'INSERT_KENDHANG', kode });
+              }}
               onInsertPenanda={(kode) => dispatch({ type: 'INSERT_PENANDA', kode })}
               onShiftActiveOctave={(delta) =>
                 dispatch({ type: 'SHIFT_ACTIVE_OCTAVE', delta })

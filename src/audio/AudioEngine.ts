@@ -5,6 +5,7 @@ import {
   resolveCatalogInstrument,
   TimbreProfile,
 } from './instrumentCatalog';
+import { synthesizeKendhangStroke } from './kendangSynth';
 
 export type ArticulationType =
   | 'normal'
@@ -458,19 +459,19 @@ export class UniversalScoreAudioEngine {
       case 'gamelan_bronze':
         return new Tone.PolySynth(Tone.FMSynth, {
           harmonicity: 2.756,
-          modulationIndex: 4.8,
+          modulationIndex: 5.2,
           oscillator: { type: 'sine' },
-          envelope: { attack: 0.004, decay: 1.9, sustain: 0.04, release: 1.6 },
-          modulationEnvelope: { attack: 0.005, decay: 0.5, sustain: 0, release: 0.4 },
+          envelope: { attack: 0.003, decay: 2.6, sustain: 0.06, release: 2.1 },
+          modulationEnvelope: { attack: 0.004, decay: 0.7, sustain: 0, release: 0.6 },
         }).connect(connectTo);
 
       case 'gamelan_gong':
         return new Tone.PolySynth(Tone.FMSynth, {
           harmonicity: 1.414,
-          modulationIndex: 3.5,
+          modulationIndex: 4.5,
           oscillator: { type: 'sine' },
-          envelope: { attack: 0.02, decay: 4.5, sustain: 0.08, release: 3.5 },
-          modulationEnvelope: { attack: 0.05, decay: 1.5, sustain: 0.05, release: 1.5 },
+          envelope: { attack: 0.015, decay: 6.0, sustain: 0.12, release: 5.0 },
+          modulationEnvelope: { attack: 0.04, decay: 2.2, sustain: 0.08, release: 2.0 },
         }).connect(connectTo);
 
       case 'wood_percussion':
@@ -546,6 +547,17 @@ export class UniversalScoreAudioEngine {
       this.samplers
         .get(inst.id)!
         .triggerAttackRelease(freq, expr.effectiveDurationSec, now, expr.effectiveVelocity);
+    } else if (expr.effectiveProfile === 'membrane_drum') {
+      const rawCtx = Tone.getContext().rawContext as AudioContext;
+      const drumBus = rawCtx.createGain();
+      drumBus.gain.value = 0.88;
+      Tone.connect(drumBus, this.roomReverb ?? Tone.getDestination());
+      synthesizeKendhangStroke(rawCtx, drumBus, {
+        kode: 'dhah',
+        instrumentId: inst.id,
+        startTime: now + 0.005,
+        velocity: expr.effectiveVelocity,
+      });
     } else {
       const synth = this.profileSynths.get(expr.effectiveProfile);
       synth?.triggerAttackRelease(
@@ -599,9 +611,25 @@ export class UniversalScoreAudioEngine {
     ) => {
       if (useSampler && this.samplers.has(inst.id)) {
         this.samplers.get(inst.id)!.triggerAttackRelease(freq, dur, at, vel);
+      } else if (profile === 'membrane_drum') {
+        const rawCtx = Tone.getContext().rawContext as AudioContext;
+        const drumBus = rawCtx.createGain();
+        drumBus.gain.value = 0.88;
+        Tone.connect(drumBus, this.roomReverb ?? Tone.getDestination());
+        synthesizeKendhangStroke(rawCtx, drumBus, {
+          kode: 'dhah',
+          instrumentId: inst.id,
+          startTime: at,
+          velocity: vel,
+        });
       } else {
         const synth = this.profileSynths.get(profile);
         synth?.triggerAttackRelease(freq, dur, at, vel);
+        // Efek ombak (acoustic beating) khas Gamelan Jawa untuk instrumen perunggu
+        if (profile === 'gamelan_bronze' && !useSampler) {
+          const ombakFreq = freq * Math.pow(2, 3.8 / 1200);
+          synth?.triggerAttackRelease(ombakFreq, dur * 0.95, at, vel * 0.82);
+        }
       }
     };
 

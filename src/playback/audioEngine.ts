@@ -11,6 +11,7 @@ import { PlaybackEvent, PlaybackPlan } from './scheduler';
 import { sharedWebMidiOutput } from './webMidiOutput';
 import { ArticulationType, universalAudioEngine } from '../audio/AudioEngine';
 import { resolveCatalogInstrument } from '../audio/instrumentCatalog';
+import { synthesizeKendhangStroke } from '../audio/kendangSynth';
 
 export const DEFAULT_CHANNEL_CONFIG: MixerChannelState = {
   volume: 0.82,
@@ -190,7 +191,8 @@ export class GamelanAudioEngine {
     mods: string[] = [],
     instrument: InstrumentType = 'balungan',
     catalogInstrumentId?: string,
-    articulation: ArticulationType = 'normal'
+    articulation: ArticulationType = 'normal',
+    kendhangKode?: string
   ): void {
     const ctx = this.ensureContext();
     if (!this.masterGain) return;
@@ -206,6 +208,7 @@ export class GamelanAudioEngine {
       gmProgram: cat.gmProgram,
       isPercussion: cat.isPercussion,
       percussionMidiNote: cat.percussionMidiNote,
+      kendhangKode,
       isGong: mods.includes('G') || mods.includes('S0') || mods.includes('S9') || mods.includes('SG'),
       isKenong: mods.includes('N') || mods.includes('SJ'),
       isKempul: mods.includes('P'),
@@ -445,34 +448,27 @@ export class GamelanAudioEngine {
       return;
     }
 
-    // Perkusi & Kendhang Nusantara
+    // Perkusi & Kendhang Nusantara (sintesis fisik membran kulit & resonansi kayu)
     if (
       ev.isPercussion ||
       family.startsWith('percussion_') ||
       ev.instrument === 'kendhangan'
     ) {
       const kode = (ev.kendhangKode ?? 'dhah').toLowerCase();
-      const isMetallic = family === 'percussion_metallic' || kode.includes('kecrek') || kode.includes('ceng');
-      const isLow =
-        family === 'percussion_membrane_low' ||
-        kode.includes('dhah') ||
-        kode.includes('dhang') ||
-        kode.includes('thung') ||
-        kode.includes('dlong');
-      const baseF = isMetallic ? 680 : isLow ? 86 : kode.includes('tak') || kode.includes('ket') ? 320 : 175;
-      const dur = isMetallic ? 0.12 : isLow ? 0.44 : 0.16;
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      osc.type = isMetallic ? 'square' : isLow ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(baseF * 1.45, startTime);
-      osc.frequency.exponentialRampToValueAtTime(baseF * 0.72, startTime + dur * 0.6);
-      env.gain.setValueAtTime(0.0001, startTime);
-      env.gain.linearRampToValueAtTime(isMetallic ? 0.25 : 0.55, startTime + 0.005);
-      env.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
-      osc.connect(env);
-      env.connect(trackGain);
-      osc.start(startTime);
-      osc.stop(startTime + dur + 0.02);
+      const isMetallic =
+        family === 'percussion_metallic' || kode.includes('kecrek') || kode.includes('ceng');
+      const hitVel = Math.max(
+        0.2,
+        Math.min(1.15, (ev.gainMultiplier ?? 1) * (ev.articulation === 'accent' ? 1.2 : 0.92))
+      );
+      synthesizeKendhangStroke(ctx, trackGain, {
+        kode,
+        instrumentId: ev.catalogInstrumentId ?? ev.instrument,
+        timbreFamily: family,
+        startTime,
+        velocity: hitVel,
+        isMetallic,
+      });
       return;
     }
 
