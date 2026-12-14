@@ -69,6 +69,10 @@ export function getFirebaseAuthorizedDomainsUrl(): string {
   return `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
 }
 
+export function getGoogleOAuthAudienceUrl(): string {
+  return `https://console.cloud.google.com/auth/audience?project=${firebaseConfig.projectId}`;
+}
+
 export function getCurrentHostname(): string {
   if (typeof window === 'undefined') return '';
   return window.location.hostname || '';
@@ -388,38 +392,46 @@ export async function signInWithGoogleGis(): Promise<GoogleSignInOutcome> {
 }
 
 export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
-  if (shouldPreferGisFallback()) {
-    return signInWithGoogleGis();
-  }
-
   const auth = getFirebaseAuth();
   const provider = buildGoogleDriveProvider();
-  try {
-    const cred = await signInWithPopup(auth, provider);
-    const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
-    if (oauthCred?.accessToken) {
-      cachedDriveAccessToken = oauthCred.accessToken;
-    }
-    const session: CachedVerifiedSession = {
-      uid: cred.user.uid,
-      email: cred.user.email,
-      displayName: cred.user.displayName,
-      photoURL: cred.user.photoURL,
-      emailVerified: true,
-      authMethod: 'firebase',
-      cachedAt: new Date().toISOString(),
-    };
-    if (cred.user.emailVerified) {
-      saveVerifiedSessionCache(cred.user);
-    }
-    return { user: cred.user, session };
-  } catch (err) {
-    if (shouldFallbackToGis(err)) {
-      markHostRequiresGisFallback();
-      return signInWithGoogleGis();
-    }
-    throw err;
+  const cred = await signInWithPopup(auth, provider);
+  const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+  if (oauthCred?.accessToken) {
+    cachedDriveAccessToken = oauthCred.accessToken;
   }
+  const session: CachedVerifiedSession = {
+    uid: cred.user.uid,
+    email: cred.user.email,
+    displayName: cred.user.displayName,
+    photoURL: cred.user.photoURL,
+    emailVerified: true,
+    authMethod: 'firebase',
+    cachedAt: new Date().toISOString(),
+  };
+  if (cred.user.emailVerified) {
+    saveVerifiedSessionCache(cred.user);
+  }
+  return { user: cred.user, session };
+}
+
+export async function signInWithGoogleBasic(): Promise<GoogleSignInOutcome> {
+  const auth = getFirebaseAuth();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const cred = await signInWithPopup(auth, provider);
+  const session: CachedVerifiedSession = {
+    uid: cred.user.uid,
+    email: cred.user.email,
+    displayName: cred.user.displayName,
+    photoURL: cred.user.photoURL,
+    emailVerified: true,
+    authMethod: 'firebase',
+    cachedAt: new Date().toISOString(),
+  };
+  if (cred.user.emailVerified) {
+    saveVerifiedSessionCache(cred.user);
+  }
+  return { user: cred.user, session };
 }
 
 export async function signInWithGoogleRedirect(): Promise<void> {
@@ -443,39 +455,20 @@ export async function completeGoogleRedirectSignIn(): Promise<User | null> {
 }
 
 export async function connectGoogleDrive(user: User | null): Promise<string | null> {
-  const cachedSess = loadVerifiedSessionCache();
-  if (shouldPreferGisFallback() || !user || cachedSess?.authMethod === 'google_gis') {
-    const accessToken = await requestGisAccessToken(
-      GOOGLE_IDENTITY_SCOPES,
-      cachedSess?.email ? '' : 'select_account'
-    );
-    cachedDriveAccessToken = accessToken;
-    if (!cachedSess || cachedSess.authMethod === 'google_gis') {
-      await fetchGoogleUserInfo(accessToken).catch(() => null);
-    }
+  if (!user) {
+    await signInWithGoogle();
     return cachedDriveAccessToken;
   }
-
   const provider = buildGoogleDriveProvider();
-  try {
-    const hasGoogle = user.providerData.some((p) => p.providerId === 'google.com');
-    const result = hasGoogle
-      ? await reauthenticateWithPopup(user, provider)
-      : await linkWithPopup(user, provider);
-    const oauthCred = GoogleAuthProvider.credentialFromResult(result);
-    if (oauthCred?.accessToken) {
-      cachedDriveAccessToken = oauthCred.accessToken;
-    }
-    return cachedDriveAccessToken;
-  } catch (err) {
-    if (shouldFallbackToGis(err)) {
-      markHostRequiresGisFallback();
-      const accessToken = await requestGisAccessToken(GOOGLE_IDENTITY_SCOPES, 'select_account');
-      cachedDriveAccessToken = accessToken;
-      return cachedDriveAccessToken;
-    }
-    throw err;
+  const hasGoogle = user.providerData.some((p) => p.providerId === 'google.com');
+  const result = hasGoogle
+    ? await reauthenticateWithPopup(user, provider)
+    : await linkWithPopup(user, provider);
+  const oauthCred = GoogleAuthProvider.credentialFromResult(result);
+  if (oauthCred?.accessToken) {
+    cachedDriveAccessToken = oauthCred.accessToken;
   }
+  return cachedDriveAccessToken;
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {
@@ -585,11 +578,15 @@ export function formatFirebaseAuthError(
 ): string {
   const raw = error instanceof Error ? error.message : String(error ?? '');
   const code = extractFirebaseAuthCode(error);
+  const activeHost = getCurrentHostname();
 
   switch (code) {
     case 'auth/operation-not-allowed':
+      return `Masuk dengan Google belum diaktifkan pada proyek Firebase "${firebaseConfig.projectId}".`;
     case 'auth/unauthorized-domain':
-      return 'Koneksi masuk Google perlu dibuka ulang. Klik tombol Masuk dengan Google sekali lagi.';
+      return activeHost
+        ? `Domain "${activeHost}" belum terdaftar di Authorized domains proyek Firebase "${firebaseConfig.projectId}".`
+        : `Domain ini belum terdaftar di Authorized domains proyek Firebase "${firebaseConfig.projectId}".`;
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
@@ -603,7 +600,7 @@ export function formatFirebaseAuthError(
     case 'auth/popup-closed-by-user':
       return 'Jendela masuk Google ditutup sebelum proses selesai.';
     case 'auth/popup-blocked':
-      return 'Jendela masuk Google diblokir peramban. Silakan izinkan popup atau klik tombol Masuk dengan Google sekali lagi.';
+      return 'Jendela masuk Google diblokir peramban. Silakan izinkan popup atau klik tombol Lanjutkan Masuk Tanpa Popup di bawah.';
     case 'auth/too-many-requests':
       return 'Terlalu banyak percobaan. Tunggu beberapa saat sebelum mencoba lagi.';
     case 'auth/network-request-failed':
