@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react';
-import { ArrowLeft, CheckCircle2, Copy, Sparkles, Upload } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, CheckCircle2, Copy, Sparkles } from 'lucide-react';
 import { ALL_SYMBOLS_LOOKUP, KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
 
 interface FontTestViewProps {
@@ -7,7 +7,6 @@ interface FontTestViewProps {
   useNativeFont: boolean;
   enableSs01: boolean;
   onToggleSs01: (val: boolean) => void;
-  onUploadFontFiles?: (files: FileList) => void;
   onBack: () => void;
 }
 
@@ -16,10 +15,8 @@ export function FontTestView({
   useNativeFont,
   enableSs01,
   onToggleSs01,
-  onUploadFontFiles,
   onBack,
 }: FontTestViewProps) {
-  const fileRef = useRef<HTMLInputElement>(null);
   const [customText, setCustomText] = useState('=2 n6 p5 g3 )6 j35 k.12 l3561');
   const [copied, setCopied] = useState(false);
 
@@ -58,30 +55,6 @@ export function FontTestView({
           <span>Kembali</span>
         </button>
         <div className="flex flex-wrap items-center gap-3">
-          {onUploadFontFiles && (
-            <>
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90"
-              >
-                <Upload className="w-4 h-4" />
-                <span>Unggah Font (.ttf)</span>
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  if (e.target.files && e.target.files.length > 0) {
-                    onUploadFontFiles(e.target.files);
-                  }
-                  e.target.value = '';
-                }}
-              />
-            </>
-          )}
           <label className="inline-flex items-center gap-2 font-medium min-h-[40px]">
             <input
               type="checkbox"
@@ -144,18 +117,12 @@ export function FontTestView({
           <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F3EFE8]">
             Uji Karakter &amp; Ligatur Standar Kridhamardawa
           </h2>
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
-              nativeFontLoaded && useNativeFont
-                ? 'bg-[#15803D]/15 text-[#15803D] dark:text-[#7CC79A]'
-                : 'bg-[#B45309]/15 text-[#B45309] dark:text-[#F0C070]'
-            }`}
-          >
-            {nativeFontLoaded && useNativeFont && <CheckCircle2 className="w-3.5 h-3.5" />}
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#15803D]/15 text-[#15803D] dark:text-[#7CC79A]">
+            <CheckCircle2 className="w-3.5 h-3.5" />
             <span>
               {nativeFontLoaded && useNativeFont
-                ? 'Font Kridhamardawa Aktif'
-                : 'Font Belum Terpasang — Klik Unggah Font (.ttf)'}
+                ? 'Font Sistem Kridhamardawa Aktif'
+                : 'Renderer Vektor Notasi Bawaan Aktif'}
             </span>
           </span>
         </div>

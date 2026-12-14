@@ -27,7 +27,6 @@ interface DownloadCenterModalProps {
   motifsCount: number;
   snapshotsCount: number;
   perangkatCount: number;
-  installedFontsCount: number;
   studioState?: {
     scores: Score[];
     customPacks: CustomNotationPack[];
@@ -52,7 +51,6 @@ export function DownloadCenterModal({
   motifsCount,
   snapshotsCount,
   perangkatCount,
-  installedFontsCount,
   studioState,
   onRestoreStudioArchive,
   onNotify,
@@ -231,13 +229,12 @@ export function DownloadCenterModal({
               <HardDriveDownload className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
               <span>Cadangan Terpadu Ruang Kerja (.json)</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
               {[
                 ['Partitur', projectsCount],
                 ['Motif', motifsCount],
                 ['Snapshot', snapshotsCount],
                 ['Embat', perangkatCount],
-                ['Font .ttf', installedFontsCount],
               ].map(([lbl, cnt]) => (
                 <div
                   key={String(lbl)}

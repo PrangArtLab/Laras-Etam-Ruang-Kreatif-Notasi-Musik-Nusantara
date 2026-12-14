@@ -396,12 +396,9 @@ export async function signInWithGoogleGis(): Promise<GoogleSignInOutcome> {
 
 export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
   const auth = getFirebaseAuth();
-  const provider = buildGoogleDriveProvider();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
   const cred = await signInWithPopup(auth, provider);
-  const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
-  if (oauthCred?.accessToken) {
-    cachedDriveAccessToken = oauthCred.accessToken;
-  }
   const session: CachedVerifiedSession = {
     uid: cred.user.uid,
     email: cred.user.email,
@@ -439,7 +436,8 @@ export async function signInWithGoogleBasic(): Promise<GoogleSignInOutcome> {
 
 export async function signInWithGoogleRedirect(): Promise<void> {
   const auth = getFirebaseAuth();
-  const provider = buildGoogleDriveProvider();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
   await signInWithRedirect(auth, provider);
 }
 

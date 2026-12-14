@@ -5,16 +5,13 @@ import {
   ClipboardPaste,
   Download,
   FilePlus2,
-  FileType2,
   FolderOpen,
   HardDrive,
   Music2,
   Plus,
-  RefreshCw,
   Search,
   Settings,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import { Laras, NotationMode, Score } from '../model/types';
 import { formatScoreSummaryMeta } from '../model/notationContext';
@@ -24,19 +21,7 @@ import { PWAInstallButton } from './PWAInstallAndOffline';
 interface HomeProjectsViewProps {
   currentScoreId: string;
   projects: Score[];
-  isLoading: boolean;
-  loadError: string | null;
-  dirtyProjectIds?: string[];
-  driveConnected?: boolean;
-  driveFolderUrl?: string | null;
-  driveFolderName?: string | null;
-  driveSyncMode?: 'auto' | 'manual';
   isOnline?: boolean;
-  isSyncing?: boolean;
-  onSyncNow?: () => void;
-  onConnectDrive?: () => void;
-  onChangeDriveSyncMode?: (mode: 'auto' | 'manual') => void;
-  onRetryLoad: () => void;
   onOpenScore: (score: Score) => void;
   onDeleteProject: (id: string) => void;
   onOpenLocalFileSystem: () => void;
@@ -46,26 +31,12 @@ interface HomeProjectsViewProps {
   onGoToAccount: () => void;
   onOpenDownloadCenter: () => void;
   onOpenQuickStart: () => void;
-  nativeFontLoaded?: boolean;
-  onUploadFontFiles?: (files: FileList) => void;
 }
 
 export function HomeProjectsView({
   currentScoreId,
   projects,
-  isLoading,
-  loadError,
-  dirtyProjectIds = [],
-  driveConnected = false,
-  driveFolderUrl = null,
-  driveFolderName = 'Laras Etam',
-  driveSyncMode = 'auto',
   isOnline = true,
-  isSyncing = false,
-  onSyncNow,
-  onConnectDrive,
-  onChangeDriveSyncMode,
-  onRetryLoad,
   onOpenScore,
   onDeleteProject,
   onOpenLocalFileSystem,
@@ -75,8 +46,6 @@ export function HomeProjectsView({
   onGoToAccount,
   onOpenDownloadCenter,
   onOpenQuickStart,
-  nativeFontLoaded = true,
-  onUploadFontFiles,
 }: HomeProjectsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterNotasi, setFilterNotasi] = useState<'semua' | NotationMode>('semua');
@@ -85,7 +54,6 @@ export function HomeProjectsView({
   const [openMenuOpen, setOpenMenuOpen] = useState(false);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const midiInputRef = useRef<HTMLInputElement>(null);
-  const fontInputRef = useRef<HTMLInputElement>(null);
   const openMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -255,85 +223,28 @@ export function HomeProjectsView({
 
           <div className="flex flex-col items-end gap-2.5 text-right text-xs">
             <div className="flex items-center gap-1.5 font-medium text-[#0F172A] dark:text-[#F3EFE8]">
-              {driveConnected ? (
+              {isOnline ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
-                  <span>
-                    Drive &ldquo;{driveFolderName || 'Laras Etam'}&rdquo; ·{' '}
-                    {driveSyncMode === 'auto' ? 'Otomatis' : 'Manual'}
-                  </span>
+                  <span>Tersimpan Otomatis di Perangkat</span>
                 </>
               ) : (
                 <>
                   <HardDrive className="w-3.5 h-3.5 text-[#526075] dark:text-[#AEA598] shrink-0" />
-                  <span>
-                    Lokal Aktif · Drive {driveSyncMode === 'auto' ? 'Otomatis' : 'Manual'}
-                  </span>
+                  <span>Mode Luring · Tersimpan di Perangkat</span>
                 </>
               )}
             </div>
 
-            {onChangeDriveSyncMode && (
-              <div
-                role="group"
-                aria-label="Mode sinkronisasi Google Drive"
-                className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F5F7FA] dark:bg-[#25211D] border border-[#E2E6EE] dark:border-[#322D27]"
-              >
-                <button
-                  type="button"
-                  onClick={() => onChangeDriveSyncMode('auto')}
-                  className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
-                    driveSyncMode === 'auto'
-                      ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold'
-                      : 'text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
-                  }`}
-                >
-                  Otomatis
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeDriveSyncMode('manual')}
-                  className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
-                    driveSyncMode === 'manual'
-                      ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold'
-                      : 'text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
-                  }`}
-                >
-                  Manual
-                </button>
-              </div>
-            )}
-
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {!driveConnected && onConnectDrive && isOnline ? (
-                <button
-                  type="button"
-                  onClick={onConnectDrive}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 whitespace-nowrap"
-                >
-                  <HardDrive className="w-3.5 h-3.5" />
-                  <span>Hubungkan Google Drive</span>
-                </button>
-              ) : (
-                onSyncNow &&
-                isOnline && (
-                  <button
-                    type="button"
-                    disabled={isSyncing}
-                    onClick={onSyncNow}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875] disabled:opacity-45 whitespace-nowrap"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                    <span className="font-mono-tabular">
-                      {isSyncing
-                        ? 'Menyinkron...'
-                        : dirtyProjectIds.length > 0
-                        ? `Sinkron (${dirtyProjectIds.length})`
-                        : 'Sinkron'}
-                    </span>
-                  </button>
-                )
-              )}
+              <button
+                type="button"
+                onClick={onOpenDownloadCenter}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875] whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Arsip Cadangan</span>
+              </button>
 
               <button
                 type="button"
@@ -347,88 +258,6 @@ export function HomeProjectsView({
           </div>
         </div>
       </section>
-
-      {/* Pita Cepat Unggah Font Kridhamardawa (tampil bila font belum terpasang) */}
-      {!nativeFontLoaded && onUploadFontFiles && (
-        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#18181B]/10 dark:bg-[#E2A875]/15 flex items-center justify-center shrink-0">
-              <FileType2 className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
-            </div>
-            <div className="min-w-0 space-y-0.5">
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
-                Font Kridhamardawa (.ttf) belum terpasang
-              </div>
-              <p className="text-[11px] text-[#526075] dark:text-[#AEA598]">
-                Unggah berkas <code>.ttf</code> Anda agar simbol ligatur Kepatihan tampil autentik dan tersimpan luring.
-              </p>
-            </div>
-          </div>
-          <div className="shrink-0">
-            <button
-              type="button"
-              onClick={() => fontInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 whitespace-nowrap"
-            >
-              <Upload className="w-4 h-4" />
-              <span>Unggah Font .ttf</span>
-            </button>
-            <input
-              ref={fontInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                  onUploadFontFiles(e.target.files);
-                }
-                e.target.value = '';
-              }}
-            />
-          </div>
-        </section>
-      )}
-
-      {/* Pemulihan 1-Klik Google Drive */}
-      {loadError && (
-        <section className="rounded-2xl border border-[#B45309]/35 bg-[#FFFBEB]/90 dark:bg-[#251E14] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#B45309]/12 dark:bg-[#E2A875]/15 flex items-center justify-center shrink-0">
-              <HardDrive className="w-5 h-5 text-[#B45309] dark:text-[#F0C070]" />
-            </div>
-            <div className="space-y-1 min-w-0">
-              <h2 className="text-sm font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
-                Sinkronisasi Google Drive Tertunda
-              </h2>
-              <p className="text-xs text-[#92400E] dark:text-[#F0C070] leading-relaxed">
-                {loadError} Partitur lokal Anda tetap aman dan dapat langsung dibuka di bawah ini.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {onConnectDrive && (
-              <button
-                type="button"
-                onClick={onConnectDrive}
-                disabled={!isOnline || isSyncing}
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 disabled:opacity-45 whitespace-nowrap"
-              >
-                <HardDrive className="w-3.5 h-3.5" />
-                <span>Hubungkan Ulang Drive</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onRetryLoad}
-              disabled={!isOnline || isSyncing}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs font-medium text-[#0F172A] dark:text-[#F3EFE8] hover:border-[#18181B] disabled:opacity-45 whitespace-nowrap"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>Coba Lagi</span>
-            </button>
-          </div>
-        </section>
-      )}
 
       {/* Daftar Proyek Tersimpan */}
       <section className="space-y-4">
@@ -509,16 +338,7 @@ export function HomeProjectsView({
         </div>
 
         {/* Grid Kartu Proyek */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="h-36 rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : filteredProjects.length === 0 ? (
+        {filteredProjects.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#E2E6EE] dark:border-[#322D27] bg-white/70 dark:bg-[#1A1815]/70 p-10 text-center space-y-3">
             <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
               {projects.length === 0
@@ -545,7 +365,6 @@ export function HomeProjectsView({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredProjects.map((score) => {
               const isCurrent = score.id === currentScoreId;
-              const isDirty = dirtyProjectIds.includes(score.id);
               return (
                 <div
                   key={score.id}
@@ -563,17 +382,7 @@ export function HomeProjectsView({
                       {formatScoreSummaryMeta(score)}
                     </div>
                     <div className="text-[11px] text-[#526075] dark:text-[#AEA598] flex items-center gap-1.5 pt-0.5">
-                      {isDirty ? (
-                        <span className="text-[#B45309] dark:text-[#F0C070] font-medium">
-                          Antre sinkron Drive
-                        </span>
-                      ) : driveConnected ? (
-                        <span className="text-[#15803D] dark:text-[#7CC79A] font-medium">
-                          Lokal &amp; Drive tersinkron
-                        </span>
-                      ) : (
-                        <span>Tersimpan di perangkat</span>
-                      )}
+                      <span>Tersimpan di perangkat</span>
                       {score.pengarang && (
                         <>
                           <span aria-hidden="true">·</span>

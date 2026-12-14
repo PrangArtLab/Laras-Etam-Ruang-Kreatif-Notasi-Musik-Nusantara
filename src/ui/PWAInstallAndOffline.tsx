@@ -134,7 +134,7 @@ export function PWAInstallButton({
   );
 }
 
-export function OfflineIndicator({ pendingSyncCount = 0 }: { pendingSyncCount?: number }) {
+export function OfflineIndicator() {
   const [offline, setOffline] = useState(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -159,9 +159,7 @@ export function OfflineIndicator({ pendingSyncCount = 0 }: { pendingSyncCount?: 
       className="no-print fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#B45309]/50 bg-white dark:bg-[#1E1A16] px-3 py-1.5 text-[11px] text-[#B45309] dark:text-[#F0C070] shadow-md"
     >
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
-      <span>
-        {`Mode luring aktif — partitur tersimpan lokal${pendingSyncCount > 0 ? ` (${pendingSyncCount} antre sinkron)` : ''}.`}
-      </span>
+      <span>Mode luring aktif — partitur tersimpan aman di perangkat.</span>
     </div>
   );
 }

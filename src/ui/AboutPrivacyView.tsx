@@ -45,7 +45,7 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
           <p className="text-xs text-[#526075] dark:text-[#AEA598] leading-relaxed">
             Laras Etam dikembangkan oleh <strong>PrangArt Lab + Tajau Cultural Archives</strong>{' '}
             sebagai ruang kreasi dan pengarsipan digital partitur musik Nusantara serta modern
-            dengan dukungan operasi luring penuh dan pencadangan mandiri ke Google Drive pengguna.
+            dengan penyimpanan luring penuh di perangkat dan ekspor arsip JSON portabel.
           </p>
         </div>
       </section>
@@ -69,12 +69,9 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
           {KRIDHAMARDAWA_CREDIT}
         </p>
         <p className="text-[#526075] dark:text-[#AEA598] leading-relaxed">
-          Demi menjaga integritas tabel ligatur OpenType (<code>liga</code>, <code>clig</code>,{' '}
-          <code>dlig</code>, <code>ss01</code>, <code>ss02</code>), aplikasi ini tidak
-          menyertakan berkas font terkonversi yang rusak. Anda dapat mengunggah berkas{' '}
-          <code>.ttf</code> resmi dari Karaton Ngayogyakarta Hadiningrat pada menu{' '}
-          <strong>Pengaturan</strong> (melalui menu Profil di kanan atas) untuk disimpan langsung
-          di IndexedDB perangkat Anda.
+          Laras Etam merender simbol notasi Kepatihan secara langsung menggunakan mesin vektor bawaan
+          aplikasi sehingga dapat langsung digunakan di semua perangkat tanpa perlu mengunggah berkas
+          font <code>.ttf</code> secara manual.
         </p>
         <div className="pt-2 border-t border-[#E2E6EE] dark:border-[#322D27] space-y-1">
           <h3 className="font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
@@ -102,12 +99,12 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
             masuk. Aplikasi tidak membaca atau menulis kuota basis data server untuk data musik Anda.
           </li>
           <li>
-            <strong>Penyimpanan Luring &amp; Google Drive Mandiri:</strong> Seluruh partitur
-            disimpan langsung secara luring di IndexedDB perangkat Anda dan dicadangkan mandiri ke
-            folder <strong>Laras Etam</strong> di Google Drive pribadi Anda sesuai pengaturan.
+            <strong>Penyimpanan Luring Otomatis:</strong> Seluruh partitur disimpan langsung dan
+            otomatis di penyimpanan perangkat Anda (IndexedDB) sehingga aman digunakan tanpa kendala
+            kuota atau konfigurasi eksternal.
           </li>
           <li>
-            <strong>Hak Portabilitas &amp; Penghapusan:</strong> Di halaman <strong>Profil &amp; Google Drive</strong>,
+            <strong>Hak Portabilitas &amp; Penghapusan:</strong> Di halaman <strong>Profil &amp; Arsip Akun</strong>,
             Anda dapat mengunduh arsip JSON seluruh data lokal Anda atau menghapus akun serta
             membersihkan data lokal kapan saja.
           </li>

@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
-  CheckCircle2,
   ChevronDown,
   Download,
   FileAudio,
   FileCode,
   FileText,
   FolderOpen,
-  HardDrive,
   Home,
   Info,
   LogOut,
@@ -16,12 +14,10 @@ import {
   Moon,
   Music2,
   Printer,
-  RefreshCw,
   Save,
   Settings,
   SlidersHorizontal,
   Sun,
-  Upload,
   UserCircle2,
 } from 'lucide-react';
 
@@ -57,17 +53,7 @@ interface TopBarProps {
   onOpenPrintPreview: () => void;
   onOpenDownloadCenter: () => void;
   onLogout: () => void;
-  dirtyCount?: number;
-  isSyncing?: boolean;
   isOnline?: boolean;
-  driveConnected?: boolean;
-  driveSyncMode?: 'auto' | 'manual';
-  driveFolderUrl?: string | null;
-  driveFolderName?: string | null;
-  onChangeDriveSyncMode?: (mode: 'auto' | 'manual') => void;
-  onSyncNow?: () => void;
-  nativeFontLoaded?: boolean;
-  onUploadFontFiles?: (files: FileList) => void;
 }
 
 export function TopBar({
@@ -100,24 +86,13 @@ export function TopBar({
   onOpenPrintPreview,
   onOpenDownloadCenter,
   onLogout,
-  dirtyCount = 0,
-  isSyncing = false,
   isOnline = true,
-  driveConnected = false,
-  driveSyncMode = 'auto',
-  driveFolderUrl = null,
-  driveFolderName = 'Laras Etam',
-  onChangeDriveSyncMode,
-  onSyncNow,
-  nativeFontLoaded = false,
-  onUploadFontFiles,
 }: TopBarProps) {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [hubMenuOpen, setHubMenuOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState(scoreTitle);
   const menuWrapRef = useRef<HTMLDivElement>(null);
-  const fontInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setDraftTitle(scoreTitle);
@@ -409,7 +384,7 @@ export function TopBar({
             </button>
           )}
 
-          {/* Menu Studio Terpadu (Berkas, Drive, Tema, Akun) */}
+          {/* Menu Studio Terpadu (Berkas, Tema, Akun) */}
           <div className="relative">
             <button
               type="button"
@@ -418,7 +393,7 @@ export function TopBar({
                 setExportMenuOpen(false);
               }}
               aria-expanded={hubMenuOpen}
-              aria-label="Menu Studio, Berkas, Drive, dan Akun"
+              aria-label="Menu Studio, Berkas, dan Akun"
               className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 hubMenuOpen || currentPage === 'account'
                   ? 'border-[#18181B] dark:border-[#E2A875] bg-[#EEF1F6] dark:bg-[#25211D] text-[#0F172A] dark:text-[#E2A875]'
@@ -438,11 +413,6 @@ export function TopBar({
                   </span>
                 </>
               )}
-              {dirtyCount > 0 && (
-                <span className="font-mono-tabular text-[10px] text-[#B45309] dark:text-[#F0C070]">
-                  ({dirtyCount})
-                </span>
-              )}
               <ChevronDown className="w-3 h-3 opacity-70" />
             </button>
 
@@ -456,12 +426,8 @@ export function TopBar({
                   <div className="text-[11px] text-[#526075] dark:text-[#AEA598]">
                     {!isOnline
                       ? 'Mode Luring · Tersimpan di Perangkat'
-                      : driveConnected
-                      ? `Drive "${driveFolderName || 'Laras Etam'}" · ${
-                          driveSyncMode === 'auto' ? 'Otomatis' : 'Manual'
-                        }`
                       : userVerified
-                      ? 'Penyimpanan Lokal Aktif'
+                      ? 'Penyimpanan Lokal Otomatis Aktif'
                       : 'Menunggu Verifikasi Email'}
                   </div>
                 </div>
@@ -525,73 +491,6 @@ export function TopBar({
                   </div>
                 )}
 
-                {/* Kontrol Ringkas Google Drive */}
-                {(onSyncNow || onChangeDriveSyncMode) && (
-                  <div className="space-y-1.5 pb-1.5 border-b border-[#E2E6EE] dark:border-[#322D27]">
-                    {onChangeDriveSyncMode && (
-                      <div className="grid grid-cols-2 gap-1.5 px-1">
-                        <button
-                          type="button"
-                          onClick={() => onChangeDriveSyncMode('auto')}
-                          className={`min-h-[36px] px-2.5 py-1 rounded-lg border text-center font-medium transition-colors ${
-                            driveSyncMode === 'auto'
-                              ? 'border-[#18181B] bg-[#18181B] text-white dark:border-[#E2A875] dark:bg-[#E2A875] dark:text-[#11100E] font-semibold'
-                              : 'border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
-                          }`}
-                        >
-                          Drive Otomatis
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onChangeDriveSyncMode('manual')}
-                          className={`min-h-[36px] px-2.5 py-1 rounded-lg border text-center font-medium transition-colors ${
-                            driveSyncMode === 'manual'
-                              ? 'border-[#18181B] bg-[#18181B] text-white dark:border-[#E2A875] dark:bg-[#E2A875] dark:text-[#11100E] font-semibold'
-                              : 'border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
-                          }`}
-                        >
-                          Drive Manual
-                        </button>
-                      </div>
-                    )}
-
-                    {onSyncNow && (
-                      <button
-                        type="button"
-                        disabled={!isOnline || isSyncing}
-                        onClick={() => {
-                          setHubMenuOpen(false);
-                          onSyncNow();
-                        }}
-                        className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D] disabled:opacity-45 font-semibold"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-                          <span>
-                            {driveConnected ? 'Sinkronkan Drive Sekarang' : 'Hubungkan & Sinkronkan Drive'}
-                          </span>
-                        </span>
-                        {driveConnected && isOnline && dirtyCount === 0 && (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
-                        )}
-                      </button>
-                    )}
-
-                    {driveFolderUrl && (
-                      <a
-                        href={driveFolderUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setHubMenuOpen(false)}
-                        className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
-                      >
-                        <HardDrive className="w-4 h-4" />
-                        <span>Buka Folder di Google Drive</span>
-                      </a>
-                    )}
-                  </div>
-                )}
-
                 {/* Navigasi Pengaturan, Tema, Tentang, & Akun */}
                 <div className="space-y-0.5">
                   {currentPage === 'editor' && (
@@ -618,27 +517,8 @@ export function TopBar({
                     className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
                   >
                     <UserCircle2 className="w-4 h-4" />
-                    <span>Akun &amp; Kelola Folder Drive</span>
+                    <span>Akun &amp; Arsip Data</span>
                   </button>
-
-                  {onUploadFontFiles && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setHubMenuOpen(false);
-                        fontInputRef.current?.click();
-                      }}
-                      className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Upload className="w-4 h-4" />
-                        <span>Unggah Font (.ttf)</span>
-                      </span>
-                      {nativeFontLoaded && (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
-                      )}
-                    </button>
-                  )}
 
                   <button
                     type="button"
@@ -649,7 +529,7 @@ export function TopBar({
                     className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
                   >
                     <Settings className="w-4 h-4" />
-                    <span>Pengaturan &amp; Font Kridhamardawa</span>
+                    <span>Pengaturan Studio</span>
                   </button>
 
                   <button
@@ -673,7 +553,7 @@ export function TopBar({
                     className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg text-left flex items-center gap-2.5 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
                   >
                     <Info className="w-4 h-4" />
-                    <span>Tentang, Kredit &amp; Uji Font</span>
+                    <span>Tentang &amp; Kredit</span>
                   </button>
                 </div>
 
@@ -695,21 +575,6 @@ export function TopBar({
           </div>
         </div>
       </div>
-
-      {onUploadFontFiles && (
-        <input
-          ref={fontInputRef}
-          type="file"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            if (e.target.files && e.target.files.length > 0) {
-              onUploadFontFiles(e.target.files);
-            }
-            e.target.value = '';
-          }}
-        />
-      )}
     </header>
   );
 }

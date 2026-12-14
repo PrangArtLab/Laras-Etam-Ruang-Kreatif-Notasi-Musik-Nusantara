@@ -57,10 +57,7 @@ import {
   loadBundledFontsFromPublic,
   loadSavedFontsFromDb,
   registerFontBufferInBrowser,
-  saveFontToDb,
   StoredFontRecord,
-  uploadFontFilesToDb,
-  validateFontArrayBuffer,
 } from './notasi/fontLoader';
 import { connectWebMidiInput, parseMidiBufferToGatras } from './notasi/midiImport';
 import { getNoteFrequency } from './notasi/tuning';
@@ -74,14 +71,12 @@ import {
 import { filterSafeMacroStep, replayMacroOnSelection, SavedMacro } from './editor/macros';
 import {
   clearGuestProjects,
-  clearProjectDirty,
   deleteSavedProject,
   deleteScoreSnapshot,
   FloatingPadState,
   getLastActiveProjectId,
   hasCompletedTour,
   hydrateWorkspaceFromIdb,
-  loadDirtyProjectIds,
   loadFloatingPadState,
   loadPerangkatProfiles,
   loadSavedMotifs,
@@ -90,7 +85,6 @@ import {
   loadSavedTuning,
   loadScoreSnapshots,
   loadSymbolFavorites,
-  markProjectDirty,
   markTourCompleted,
   saveFloatingPadState,
   saveMotifs,
@@ -101,7 +95,6 @@ import {
   saveTuning,
   upsertProject,
 } from './editor/storage';
-import { idbGetAllProjects } from './editor/localDb';
 import {
   FilePickerHandle,
   openLocalScoreFile,
@@ -109,36 +102,12 @@ import {
 } from './editor/localFileBridge';
 import {
   CachedVerifiedSession,
-  clearCachedDriveAccessToken,
   completeGoogleRedirectSignIn,
-  connectGoogleDrive,
-  formatFirebaseAuthError,
-  getCachedDriveAccessToken,
   hydrateVerifiedSessionCache,
   loadVerifiedSessionCache,
   logoutUser,
   subscribeAuthState,
 } from './account/authService';
-import {
-  clearDriveFolderCache,
-  createDriveScoreFile,
-  deleteDriveScoreFile,
-  downloadDriveFontBuffer,
-  downloadDriveScore,
-  DRIVE_FOLDER_NAME,
-  DriveApiError,
-  DriveScoreFileMeta,
-  DriveSyncMode,
-  DriveUserSetup,
-  ensureLarasEtamFolder,
-  hydrateDriveUserSetup,
-  listDriveFontFiles,
-  listDriveScores,
-  loadDriveUserSetup,
-  saveDriveUserSetup,
-  updateDriveScoreFile,
-  uploadDriveFontFile,
-} from './account/googleDriveStore';
 import { buildPlaybackPlan, LoopMode } from './playback/scheduler';
 import {
   DEFAULT_MIXER_STATE,
@@ -193,8 +162,6 @@ import {
   ClipboardImportModal,
   CommandItem,
   CommandSearchModal,
-  DriveConfirmModal,
-  DriveConfirmPending,
   FindReplaceModal,
   GotoGatraModal,
   InsertTextModal,
@@ -405,30 +372,8 @@ export default function App() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [guestProjects, setGuestProjects] = useState<Score[]>(() => loadSavedProjects());
-  const [dirtyProjectIds, setDirtyProjectIds] = useState<string[]>(() => loadDirtyProjectIds());
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
-  const autoSyncedUidRef = useRef<string | null>(null);
-  const syncInFlightRef = useRef<boolean>(false);
   const skipNextAutoSaveRef = useRef<boolean>(false);
   const lastLocalEditMsRef = useRef<number>(0);
-
-  // Google Drive Folder "Laras Etam" & Setup Wajib Pasca Login Pertama
-  const initialSessionUid = user?.uid ?? cachedSession?.uid ?? null;
-  const [driveSetup, setDriveSetup] = useState<DriveUserSetup | null>(() =>
-    initialSessionUid ? loadDriveUserSetup(initialSessionUid) : null
-  );
-  const [driveSetupLoaded, setDriveSetupLoaded] = useState<boolean>(() =>
-    initialSessionUid ? Boolean(loadDriveUserSetup(initialSessionUid)) : true
-  );
-  const [driveConnected, setDriveConnected] = useState<boolean>(() =>
-    Boolean(getCachedDriveAccessToken())
-  );
-  const [driveFolderId, setDriveFolderId] = useState<string | null>(null);
-  const [driveFolderUrl, setDriveFolderUrl] = useState<string | null>(null);
-  const [driveFilesByScoreId, setDriveFilesByScoreId] = useState<Record<string, DriveScoreFileMeta>>({});
-  const [driveConfirmPending, setDriveConfirmPending] = useState<DriveConfirmPending | null>(null);
-  const [driveConfirmBusy, setDriveConfirmBusy] = useState(false);
 
   // Pengukuran viewport untuk zoom Pas Lebar / Pas Halaman & adaptasi layar sempit
   const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({
@@ -518,7 +463,6 @@ export default function App() {
   );
   const isOfflineVerified = Boolean(!user && !isOnline && cachedSession?.emailVerified);
   const isSessionAuthorized = Boolean(isAuthVerified || isGisVerified || isOfflineVerified);
-  const activeSessionUid = user?.uid ?? cachedSession?.uid ?? null;
   const projectsForHome = useMemo(() => dedupeScoresById(guestProjects), [guestProjects]);
 
   const activeSectionNotasi = score.bagian[activeCell.bagianIdx]?.notasi;
@@ -711,11 +655,6 @@ export default function App() {
     const onOffline = () => setIsOnline(false);
     const onSessionCleared = () => {
       setCachedSession(null);
-      setDriveConnected(false);
-      setDriveFolderId(null);
-      setDriveFolderUrl(null);
-      setDriveFilesByScoreId({});
-      clearDriveFolderCache();
     };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -792,104 +731,17 @@ export default function App() {
         type: 'SET_TOAST',
         toast: {
           type: 'info',
-          message: 'Aplikasi menggunakan penyimpanan luring & Google Drive pribadi Anda.',
+          message: 'Aplikasi menggunakan penyimpanan luring otomatis di perangkat Anda.',
         },
       });
     }
   }, []);
 
-  // Hidrasi pengaturan Google Drive otomatis per pengguna setelah masuk (tanpa layar setup)
+  // Langganan Firebase Auth ONLY (zero Firestore, zero Drive scope errors)
   useEffect(() => {
-    if (!activeSessionUid) {
-      setDriveSetup(null);
-      setDriveSetupLoaded(true);
-      return;
-    }
-    const sync = loadDriveUserSetup(activeSessionUid);
-    if (sync) {
-      setDriveSetup(sync);
-      if (sync.folderId) setDriveFolderId(sync.folderId);
-      if (sync.folderUrl) setDriveFolderUrl(sync.folderUrl);
-      setDriveSetupLoaded(true);
-      return;
-    }
-    let cancelled = false;
-    setDriveSetupLoaded(false);
-    void hydrateDriveUserSetup(activeSessionUid).then((res) => {
-      if (cancelled) return;
-      if (res) {
-        setDriveSetup(res);
-        if (res.folderId) setDriveFolderId(res.folderId);
-        if (res.folderUrl) setDriveFolderUrl(res.folderUrl);
-      } else {
-        const defaultSetup: DriveUserSetup = {
-          uid: activeSessionUid,
-          configuredAt: new Date().toISOString(),
-          folderName: DRIVE_FOLDER_NAME,
-          syncMode: 'auto',
-          deferredOffline: false,
-        };
-        saveDriveUserSetup(activeSessionUid, defaultSetup);
-        setDriveSetup(defaultSetup);
-      }
-      setDriveSetupLoaded(true);
+    void completeGoogleRedirectSignIn().catch(() => {
+      // Error detail ditangani di AuthGateView saat belum masuk
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeSessionUid]);
-
-  // Alur 1-klik otomatis: siapkan folder "Laras Etam" di Google Drive secara diam-diam saat token aktif
-  useEffect(() => {
-    const token = getCachedDriveAccessToken();
-    if (!activeSessionUid || !driveSetupLoaded || !isOnline || !token) return;
-    if (driveSetup?.folderId) return;
-    let cancelled = false;
-    void ensureLarasEtamFolder(token)
-      .then((folder) => {
-        if (cancelled) return;
-        const resolvedUrl =
-          folder.webViewLink ?? `https://drive.google.com/drive/folders/${folder.folderId}`;
-        const nextSetup: DriveUserSetup = {
-          uid: activeSessionUid,
-          configuredAt: driveSetup?.configuredAt ?? new Date().toISOString(),
-          folderName: folder.folderName || DRIVE_FOLDER_NAME,
-          folderId: folder.folderId,
-          folderUrl: resolvedUrl,
-          syncMode: driveSetup?.syncMode ?? 'auto',
-          deferredOffline: false,
-        };
-        saveDriveUserSetup(activeSessionUid, nextSetup);
-        setDriveSetup(nextSetup);
-        setDriveFolderId(folder.folderId);
-        setDriveFolderUrl(resolvedUrl);
-        setWorkspaceError(null);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        if (err instanceof DriveApiError && (err.status === 401 || err.status === 403)) {
-          clearCachedDriveAccessToken();
-          clearDriveFolderCache();
-          setDriveConnected(false);
-          setWorkspaceError(err.message);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeSessionUid, driveSetupLoaded, driveSetup, isOnline, driveConnected]);
-
-  // Langganan Firebase Auth ONLY (zero Firestore) + tangkap token Google Drive
-  useEffect(() => {
-    void completeGoogleRedirectSignIn()
-      .then((redirectUser) => {
-        if (redirectUser?.emailVerified) {
-          setDriveConnected(Boolean(getCachedDriveAccessToken()));
-        }
-      })
-      .catch(() => {
-        // Error detail ditangani di AuthGateView saat belum masuk
-      });
 
     const unsub = subscribeAuthState((u) => {
       setUser(u);
@@ -901,9 +753,9 @@ export default function App() {
           displayName: u.displayName,
           photoURL: u.photoURL,
           emailVerified: true,
+          authMethod: 'firebase',
           cachedAt: new Date().toISOString(),
         });
-        setDriveConnected(Boolean(getCachedDriveAccessToken()));
       }
       if (u && !wasSignedInRef.current) {
         wasSignedInRef.current = true;
@@ -911,432 +763,10 @@ export default function App() {
         setUnauthView('login');
       } else if (!u) {
         wasSignedInRef.current = false;
-        autoSyncedUidRef.current = null;
       }
     });
     return () => unsub();
   }, []);
-
-  // Sinkronisasi 100% Lokal (IndexedDB/localStorage) + Google Drive Folder "Laras Etam" (Nol Firestore)
-  const syncWorkspaceNow = useCallback(
-    async (
-      explicitUser?: User | null,
-      opts?: { silent?: boolean; promptOverwrite?: boolean; folderIdOverride?: string | null }
-    ) => {
-      const activeUser = explicitUser ?? user;
-      const onlineNow = typeof navigator === 'undefined' ? true : navigator.onLine;
-      if (!onlineNow) {
-        if (!opts?.silent) {
-          rawDispatch({
-            type: 'SET_TOAST',
-            toast: {
-              type: 'info',
-              message: 'Perangkat sedang luring. Semua partitur tersimpan aman secara lokal di perangkat.',
-            },
-          });
-        }
-        return;
-      }
-
-      let driveToken = getCachedDriveAccessToken();
-      if (!driveToken) {
-        if (!opts?.silent) {
-          try {
-            driveToken = await connectGoogleDrive(activeUser ?? null);
-          } catch (err) {
-            clearCachedDriveAccessToken();
-            setDriveConnected(false);
-            rawDispatch({
-              type: 'SET_TOAST',
-              toast: {
-                type: 'warning',
-                message: formatFirebaseAuthError(
-                  err,
-                  'Akses Google Drive belum tersambung. Klik Hubungkan Google Drive untuk menyinkronkan ke folder "Laras Etam".'
-                ),
-              },
-            });
-            return;
-          }
-        }
-        if (!driveToken) return;
-      }
-
-      if (syncInFlightRef.current) return;
-      syncInFlightRef.current = true;
-      setIsSyncing(true);
-      setWorkspaceError(null);
-
-      try {
-        // 1. Kumpulkan seluruh partitur dari IndexedDB & localStorage
-        const idbList = await idbGetAllProjects();
-        const lsList = loadSavedProjects();
-        const localMap = new Map<string, Score>();
-        lsList.forEach((p) => localMap.set(p.id, p));
-        idbList.forEach((p) => localMap.set(p.id, p));
-        localMap.set(score.id, score);
-
-        // 2. Pastikan folder tujuan ("Laras Etam" atau folder tautan pengguna) tersedia
-        const latestSetup = activeSessionUid ? loadDriveUserSetup(activeSessionUid) : null;
-        const targetFolderId =
-          opts?.folderIdOverride !== undefined
-            ? opts.folderIdOverride ?? undefined
-            : latestSetup?.folderId ?? driveSetup?.folderId;
-        const folder = await ensureLarasEtamFolder(driveToken, targetFolderId);
-        setDriveConnected(true);
-        setDriveFolderId(folder.folderId);
-        const resolvedFolderUrl =
-          folder.webViewLink ?? `https://drive.google.com/drive/folders/${folder.folderId}`;
-        setDriveFolderUrl(resolvedFolderUrl);
-
-        if (activeSessionUid && driveSetup && (!driveSetup.folderId || driveSetup.deferredOffline)) {
-          const updatedSetup: DriveUserSetup = {
-            ...driveSetup,
-            folderName: folder.folderName || driveSetup.folderName || DRIVE_FOLDER_NAME,
-            folderId: folder.folderId,
-            folderUrl: resolvedFolderUrl,
-            deferredOffline: false,
-          };
-          saveDriveUserSetup(activeSessionUid, updatedSetup);
-          setDriveSetup(updatedSetup);
-        }
-
-        const driveFiles = await listDriveScores(driveToken, folder.folderId);
-        const driveMap: Record<string, DriveScoreFileMeta> = {};
-        for (const f of driveFiles) {
-          const key = f.scoreId || f.id;
-          driveMap[key] = f;
-        }
-
-        // 3. Unduh partitur dari Google Drive jika belum ada di perangkat ini
-        let importedFromDrive = 0;
-        for (const f of driveFiles) {
-          if (f.scoreId && !localMap.has(f.scoreId)) {
-            try {
-              const downloaded = await downloadDriveScore(driveToken, f.id);
-              upsertProject(downloaded, false);
-              localMap.set(downloaded.id, downloaded);
-              driveMap[downloaded.id] = f;
-              importedFromDrive += 1;
-            } catch {
-              // Abaikan berkas rusak / tidak dapat dibaca
-            }
-          }
-        }
-
-        // 4. Unggah berkas baru & antrekan berkas lama yang berubah untuk konfirmasi timpa
-        const dirtyIds = loadDirtyProjectIds();
-        const dirtySet = new Set(dirtyIds);
-        const overwriteQueue: DriveConfirmPending['items'] = [];
-        let uploadedNewCount = 0;
-
-        for (const item of localMap.values()) {
-          const existingMeta = driveMap[item.id];
-          if (!existingMeta) {
-            const createdMeta = await createDriveScoreFile(driveToken, folder.folderId, item);
-            driveMap[item.id] = createdMeta;
-            clearProjectDirty(item.id);
-            uploadedNewCount += 1;
-          } else if (dirtySet.has(item.id) || opts?.promptOverwrite) {
-            overwriteQueue.push({
-              id: item.id,
-              title: item.judul || 'Tanpa Judul',
-              driveFileId: existingMeta.id,
-              fileName: existingMeta.name,
-              score: item,
-            });
-          }
-        }
-
-        setDriveFilesByScoreId(driveMap);
-        if (overwriteQueue.length > 0 && !opts?.silent) {
-          setDriveConfirmPending({
-            action: 'overwrite',
-            items: overwriteQueue,
-          });
-        }
-
-        // 5. Sinkronisasi otomatis Font Kridhamardawa (.ttf) dengan folder Drive
-        try {
-          const driveFonts = await listDriveFontFiles(driveToken, folder.folderId);
-          let localFonts = await loadSavedFontsFromDb();
-          let downloadedFontsCount = 0;
-
-          for (const df of driveFonts) {
-            const existsLocally = localFonts.some(
-              (lf) => lf.name === df.name && lf.weight === df.weight
-            );
-            if (!existsLocally) {
-              try {
-                const buf = await downloadDriveFontBuffer(driveToken, df.id);
-                const valid = validateFontArrayBuffer(df.name, buf);
-                if (!valid.ok) continue;
-                await registerFontBufferInBrowser(buf.slice(0), df.weight);
-                await saveFontToDb({
-                  id: `font_drive_${df.id}`,
-                  name: df.name,
-                  weight: df.weight,
-                  sizeBytes: buf.byteLength,
-                  uploadedAt: df.modifiedTime || new Date().toISOString(),
-                  buffer: buf,
-                });
-                downloadedFontsCount += 1;
-              } catch {
-                // Abaikan berkas font Drive yang rusak/tidak kompatibel
-              }
-            }
-          }
-
-          if (downloadedFontsCount > 0) {
-            localFonts = await loadSavedFontsFromDb();
-            setInstalledFonts(localFonts);
-            setUseNativeFont(true);
-          }
-
-          for (const lf of localFonts) {
-            const existsInDrive = driveFonts.some(
-              (df) => df.name === lf.name && df.weight === lf.weight
-            );
-            if (!existsInDrive) {
-              try {
-                await uploadDriveFontFile(driveToken, folder.folderId, lf);
-              } catch {
-                // Abaikan bila unggah cadangan font tertunda
-              }
-            }
-          }
-        } catch {
-          // Sinkronisasi font bersifat pelengkap dan tidak menggagalkan sinkronisasi partitur
-        }
-
-        const mergedList = dedupeScoresById(Array.from(localMap.values()));
-        setGuestProjects(mergedList);
-        setDirtyProjectIds(loadDirtyProjectIds());
-        setSaveStatusText('Tersimpan Lokal & Drive');
-
-        if (!opts?.silent && overwriteQueue.length === 0) {
-          rawDispatch({
-            type: 'SET_TOAST',
-            toast: {
-              type: 'info',
-              message:
-                uploadedNewCount > 0 || importedFromDrive > 0
-                  ? `Sinkron Drive selesai (${uploadedNewCount} diunggah, ${importedFromDrive} dimuat).`
-                  : 'Seluruh partitur sudah selaras dengan Google Drive Anda.',
-            },
-          });
-        }
-      } catch (err) {
-        if (err instanceof DriveApiError && (err.status === 401 || err.status === 403)) {
-          clearCachedDriveAccessToken();
-          clearDriveFolderCache();
-          setDriveConnected(false);
-          const msg =
-            err.status === 401
-              ? `Sesi Google Drive berakhir. Hubungkan ulang Google Drive untuk menyinkronkan folder "${DRIVE_FOLDER_NAME}".`
-              : err.message;
-          setWorkspaceError(msg);
-          if (!opts?.silent && currentPage !== 'home') {
-            rawDispatch({
-              type: 'SET_TOAST',
-              toast: {
-                type: 'warning',
-                message: msg,
-              },
-            });
-          }
-        } else {
-          const msg =
-            err instanceof Error
-              ? err.message
-              : `Google Drive belum tersambung pada sesi ini. Klik Hubungkan Ulang Drive untuk menyinkronkan ke folder "${DRIVE_FOLDER_NAME}".`;
-          setWorkspaceError(msg);
-          if (!opts?.silent && currentPage !== 'home') {
-            rawDispatch({
-              type: 'SET_TOAST',
-              toast: {
-                type: 'warning',
-                message: msg,
-              },
-            });
-          }
-        }
-      } finally {
-        syncInFlightRef.current = false;
-        setIsSyncing(false);
-      }
-    },
-    [user, score, activeSessionUid, driveSetup, currentPage]
-  );
-
-  // Hubungkan atau perbarui izin Google Drive folder "Laras Etam"
-  const handleConnectDrive = useCallback(async () => {
-    try {
-      const token = await connectGoogleDrive(user);
-      if (token) {
-        await syncWorkspaceNow(user, { silent: false, promptOverwrite: true });
-      } else {
-        clearCachedDriveAccessToken();
-        setDriveConnected(false);
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'warning',
-            message: 'Token akses Google Drive tidak diterima. Silakan coba masuk Google ulang.',
-          },
-        });
-      }
-    } catch (err) {
-      clearCachedDriveAccessToken();
-      setDriveConnected(false);
-      rawDispatch({
-        type: 'SET_TOAST',
-        toast: {
-          type: 'warning',
-          message: formatFirebaseAuthError(
-            err,
-            'Akses Google Drive belum tersambung. Anda tetap dapat bekerja lokal dan mencoba hubungkan ulang kapan saja.'
-          ),
-        },
-      });
-    }
-  }, [user, syncWorkspaceNow]);
-
-  const handleChangeDriveSyncMode = useCallback(
-    (mode: DriveSyncMode) => {
-      if (!activeSessionUid) return;
-      const next: DriveUserSetup = {
-        ...(driveSetup ?? {
-          uid: activeSessionUid,
-          configuredAt: new Date().toISOString(),
-          folderName: DRIVE_FOLDER_NAME,
-          syncMode: mode,
-        }),
-        syncMode: mode,
-      };
-      saveDriveUserSetup(activeSessionUid, next);
-      setDriveSetup(next);
-      rawDispatch({
-        type: 'SET_TOAST',
-        toast: {
-          type: 'info',
-          message:
-            mode === 'auto'
-              ? 'Mode penyimpanan otomatis ke Google Drive diaktifkan.'
-              : 'Mode penyimpanan Google Drive diubah ke Manual (lokal lebih utama).',
-        },
-      });
-      if (mode === 'auto' && isOnline && getCachedDriveAccessToken()) {
-        void syncWorkspaceNow(user, { silent: true });
-      }
-    },
-    [activeSessionUid, driveSetup, isOnline, syncWorkspaceNow, user]
-  );
-
-  // Konfirmasi timpa / hapus file di Google Drive setelah persetujuan modal
-  const handleConfirmDriveAction = useCallback(async () => {
-    if (!driveConfirmPending) return;
-    const token = getCachedDriveAccessToken();
-    if (!token) {
-      setDriveConfirmPending(null);
-      rawDispatch({
-        type: 'SET_TOAST',
-        toast: {
-          type: 'warning',
-          message: 'Sesi Google Drive tidak aktif. Silakan hubungkan ulang Google Drive.',
-        },
-      });
-      return;
-    }
-
-    setDriveConfirmBusy(true);
-    try {
-      const nextMap = { ...driveFilesByScoreId };
-      if (driveConfirmPending.action === 'overwrite') {
-        for (const item of driveConfirmPending.items) {
-          if (!item.score) continue;
-          const updated = await updateDriveScoreFile(token, item.driveFileId, item.score);
-          nextMap[item.id] = updated;
-          clearProjectDirty(item.id);
-        }
-        setDirtyProjectIds(loadDirtyProjectIds());
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'info',
-            message: `${driveConfirmPending.items.length} file di folder Google Drive "${DRIVE_FOLDER_NAME}" diperbarui.`,
-          },
-        });
-      } else {
-        for (const item of driveConfirmPending.items) {
-          await deleteDriveScoreFile(token, item.driveFileId);
-          delete nextMap[item.id];
-        }
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'info',
-            message: `${driveConfirmPending.items.length} file dihapus dari Google Drive.`,
-          },
-        });
-      }
-      setDriveFilesByScoreId(nextMap);
-      setDriveConfirmPending(null);
-    } catch (err) {
-      if (err instanceof DriveApiError && (err.status === 401 || err.status === 403)) {
-        clearCachedDriveAccessToken();
-        clearDriveFolderCache();
-        setDriveConnected(false);
-        setDriveConfirmPending(null);
-        const msg =
-          err.status === 401
-            ? 'Sesi Google Drive kedaluwarsa. Hubungkan ulang Google Drive untuk melanjutkan.'
-            : err.message;
-        setWorkspaceError(msg);
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'warning',
-            message: msg,
-          },
-        });
-      } else {
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'error',
-            message: err instanceof Error ? err.message : 'Operasi Google Drive gagal.',
-          },
-        });
-      }
-    } finally {
-      setDriveConfirmBusy(false);
-    }
-  }, [driveConfirmPending, driveFilesByScoreId]);
-
-  // Sinkronisasi awal ke Google Drive (hanya jika setup selesai, mode = auto, dan token Drive aktif)
-  useEffect(() => {
-    if (!activeSessionUid || !driveSetup || driveSetup.syncMode !== 'auto') return;
-    if (!isOnline || !getCachedDriveAccessToken()) return;
-    if (autoSyncedUidRef.current !== activeSessionUid) {
-      autoSyncedUidRef.current = activeSessionUid;
-      void syncWorkspaceNow(user, { silent: true });
-    }
-  }, [activeSessionUid, user, isOnline, driveSetup, syncWorkspaceNow]);
-
-  // Sinkronisasi otomatis ke Drive saat kembali online hanya jika mode sinkronisasi = auto
-  useEffect(() => {
-    if (!activeSessionUid || !driveSetup || driveSetup.syncMode !== 'auto') return;
-    const handleBackOnline = () => {
-      if (getCachedDriveAccessToken()) {
-        void syncWorkspaceNow(user, { silent: true });
-      }
-    };
-    window.addEventListener('online', handleBackOnline);
-    return () => {
-      window.removeEventListener('online', handleBackOnline);
-    };
-  }, [activeSessionUid, user, driveSetup, syncWorkspaceNow]);
 
   // Auto-save LOKAL debounce 800 ms (IndexedDB + localStorage) — sepenuhnya luring tanpa kuota server
   useEffect(() => {
@@ -1346,34 +776,19 @@ export default function App() {
     }
     if (skipNextAutoSaveRef.current) {
       skipNextAutoSaveRef.current = false;
-      const dirty = loadDirtyProjectIds().includes(score.id);
-      setSaveStatusText(
-        dirty
-          ? isOnline && driveConnected
-            ? 'Tersimpan Lokal (Antre Drive)'
-            : 'Tersimpan Lokal (Offline)'
-          : driveConnected
-            ? 'Tersimpan Lokal & Drive'
-            : 'Tersimpan Lokal'
-      );
+      setSaveStatusText(isOnline ? 'Tersimpan Otomatis' : 'Tersimpan Lokal (Offline)');
       return;
     }
 
-    setSaveStatusText('Menyimpan Lokal...');
+    setSaveStatusText('Menyimpan...');
     const timer = window.setTimeout(() => {
       const res = upsertProject(score, false);
       if (res.data) setGuestProjects(res.data);
-      markProjectDirty(score.id);
-      setDirtyProjectIds(loadDirtyProjectIds());
-      setSaveStatusText(
-        isOnline && driveConnected
-          ? 'Tersimpan Lokal (Siap ke Drive)'
-          : 'Tersimpan Lokal (Offline)'
-      );
+      setSaveStatusText(isOnline ? 'Tersimpan Otomatis' : 'Tersimpan Lokal (Offline)');
     }, 800);
 
     return () => window.clearTimeout(timer);
-  }, [score, isOnline, driveConnected, readOnlyShare]);
+  }, [score, isOnline, readOnlyShare]);
 
   // Timeout sekuens 8->7 / 9->7
   useEffect(() => {
@@ -1591,8 +1006,6 @@ export default function App() {
       setLocalFileName(opened.fileName);
       const res = upsertProject(opened.score, false);
       if (res.data) setGuestProjects(res.data);
-      markProjectDirty(opened.score.id);
-      setDirtyProjectIds(loadDirtyProjectIds());
       skipNextAutoSaveRef.current = true;
       rawDispatch({ type: 'LOAD_SCORE', score: opened.score });
       setCurrentPage('editor');
@@ -1656,8 +1069,6 @@ export default function App() {
     if (readOnlyShare) return;
     const localRes = upsertProject(score, false);
     if (localRes.data) setGuestProjects(localRes.data);
-    markProjectDirty(score.id);
-    setDirtyProjectIds(loadDirtyProjectIds());
 
     let savedDiskFileName: string | null = null;
     if (localFileHandleRef.current) {
@@ -1669,63 +1080,17 @@ export default function App() {
       }
     }
 
-    const driveToken = getCachedDriveAccessToken();
-    if (isOnline && driveToken) {
-      try {
-        const folder = driveFolderId
-          ? { folderId: driveFolderId }
-          : await ensureLarasEtamFolder(driveToken, driveSetup?.folderId);
-        const existingDrive = driveFilesByScoreId[score.id];
-        if (!existingDrive) {
-          const createdMeta = await createDriveScoreFile(driveToken, folder.folderId, score);
-          setDriveFilesByScoreId((prev) => ({ ...prev, [score.id]: createdMeta }));
-          clearProjectDirty(score.id);
-          setDirtyProjectIds(loadDirtyProjectIds());
-          setSaveStatusText('Tersimpan Lokal & Drive');
-        } else {
-          setDriveConfirmPending({
-            action: 'overwrite',
-            items: [
-              {
-                id: score.id,
-                title: score.judul || 'Tanpa Judul',
-                driveFileId: existingDrive.id,
-                fileName: existingDrive.name,
-                score,
-              },
-            ],
-          });
-        }
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'info',
-            message: savedDiskFileName
-              ? `Tersimpan lokal, Google Drive & file "${savedDiskFileName}".`
-              : 'Partitur tersimpan lokal di perangkat & Google Drive.',
-          },
-        });
-        return;
-      } catch (driveErr) {
-        if (driveErr instanceof DriveApiError && (driveErr.status === 401 || driveErr.status === 403)) {
-          clearCachedDriveAccessToken();
-          clearDriveFolderCache();
-          setDriveConnected(false);
-        }
-      }
-    }
-
-    setSaveStatusText(isOnline ? 'Tersimpan Lokal' : 'Tersimpan Lokal (Offline)');
+    setSaveStatusText(isOnline ? 'Tersimpan Otomatis' : 'Tersimpan Lokal (Offline)');
     rawDispatch({
       type: 'SET_TOAST',
       toast: {
         type: 'info',
         message: savedDiskFileName
           ? `Tersimpan lokal ke perangkat & file "${savedDiskFileName}".`
-          : 'Partitur tersimpan aman di perangkat (luring).',
+          : 'Partitur tersimpan aman di perangkat.',
       },
     });
-  }, [readOnlyShare, score, isOnline, driveFolderId, driveSetup?.folderId, driveFilesByScoreId]);
+  }, [readOnlyShare, score, isOnline]);
 
   // Handler Keyboard Global (Windows Ctrl & macOS Cmd + Editor)
   useEffect(() => {
@@ -2389,31 +1754,13 @@ export default function App() {
   };
 
   const handleDeleteProject = async (id: string) => {
-    const targetScore = projectsForHome.find((p) => p.id === id);
     const remaining = deleteSavedProject(id);
     setGuestProjects(remaining);
-    clearProjectDirty(id);
-    setDirtyProjectIds(loadDirtyProjectIds());
 
     rawDispatch({
       type: 'SET_TOAST',
       toast: { type: 'info', message: 'Partitur dihapus dari penyimpanan perangkat.' },
     });
-
-    const driveMeta = driveFilesByScoreId[id];
-    if (driveMeta && getCachedDriveAccessToken() && isOnline) {
-      setDriveConfirmPending({
-        action: 'delete',
-        items: [
-          {
-            id,
-            title: targetScore?.judul || driveMeta.name,
-            driveFileId: driveMeta.id,
-            fileName: driveMeta.name,
-          },
-        ],
-      });
-    }
   };
 
   const handleSaveCurrentGatraAsMotif = (nama: string) => {
@@ -2775,7 +2122,7 @@ export default function App() {
       },
       {
         id: 'cmd-settings',
-        label: 'Buka Pengaturan & Font Kridhamardawa',
+        label: 'Buka Pengaturan Studio',
         kategori: 'Navigasi & Alat',
         run: () => setCurrentPage('settings'),
       },
@@ -2798,63 +2145,6 @@ export default function App() {
       dispatch,
       handleSaveSnapshot,
     ]
-  );
-
-  const syncFontsToDriveIfConnected = useCallback(
-    async (records: StoredFontRecord[]) => {
-      if (!isOnline || records.length === 0) return;
-      const token = getCachedDriveAccessToken();
-      if (!token) return;
-      try {
-        const targetFolderId = driveFolderId || (await ensureLarasEtamFolder(token)).folderId;
-        const driveFonts = await listDriveFontFiles(token, targetFolderId);
-        for (const rec of records) {
-          const existsInDrive = driveFonts.some(
-            (df) => df.name === rec.name && df.weight === rec.weight
-          );
-          if (!existsInDrive) {
-            await uploadDriveFontFile(token, targetFolderId, rec);
-          }
-        }
-      } catch {
-        // Akan tersinkron otomatis saat sinkronisasi Drive berikutnya
-      }
-    },
-    [isOnline, driveFolderId]
-  );
-
-  const handleUploadFontFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const result = await uploadFontFilesToDb(files, 'auto');
-      setInstalledFonts(result.fonts);
-      if (result.fonts.length > 0 || systemFontDetected) {
-        setUseNativeFont(true);
-      }
-      if (result.newlyInstalledRecords.length > 0) {
-        void syncFontsToDriveIfConnected(result.newlyInstalledRecords);
-      }
-      if (result.installedNames.length > 0 && result.errors.length === 0) {
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: 'info',
-            message: `Font Kridhamardawa terpasang: ${result.installedNames.join(', ')}`,
-          },
-        });
-      } else if (result.errors.length > 0) {
-        rawDispatch({
-          type: 'SET_TOAST',
-          toast: {
-            type: result.installedNames.length > 0 ? 'warning' : 'error',
-            message:
-              result.installedNames.length > 0
-                ? `Terpasang: ${result.installedNames.join(', ')}. Gagal: ${result.errors.join(' · ')}`
-                : result.errors.join(' · '),
-          },
-        });
-      }
-    },
-    [systemFontDetected, syncFontsToDriveIfConnected]
   );
 
   if (!authInitialized) {
@@ -2903,7 +2193,6 @@ export default function App() {
               useNativeFont={useNativeFont}
               enableSs01={prefs.aktifkanSs01}
               onToggleSs01={(val) => handleUpdatePrefs({ aktifkanSs01: val })}
-              onUploadFontFiles={(files) => void handleUploadFontFiles(files)}
               onBack={() => setUnauthView('about')}
             />
           )}
@@ -2923,7 +2212,6 @@ export default function App() {
         onAuthenticated={async ({ user: nextUser, session }) => {
           if (nextUser) setUser(nextUser);
           if (session) setCachedSession(session);
-          setDriveConnected(Boolean(getCachedDriveAccessToken()));
           setCurrentPage('home');
         }}
         onOpenAbout={() => setUnauthView('about')}
@@ -3344,17 +2632,7 @@ export default function App() {
                   }
             )
           }
-          dirtyCount={dirtyProjectIds.length}
-          isSyncing={isSyncing}
           isOnline={isOnline}
-          driveConnected={driveConnected}
-          driveSyncMode={driveSetup?.syncMode ?? 'auto'}
-          driveFolderUrl={driveFolderUrl}
-          driveFolderName={driveSetup?.folderName ?? DRIVE_FOLDER_NAME}
-          onChangeDriveSyncMode={handleChangeDriveSyncMode}
-          onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
-          nativeFontLoaded={installedFonts.length > 0 || systemFontDetected}
-          onUploadFontFiles={(files) => void handleUploadFontFiles(files)}
           onNavigatePage={(p) => {
             setFocusMode(false);
             setMobileDrawer('none');
@@ -3405,12 +2683,6 @@ export default function App() {
           onLogout={() => {
             stopPlayback();
             setCachedSession(null);
-            setDriveSetup(null);
-            setDriveConnected(false);
-            setDriveFolderId(null);
-            setDriveFolderUrl(null);
-            setDriveFilesByScoreId({});
-            clearDriveFolderCache();
             void logoutUser();
           }}
         />
@@ -3453,19 +2725,7 @@ export default function App() {
         <HomeProjectsView
           currentScoreId={score.id}
           projects={projectsForHome}
-          isLoading={false}
-          loadError={workspaceError}
-          dirtyProjectIds={dirtyProjectIds}
-          driveConnected={driveConnected}
-          driveFolderUrl={driveFolderUrl}
-          driveFolderName={driveSetup?.folderName ?? DRIVE_FOLDER_NAME}
-          driveSyncMode={driveSetup?.syncMode ?? 'auto'}
           isOnline={isOnline}
-          isSyncing={isSyncing}
-          onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
-          onConnectDrive={() => void handleConnectDrive()}
-          onChangeDriveSyncMode={handleChangeDriveSyncMode}
-          onRetryLoad={() => void syncWorkspaceNow(user, { silent: false })}
           onOpenScore={(proj) => {
             stopPlayback();
             setReadOnlyShare(false);
@@ -3483,8 +2743,6 @@ export default function App() {
           onGoToAccount={() => setCurrentPage('account')}
           onOpenDownloadCenter={() => setShowDownloadCenter(true)}
           onOpenQuickStart={() => setShowQuickStart(true)}
-          nativeFontLoaded={installedFonts.length > 0 || systemFontDetected}
-          onUploadFontFiles={(files) => void handleUploadFontFiles(files)}
         />
       )}
 
@@ -3495,51 +2753,14 @@ export default function App() {
           offlineSessionName={cachedSession?.displayName ?? null}
           offlineSessionEmail={cachedSession?.email ?? null}
           localProjectCount={projectsForHome.length}
-          driveConnected={driveConnected}
-          driveFolderUrl={driveFolderUrl}
-          driveSetup={driveSetup}
-          dirtyCount={dirtyProjectIds.length}
           isOnline={isOnline}
-          onUpdateDriveSyncMode={handleChangeDriveSyncMode}
-          onUpdateDriveFolder={(folder) => {
-            if (!activeSessionUid) return;
-            clearDriveFolderCache();
-            const next: DriveUserSetup = {
-              ...(driveSetup ?? {
-                uid: activeSessionUid,
-                configuredAt: new Date().toISOString(),
-                folderName: folder.folderName,
-                syncMode: 'auto',
-              }),
-              folderName: folder.folderName,
-              folderId: folder.folderId,
-              folderUrl: folder.folderUrl,
-              deferredOffline: false,
-            };
-            saveDriveUserSetup(activeSessionUid, next);
-            setDriveSetup(next);
-            setDriveFolderId(folder.folderId ?? null);
-            setDriveFolderUrl(folder.folderUrl ?? null);
-          }}
-          onDriveConnected={async (token) => {
-            if (token) {
-              await syncWorkspaceNow(user, { silent: false });
-            }
-          }}
-          onSyncNow={() => syncWorkspaceNow(user, { silent: false })}
           onRefreshUser={async (refreshed) => {
             setUser(refreshed);
           }}
           onAccountDeleted={() => {
             clearGuestProjects();
             setGuestProjects([]);
-            setDirtyProjectIds([]);
             setCachedSession(null);
-            setDriveSetup(null);
-            setDriveConnected(false);
-            setDriveFolderId(null);
-            setDriveFolderUrl(null);
-            setDriveFilesByScoreId({});
           }}
         />
       )}
@@ -3549,19 +2770,6 @@ export default function App() {
         <SettingsView
           prefs={prefs}
           score={score}
-          installedFonts={installedFonts}
-          systemFontDetected={systemFontDetected}
-          useNativeFont={useNativeFont}
-          driveConnected={driveConnected}
-          driveSyncMode={driveSetup?.syncMode ?? 'auto'}
-          driveFolderName={driveSetup?.folderName ?? DRIVE_FOLDER_NAME}
-          driveFolderUrl={driveFolderUrl}
-          isOnline={isOnline}
-          isSyncing={isSyncing}
-          dirtyCount={dirtyProjectIds.length}
-          onChangeDriveSyncMode={handleChangeDriveSyncMode}
-          onSyncDriveNow={() => void syncWorkspaceNow(user, { silent: false })}
-          onOpenDriveSettings={() => setCurrentPage('account')}
           onUpdatePrefs={handleUpdatePrefs}
           onUpdateScoreLayout={(patch) =>
             dispatch({
@@ -3570,14 +2778,7 @@ export default function App() {
               updater: (s) => ({ ...s, ...patch }),
             })
           }
-          onToggleNativeFont={setUseNativeFont}
-          onFontsChanged={(fonts, enableNative) => {
-            setInstalledFonts(fonts);
-            setUseNativeFont(enableNative || systemFontDetected);
-            void syncFontsToDriveIfConnected(fonts);
-          }}
           onOpenAbout={() => setCurrentPage('about')}
-          onOpenFontTest={() => setCurrentPage('fonttest')}
         />
       )}
 
@@ -3593,7 +2794,6 @@ export default function App() {
           useNativeFont={useNativeFont}
           enableSs01={prefs.aktifkanSs01}
           onToggleSs01={(val) => handleUpdatePrefs({ aktifkanSs01: val })}
-          onUploadFontFiles={(files) => void handleUploadFontFiles(files)}
           onBack={() => setCurrentPage('about')}
         />
       )}
@@ -4051,7 +3251,6 @@ export default function App() {
                 readOnly={readOnlyShare}
                 customPacks={customPacks}
                 onViewportMeasure={setViewportSize}
-                onOpenFontSettings={() => setCurrentPage('settings')}
                 onSelectCell={(addr, extend) =>
                   dispatch({
                     type: 'SET_ACTIVE_CELL',
@@ -4679,7 +3878,6 @@ export default function App() {
         motifsCount={motifs.length}
         snapshotsCount={loadScoreSnapshots().length}
         perangkatCount={perangkatList.length}
-        installedFontsCount={installedFonts.length}
         studioState={{
           scores: projectsForHome,
           customPacks,
@@ -5030,16 +4228,7 @@ export default function App() {
         );
       })()}
 
-      {driveConfirmPending && (
-        <DriveConfirmModal
-          pending={driveConfirmPending}
-          busy={driveConfirmBusy}
-          onConfirm={() => void handleConfirmDriveAction()}
-          onCancel={() => setDriveConfirmPending(null)}
-        />
-      )}
-
-      <OfflineIndicator pendingSyncCount={dirtyProjectIds.length} />
+      <OfflineIndicator />
 
       {/* Teks verifikasi tersinkronisasi tidak mengganggu layout — referensi ikon untuk tree-shake */}
       <span className="sr-only">

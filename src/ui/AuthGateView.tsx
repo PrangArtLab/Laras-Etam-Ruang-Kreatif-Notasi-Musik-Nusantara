@@ -8,12 +8,9 @@ import {
   getCurrentHostname,
   getFirebaseAuthorizedDomainsUrl,
   getFirebaseProjectId,
-  getGoogleOAuthAudienceUrl,
   isPopupBlockedError,
   isUnauthorizedDomainError,
-  preloadGoogleIdentityServices,
   signInWithGoogle,
-  signInWithGoogleBasic,
   signInWithGoogleRedirect,
 } from '../account/authService';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
@@ -40,13 +37,6 @@ export function AuthGateView({
   const [popupBlocked, setPopupBlocked] = useState(false);
   const [unauthorizedHost, setUnauthorizedHost] = useState<string | null>(null);
   const [copiedHost, setCopiedHost] = useState(false);
-  const [showAuthHelp, setShowAuthHelp] = useState(false);
-
-  useEffect(() => {
-    void preloadGoogleIdentityServices().catch(() => {
-      // Abaikan jika offline saat membuka halaman masuk
-    });
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,7 +51,6 @@ export function AuthGateView({
         const isDomainErr = isUnauthorizedDomainError(err);
         setUnauthorizedHost(isDomainErr ? getCurrentHostname() : null);
         setPopupBlocked(isPopupBlockedError(err));
-        if (!isDomainErr) setShowAuthHelp(true);
         setStatusMsg({
           type: 'err',
           text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google.'),
@@ -84,32 +73,9 @@ export function AuthGateView({
       const isDomainErr = isUnauthorizedDomainError(err);
       setUnauthorizedHost(isDomainErr ? getCurrentHostname() : null);
       setPopupBlocked(isPopupBlockedError(err));
-      if (!isDomainErr) setShowAuthHelp(true);
       setStatusMsg({
         type: 'err',
         text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google. Silakan coba lagi.'),
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleGoogleBasicSignIn = async () => {
-    setBusy(true);
-    setStatusMsg(null);
-    setPopupBlocked(false);
-    setUnauthorizedHost(null);
-    try {
-      const outcome = await signInWithGoogleBasic();
-      await onAuthenticated(outcome);
-    } catch (err) {
-      const isDomainErr = isUnauthorizedDomainError(err);
-      setUnauthorizedHost(isDomainErr ? getCurrentHostname() : null);
-      setPopupBlocked(isPopupBlockedError(err));
-      if (!isDomainErr) setShowAuthHelp(true);
-      setStatusMsg({
-        type: 'err',
-        text: formatFirebaseAuthError(err, 'Gagal masuk dengan akun Google.'),
       });
     } finally {
       setBusy(false);
@@ -178,7 +144,7 @@ export function AuthGateView({
           <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#B45309] dark:text-[#E2A875] tracking-wide">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Simpan Lokal &amp; Google Drive Pribadi</span>
+              <span>Simpan Otomatis Luring &amp; Arsip Portabel</span>
             </div>
 
             <div className="flex justify-center lg:justify-start">
@@ -230,9 +196,7 @@ export function AuthGateView({
                   Masuk ke Studio
                 </h2>
                 <p className="text-xs sm:text-sm text-[#526075] dark:text-[#AEA598] leading-relaxed">
-                  Cukup satu klik menggunakan akun Google Anda. Folder{' '}
-                  <strong className="text-[#0F172A] dark:text-[#F3EFE8]">Laras Etam</strong>{' '}
-                  langsung disiapkan otomatis di Google Drive pribadi Anda tanpa perlu mengatur apa pun.
+                  Cukup satu klik menggunakan akun Google Anda. Seluruh partitur tersimpan otomatis dan aman di perangkat Anda tanpa perlu pengaturan tambahan.
                 </p>
               </div>
 
@@ -322,63 +286,14 @@ export function AuthGateView({
                   </div>
                 )}
 
-                <div className="pt-0.5 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setShowAuthHelp((v) => !v)}
-                    className="text-[11px] font-medium text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8] underline underline-offset-2"
-                  >
-                    {showAuthHelp
-                      ? 'Sembunyikan bantuan masuk Google'
-                      : 'Muncul "Akses diblokir: Error otorisasi"?'}
-                  </button>
-                </div>
-
-                {showAuthHelp && (
-                  <div className="rounded-xl border border-[#B45309]/35 bg-[#FFFBEB]/80 dark:bg-[#251E14] p-3.5 space-y-2.5 text-[11px] leading-relaxed text-[#78350F] dark:text-[#F0C070]">
-                    <p className="font-semibold">
-                      Cara mengatasi &ldquo;Akses diblokir: Error otorisasi&rdquo;:
-                    </p>
-                    <p>
-                      1. Jika izin Drive diblokir sementara, masuk dengan akun Google saja terlebih
-                      dahulu lalu hubungkan Drive nanti dari Beranda:
-                    </p>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleGoogleBasicSignIn()}
-                      className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold text-xs hover:opacity-90 disabled:opacity-50"
-                    >
-                      Masuk Akun Google Saja (Hubungkan Drive Nanti)
-                    </button>
-                    <p>
-                      2. Untuk mengaktifkan akses penuh pada proyek{' '}
-                      <code className="font-mono-tabular font-semibold">
-                        {getFirebaseProjectId()}
-                      </code>
-                      , buka Google Auth Platform, tambahkan email Gmail Anda ke{' '}
-                      <strong>Test users</strong> atau tekan <strong>Publish App</strong>:
-                    </p>
-                    <a
-                      href={getGoogleOAuthAudienceUrl()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 w-full min-h-[36px] px-3 py-1.5 rounded-lg border border-[#B45309]/40 bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#F3EFE8] font-semibold hover:border-[#18181B]"
-                    >
-                      <span>Buka Audience / Test Users ({getFirebaseProjectId()})</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                )}
               </div>
 
               <div className="space-y-1.5 text-[11px] text-[#526075] dark:text-[#AEA598] leading-relaxed border-t border-[#E2E6EE] dark:border-[#322D27] pt-4">
                 <p>
-                  • Partitur tersimpan langsung di perangkat Anda &amp; folder{' '}
-                  <strong>Laras Etam</strong> pada Google Drive pribadi Anda.
+                  • Partitur tersimpan otomatis di perangkat Anda dan dapat dicadangkan kapan saja ke file JSON.
                 </p>
                 <p>
-                  • Aplikasi hanya mengakses berkas milik Laras Etam saja (tidak membaca file lain di Drive Anda).
+                  • Notasi Kepatihan &amp; Not Angka langsung siap dipakai tanpa perlu mengunggah font tambahan.
                 </p>
               </div>
 
