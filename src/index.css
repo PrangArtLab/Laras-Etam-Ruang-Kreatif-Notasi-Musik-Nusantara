@@ -63,6 +63,7 @@
     color: var(--text);
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
   }
 
   html.dark body {
@@ -170,10 +171,51 @@
     border-radius: 10px;
   }
 
-  /* Area partitur: selalu krem netral, dengan garis staf yang tegas */
-  .score-paper {
+  /* Area partitur: selalu krem netral, ukuran & posisi tulisan terkunci stabil */
+  .score-paper,
+  .print-sheet {
+    box-sizing: border-box;
     background-color: var(--paper);
     color: var(--paper-ink);
+    font-size: 14px;
+    line-height: 1.4;
+    letter-spacing: 0 !important;
+    word-spacing: 0 !important;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "zero" 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
+    text-size-adjust: none;
+    -webkit-text-size-adjust: none;
+  }
+
+  /* Pastikan mode gelap tidak menggeser letter-spacing di dalam partitur */
+  html.dark .score-paper,
+  html.dark .print-sheet {
+    letter-spacing: 0 !important;
+  }
+
+  /* Isolasi metrik kotak & spasi elemen anak di dalam lembar partitur */
+  .score-paper *,
+  .print-sheet * {
+    box-sizing: border-box;
+    letter-spacing: inherit;
+  }
+
+  /* Kunci dimensi slot notasi agar titik oktaf, bendera, dan lirik tidak menggeser kolom */
+  .score-paper .note-cell,
+  .score-paper [data-note-slot],
+  .print-sheet .note-cell,
+  .print-sheet [data-note-slot] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75em;
+    height: 2em;
+    vertical-align: middle;
+    flex-shrink: 0;
   }
 
   .score-paper .score-rule {
@@ -221,6 +263,7 @@
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
+    letter-spacing: 0 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -239,6 +282,8 @@
     background: #ffffff !important;
     color: #000000 !important;
     transform: none !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
   }
 
   .print-bw,
