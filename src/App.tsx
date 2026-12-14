@@ -297,6 +297,7 @@ export default function App() {
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('elemen');
   const [mobileDrawer, setMobileDrawer] = useState<'none' | 'palette' | 'inspector'>('none');
+  const [mobileToolbarVisible, setMobileToolbarVisible] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [viewMode, setViewMode] = useState<CanvasViewMode>('page');
   const [layerFilter, setLayerFilter] = useState<'all' | LayerNumber>('all');
@@ -3247,13 +3248,23 @@ export default function App() {
                 readOnly={readOnlyShare}
                 customPacks={customPacks}
                 onViewportMeasure={setViewportSize}
-                onSelectCell={(addr, extend) =>
+                onSelectCell={(addr, extend) => {
+                  if (!extend && mobileToolbarVisible) {
+                    setMobileToolbarVisible(false);
+                  }
                   dispatch({
                     type: 'SET_ACTIVE_CELL',
                     address: addr,
                     extendSelection: extend,
-                  })
-                }
+                  });
+                }}
+                onLongPressCell={(addr) => {
+                  dispatch({
+                    type: 'SET_ACTIVE_CELL',
+                    address: addr,
+                  });
+                  setMobileToolbarVisible(true);
+                }}
                 onSelectGatra={(bagianIdx, instrumenIdx, gatraIdx) =>
                   dispatch({ type: 'SELECT_GATRA', bagianIdx, instrumenIdx, gatraIdx })
                 }
@@ -4228,26 +4239,58 @@ export default function App() {
 
       {currentPage === 'editor' && (
         <MobileSelectionToolbar
-          visible={selectionCount > 0}
-          onCopy={() => dispatch({ type: 'COPY_SELECTION' })}
-          onCut={() => dispatch({ type: 'CUT_SELECTION' })}
-          onPaste={() => dispatch({ type: 'PASTE_AT_ACTIVE', mode: pasteMode })}
-          onDelete={() => dispatch({ type: 'DELETE_SELECTION' })}
-          onSelectAll={() => dispatch({ type: 'SELECT_ALL_TRACK' })}
-          onSelectGatra={() =>
+          visible={mobileToolbarVisible}
+          selectionCount={selectionCount}
+          onCopy={() => {
+            dispatch({ type: 'COPY_SELECTION' });
+            dispatch({
+              type: 'SET_TOAST',
+              toast: { type: 'info', message: 'Nada tersalin ke papan klip' },
+            });
+          }}
+          onCut={() => {
+            dispatch({ type: 'CUT_SELECTION' });
+            dispatch({
+              type: 'SET_TOAST',
+              toast: { type: 'info', message: 'Nada dipotong ke papan klip' },
+            });
+          }}
+          onPaste={() => {
+            dispatch({ type: 'PASTE_AT_ACTIVE', mode: pasteMode });
+            dispatch({
+              type: 'SET_TOAST',
+              toast: { type: 'info', message: 'Nada ditempel dari papan klip' },
+            });
+          }}
+          onDelete={() => {
+            dispatch({ type: 'DELETE_SELECTION' });
+            dispatch({
+              type: 'SET_TOAST',
+              toast: { type: 'info', message: 'Isi sel terpilih dihapus' },
+            });
+          }}
+          onSelectAll={() => {
+            dispatch({ type: 'SELECT_ALL_TRACK' });
+            setMobileToolbarVisible(true);
+          }}
+          onSelectGatra={() => {
             dispatch({
               type: 'SELECT_GATRA',
               bagianIdx: activeCell.bagianIdx,
               instrumenIdx: activeCell.instrumenIdx,
               gatraIdx: activeCell.gatraIdx,
               barisTangan: activeCell.barisTangan,
-            })
-          }
+            });
+            setMobileToolbarVisible(true);
+          }}
           onSelectBlock={() => {
             const ins = score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx];
             if (!ins) return;
-            const startG = Math.max(0, activeCell.gatraIdx - 1);
-            const endG = Math.min(ins.gatra.length - 1, activeCell.gatraIdx + 1);
+            const startG =
+              activeCell.gatraIdx % 2 === 0
+                ? activeCell.gatraIdx
+                : Math.max(0, activeCell.gatraIdx - 1);
+            const endG = Math.min(ins.gatra.length - 1, startG + 1);
             dispatch({
               type: 'SET_CELL_RANGE_SELECTION',
               anchor: { ...activeCell, gatraIdx: startG, selIdx: 0 },
@@ -4257,7 +4300,9 @@ export default function App() {
                 selIdx: (ins.gatra[endG]?.sel.length ?? 4) - 1,
               },
             });
+            setMobileToolbarVisible(true);
           }}
+          onClose={() => setMobileToolbarVisible(false)}
         />
       )}
 

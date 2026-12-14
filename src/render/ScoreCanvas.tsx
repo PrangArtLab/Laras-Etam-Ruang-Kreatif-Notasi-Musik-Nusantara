@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Copy,
@@ -84,6 +84,7 @@ interface ScoreCanvasProps {
   showHandles: boolean;
   readOnly: boolean;
   onSelectCell: (addr: CellAddress, extend?: boolean) => void;
+  onLongPressCell?: (addr: CellAddress) => void;
   onSelectGatra?: (bagianIdx: number, instrumenIdx: number, gatraIdx: number) => void;
   onSelectRange?: (anchor: CellAddress, focus: CellAddress) => void;
   onChangeZoom?: (pct: number) => void;
@@ -867,6 +868,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   showHandles,
   readOnly,
   onSelectCell,
+  onLongPressCell,
   onSelectGatra,
   onSelectRange,
   onChangeZoom,
@@ -897,14 +899,86 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   const isDraggingRangeRef = useRef<boolean>(false);
   const [measuredSheetHeight, setMeasuredSheetHeight] = useState<number>(0);
 
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressFiredRef = useRef<boolean>(false);
+
+  const clearLongPress = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     const endDrag = () => {
       isDraggingRangeRef.current = false;
       dragAnchorRef.current = null;
+      clearLongPress();
     };
     window.addEventListener('mouseup', endDrag);
-    return () => window.removeEventListener('mouseup', endDrag);
-  }, []);
+    return () => {
+      window.removeEventListener('mouseup', endDrag);
+      clearLongPress();
+    };
+  }, [clearLongPress]);
+
+  const handleCellTouchStart = useCallback(
+    (addr: CellAddress, e: React.TouchEvent) => {
+      clearLongPress();
+      longPressFiredRef.current = false;
+      const touch = e.touches[0];
+      if (!touch) return;
+      touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
+
+      longPressTimerRef.current = setTimeout(() => {
+        longPressFiredRef.current = true;
+        onSelectCell(addr);
+        onLongPressCell?.(addr);
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          try {
+            navigator.vibrate(40);
+          } catch {}
+        }
+      }, 450);
+    },
+    [clearLongPress, onSelectCell, onLongPressCell]
+  );
+
+  const handleCellTouchMove = useCallback(
+    (e: React.TouchEvent) => {
+      if (!longPressTimerRef.current || !touchStartPosRef.current) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const dx = Math.abs(touch.clientX - touchStartPosRef.current.x);
+      const dy = Math.abs(touch.clientY - touchStartPosRef.current.y);
+      if (dx > 10 || dy > 10) {
+        clearLongPress();
+      }
+    },
+    [clearLongPress]
+  );
+
+  const handleCellTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      clearLongPress();
+      if (longPressFiredRef.current) {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+      }
+    },
+    [clearLongPress]
+  );
+
+  const handleCellContextMenu = useCallback(
+    (addr: CellAddress, e: React.MouseEvent) => {
+      e.preventDefault();
+      onSelectCell(addr);
+      onLongPressCell?.(addr);
+    },
+    [onSelectCell, onLongPressCell]
+  );
 
   const paperPx = useMemo(
     () => getPaperPixels(score.kertas, score.orientasi ?? 'portrait', 96),
@@ -1661,6 +1735,11 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                 <button
                                                   type="button"
                                                   data-playing-cell={playing ? 'true' : undefined}
+                                                  onTouchStart={(e) => handleCellTouchStart(addr, e)}
+                                                  onTouchMove={handleCellTouchMove}
+                                                  onTouchEnd={handleCellTouchEnd}
+                                                  onTouchCancel={clearLongPress}
+                                                  onContextMenu={(e) => handleCellContextMenu(addr, e)}
                                                   onMouseDown={(e) => {
                                                     if (e.button !== 0 || e.shiftKey) return;
                                                     dragAnchorRef.current = addr;
@@ -1677,7 +1756,13 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                       onSelectRange(dragAnchorRef.current, addr);
                                                     }
                                                   }}
-                                                  onClick={(e) => onSelectCell(addr, e.shiftKey)}
+                                                  onClick={(e) => {
+                                                    if (longPressFiredRef.current) {
+                                                      longPressFiredRef.current = false;
+                                                      return;
+                                                    }
+                                                    onSelectCell(addr, e.shiftKey);
+                                                  }}
                                                   className={`relative min-w-[42px] sm:w-10 min-h-[44px] sm:min-h-[38px] rounded flex flex-col items-center justify-center transition-colors focus:outline-none ${
                                                     playing
                                                       ? 'bg-[#B45309]/25 ring-2 ring-[#B45309]'
@@ -1984,22 +2069,36 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                         )}
 
                                         {gtr.istirahatPenuh ? (
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              onSelectCell({
-                                                bagianIdx: bi,
-                                                instrumenIdx: ii,
-                                                gatraIdx: gi,
-                                                selIdx: 0,
-                                                barisTangan: 'kanan',
-                                              })
-                                            }
-                                            className="w-full min-h-[42px] flex items-center justify-center font-serif text-xl font-bold tracking-widest text-[#0F172A] dark:text-[#F3EFE8] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] rounded"
-                                            title={`Istirahat satu ${bagCtx.terms.unitPluralLower} penuh — klik untuk menyunting`}
-                                          >
-                                            ) 0 (
-                                          </button>
+                                          (() => {
+                                            const restAddr: CellAddress = {
+                                              bagianIdx: bi,
+                                              instrumenIdx: ii,
+                                              gatraIdx: gi,
+                                              selIdx: 0,
+                                              barisTangan: 'kanan',
+                                            };
+                                            return (
+                                              <button
+                                                type="button"
+                                                onTouchStart={(e) => handleCellTouchStart(restAddr, e)}
+                                                onTouchMove={handleCellTouchMove}
+                                                onTouchEnd={handleCellTouchEnd}
+                                                onTouchCancel={clearLongPress}
+                                                onContextMenu={(e) => handleCellContextMenu(restAddr, e)}
+                                                onClick={() => {
+                                                  if (longPressFiredRef.current) {
+                                                    longPressFiredRef.current = false;
+                                                    return;
+                                                  }
+                                                  onSelectCell(restAddr);
+                                                }}
+                                                className="w-full min-h-[42px] flex items-center justify-center font-serif text-xl font-bold tracking-widest text-[#0F172A] dark:text-[#F3EFE8] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] rounded"
+                                                title={`Istirahat satu ${bagCtx.terms.unitPluralLower} penuh — klik untuk menyunting`}
+                                              >
+                                                ) 0 (
+                                              </button>
+                                            );
+                                          })()
                                         ) : (
                                           renderCellRow(gtr.sel, 'kanan')
                                         )}
