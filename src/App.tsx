@@ -182,7 +182,6 @@ import { AccountView } from './ui/AccountView';
 import { SettingsView } from './ui/SettingsView';
 import { AboutPrivacyView } from './ui/AboutPrivacyView';
 import { AuthGateView } from './ui/AuthGateView';
-import { DriveSetupGateView } from './ui/DriveSetupGateView';
 import { FontTestView } from './ui/FontTestView';
 import { ScoreHeaderModal } from './ui/ScoreHeaderModal';
 import { LarasSwitchModal } from './ui/LarasSwitchModal';
@@ -423,7 +422,6 @@ export default function App() {
   const [driveSetupLoaded, setDriveSetupLoaded] = useState<boolean>(() =>
     initialSessionUid ? Boolean(loadDriveUserSetup(initialSessionUid)) : true
   );
-  const [autoProvisioningDrive, setAutoProvisioningDrive] = useState<boolean>(false);
   const [driveConnected, setDriveConnected] = useState<boolean>(() =>
     Boolean(getCachedDriveAccessToken())
   );
@@ -798,7 +796,7 @@ export default function App() {
     }
   }, []);
 
-  // Hidrasi pengaturan Google Drive wajib per pengguna setelah masuk
+  // Hidrasi pengaturan Google Drive otomatis per pengguna setelah masuk (tanpa layar setup)
   useEffect(() => {
     if (!activeSessionUid) {
       setDriveSetup(null);
@@ -817,9 +815,21 @@ export default function App() {
     setDriveSetupLoaded(false);
     void hydrateDriveUserSetup(activeSessionUid).then((res) => {
       if (cancelled) return;
-      setDriveSetup(res);
-      if (res?.folderId) setDriveFolderId(res.folderId);
-      if (res?.folderUrl) setDriveFolderUrl(res.folderUrl);
+      if (res) {
+        setDriveSetup(res);
+        if (res.folderId) setDriveFolderId(res.folderId);
+        if (res.folderUrl) setDriveFolderUrl(res.folderUrl);
+      } else {
+        const defaultSetup: DriveUserSetup = {
+          uid: activeSessionUid,
+          configuredAt: new Date().toISOString(),
+          folderName: DRIVE_FOLDER_NAME,
+          syncMode: 'auto',
+          deferredOffline: false,
+        };
+        saveDriveUserSetup(activeSessionUid, defaultSetup);
+        setDriveSetup(defaultSetup);
+      }
       setDriveSetupLoaded(true);
     });
     return () => {
@@ -827,13 +837,12 @@ export default function App() {
     };
   }, [activeSessionUid]);
 
-  // Alur 1-klik otomatis: bila pengguna baru masuk dengan Google (token Drive sudah aktif),
-  // siapkan folder Google Drive & masuk studio otomatis tanpa layar setup tambahan
+  // Alur 1-klik otomatis: siapkan folder "Laras Etam" di Google Drive secara diam-diam saat token aktif
   useEffect(() => {
     const token = getCachedDriveAccessToken();
-    if (!activeSessionUid || !driveSetupLoaded || driveSetup || !isOnline || !token) return;
+    if (!activeSessionUid || !driveSetupLoaded || !isOnline || !token) return;
+    if (driveSetup?.folderId) return;
     let cancelled = false;
-    setAutoProvisioningDrive(true);
     void ensureLarasEtamFolder(token)
       .then((folder) => {
         if (cancelled) return;
@@ -841,23 +850,21 @@ export default function App() {
           folder.webViewLink ?? `https://drive.google.com/drive/folders/${folder.folderId}`;
         const nextSetup: DriveUserSetup = {
           uid: activeSessionUid,
-          configuredAt: new Date().toISOString(),
+          configuredAt: driveSetup?.configuredAt ?? new Date().toISOString(),
           folderName: folder.folderName || DRIVE_FOLDER_NAME,
           folderId: folder.folderId,
           folderUrl: resolvedUrl,
-          syncMode: 'auto',
+          syncMode: driveSetup?.syncMode ?? 'auto',
           deferredOffline: false,
         };
         saveDriveUserSetup(activeSessionUid, nextSetup);
         setDriveSetup(nextSetup);
         setDriveFolderId(folder.folderId);
         setDriveFolderUrl(resolvedUrl);
+        setWorkspaceError(null);
       })
       .catch(() => {
-        // Jika gagal menyiapkan otomatis, pengguna dapat menyelesaikannya di DriveSetupGateView
-      })
-      .finally(() => {
-        if (!cancelled) setAutoProvisioningDrive(false);
+        // Pengguna tetap langsung masuk studio dan dapat menekan Hubungkan Ulang Drive kapan saja
       });
     return () => {
       cancelled = true;
@@ -939,7 +946,7 @@ export default function App() {
                 message:
                   err instanceof Error
                     ? err.message
-                    : 'Akses Google Drive belum tersambung. Silakan izinkan Google Drive atau isi tautan folder Anda di menu Drive.',
+                    : 'Akses Google Drive belum tersambung. Klik Hubungkan Google Drive untuk menyinkronkan ke folder "Laras Etam".',
               },
             });
             return;
@@ -1130,15 +1137,14 @@ export default function App() {
           const msg =
             err instanceof Error
               ? err.message
-              : 'Folder Google Drive belum dapat disinkronkan. Isi tautan folder Google Drive Anda agar sinkronisasi berjalan lancar.';
+              : `Google Drive belum tersambung pada sesi ini. Klik Hubungkan Ulang Drive untuk menyinkronkan ke folder "${DRIVE_FOLDER_NAME}".`;
           setWorkspaceError(msg);
           if (!opts?.silent) {
             rawDispatch({
               type: 'SET_TOAST',
               toast: {
                 type: 'warning',
-                message:
-                  'Pengaturan folder Google Drive belum tersambung. Isi tautan folder Google Drive Anda atau kelola di menu Drive.',
+                message: `Google Drive belum tersambung. Klik Hubungkan Ulang Drive untuk menyinkronkan folder "${DRIVE_FOLDER_NAME}".`,
               },
             });
           }
@@ -1175,7 +1181,7 @@ export default function App() {
           message:
             err instanceof Error
               ? err.message
-              : 'Akses Google Drive belum tersambung. Anda tetap dapat menyimpan luring atau menautkan folder di menu Drive.',
+              : 'Akses Google Drive belum tersambung. Anda tetap dapat bekerja lokal dan mencoba hubungkan ulang kapan saja.',
         },
       });
     }
@@ -2983,62 +2989,6 @@ export default function App() {
           setDriveConnected(Boolean(getCachedDriveAccessToken()));
         }}
         onOpenAbout={() => setUnauthView('about')}
-      />
-    );
-  }
-
-  if (activeSessionUid && (!driveSetupLoaded || autoProvisioningDrive)) {
-    return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8] px-4">
-        <img
-          src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
-          alt="Laras Etam"
-          className="h-14 w-auto object-contain animate-pulse"
-        />
-        <p className="text-xs font-medium text-[#526075] dark:text-[#AEA598]">
-          {autoProvisioningDrive
-            ? 'Menyiapkan folder Google Drive Anda secara otomatis...'
-            : 'Memuat pengaturan Google Drive...'}
-        </p>
-      </div>
-    );
-  }
-
-  if (activeSessionUid && !driveSetup) {
-    return (
-      <DriveSetupGateView
-        user={user}
-        uid={activeSessionUid}
-        displayName={user?.displayName ?? cachedSession?.displayName ?? null}
-        email={user?.email ?? cachedSession?.email ?? null}
-        darkMode={prefs.tema === 'dark'}
-        isOnline={isOnline}
-        onToggleDarkMode={() =>
-          handleUpdatePrefs({ tema: prefs.tema === 'dark' ? 'light' : 'dark' })
-        }
-        onDriveConnected={async (token) => {
-          if (token) setDriveConnected(true);
-        }}
-        onCompleteSetup={(setup) => {
-          saveDriveUserSetup(activeSessionUid, setup);
-          setDriveSetup(setup);
-          if (setup.folderId) setDriveFolderId(setup.folderId);
-          if (setup.folderUrl) setDriveFolderUrl(setup.folderUrl);
-          if (setup.syncMode === 'auto' && isOnline && getCachedDriveAccessToken()) {
-            autoSyncedUidRef.current = activeSessionUid;
-            void syncWorkspaceNow(user, { silent: false });
-          }
-        }}
-        onLogout={() => {
-          stopPlayback();
-          setCachedSession(null);
-          setDriveConnected(false);
-          setDriveFolderId(null);
-          setDriveFolderUrl(null);
-          setDriveFilesByScoreId({});
-          clearDriveFolderCache();
-          void logoutUser();
-        }}
       />
     );
   }

@@ -8,7 +8,6 @@ import {
   FileType2,
   FolderOpen,
   HardDrive,
-  Link2,
   Music2,
   Plus,
   RefreshCw,
@@ -66,7 +65,7 @@ export function HomeProjectsView({
   isSyncing = false,
   onSyncNow,
   onConnectDrive,
-  onApplyDriveFolderLink,
+  onChangeDriveSyncMode,
   onRetryLoad,
   onOpenScore,
   onDeleteProject,
@@ -85,9 +84,6 @@ export function HomeProjectsView({
   const [filterLaras, setFilterLaras] = useState<'semua' | Laras>('semua');
   const [sortBy, setSortBy] = useState<'diperbarui' | 'judul'>('diperbarui');
   const [openMenuOpen, setOpenMenuOpen] = useState(false);
-  const [driveLinkInput, setDriveLinkInput] = useState(driveFolderUrl ?? '');
-  const [driveLinkBusy, setDriveLinkBusy] = useState(false);
-  const [driveLinkFeedback, setDriveLinkFeedback] = useState<string | null>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const midiInputRef = useRef<HTMLInputElement>(null);
   const fontInputRef = useRef<HTMLInputElement>(null);
@@ -258,7 +254,7 @@ export function HomeProjectsView({
             <PWAInstallButton />
           </div>
 
-          <div className="flex flex-col items-end gap-2 text-right text-xs">
+          <div className="flex flex-col items-end gap-2.5 text-right text-xs">
             <div className="flex items-center gap-1.5 font-medium text-[#0F172A] dark:text-[#F3EFE8]">
               {driveConnected ? (
                 <>
@@ -271,20 +267,53 @@ export function HomeProjectsView({
               ) : (
                 <>
                   <HardDrive className="w-3.5 h-3.5 text-[#526075] dark:text-[#AEA598] shrink-0" />
-                  <span>Penyimpanan Lokal Aktif</span>
+                  <span>
+                    Lokal Aktif · Drive {driveSyncMode === 'auto' ? 'Otomatis' : 'Manual'}
+                  </span>
                 </>
               )}
             </div>
+
+            {onChangeDriveSyncMode && (
+              <div
+                role="group"
+                aria-label="Mode sinkronisasi Google Drive"
+                className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F5F7FA] dark:bg-[#25211D] border border-[#E2E6EE] dark:border-[#322D27]"
+              >
+                <button
+                  type="button"
+                  onClick={() => onChangeDriveSyncMode('auto')}
+                  className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    driveSyncMode === 'auto'
+                      ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold'
+                      : 'text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
+                  }`}
+                >
+                  Otomatis
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeDriveSyncMode('manual')}
+                  className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    driveSyncMode === 'manual'
+                      ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold'
+                      : 'text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
+                  }`}
+                >
+                  Manual
+                </button>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-end gap-2">
               {!driveConnected && onConnectDrive && isOnline ? (
                 <button
                   type="button"
                   onClick={onConnectDrive}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium text-[#0F172A] dark:text-[#E2A875] hover:border-[#18181B] dark:hover:border-[#E2A875] whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 whitespace-nowrap"
                 >
                   <HardDrive className="w-3.5 h-3.5" />
-                  <span>Hubungkan Drive</span>
+                  <span>Hubungkan Google Drive</span>
                 </button>
               ) : (
                 onSyncNow &&
@@ -296,7 +325,7 @@ export function HomeProjectsView({
                     className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875] disabled:opacity-45 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                    <span>
+                    <span className="font-mono-tabular">
                       {isSyncing
                         ? 'Menyinkron...'
                         : dirtyProjectIds.length > 0
@@ -313,7 +342,7 @@ export function HomeProjectsView({
                 className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-medium text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8] hover:border-[#18181B] dark:hover:border-[#E2A875] whitespace-nowrap"
               >
                 <Settings className="w-3.5 h-3.5" />
-                <span>Kelola Penyimpanan</span>
+                <span>Akun</span>
               </button>
             </div>
           </div>
@@ -361,100 +390,43 @@ export function HomeProjectsView({
         </section>
       )}
 
-      {/* Panduan Pengaturan Tautan Folder Google Drive */}
+      {/* Pemulihan 1-Klik Google Drive */}
       {loadError && (
-        <section className="rounded-2xl border border-[#B45309]/35 bg-[#FFFBEB]/90 dark:bg-[#251E14] p-5 space-y-4">
-          <div className="flex items-start gap-3">
+        <section className="rounded-2xl border border-[#B45309]/35 bg-[#FFFBEB]/90 dark:bg-[#251E14] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-[#B45309]/12 dark:bg-[#E2A875]/15 flex items-center justify-center shrink-0">
               <HardDrive className="w-5 h-5 text-[#B45309] dark:text-[#F0C070]" />
             </div>
-            <div className="space-y-1 flex-1 min-w-0">
+            <div className="space-y-1 min-w-0">
               <h2 className="text-sm font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
-                Pengaturan Tautan Folder Google Drive Diperlukan
+                Sinkronisasi Google Drive Tertunda
               </h2>
               <p className="text-xs text-[#92400E] dark:text-[#F0C070] leading-relaxed">
-                {loadError}
+                {loadError} Partitur lokal Anda tetap aman dan dapat langsung dibuka di bawah ini.
               </p>
             </div>
           </div>
-
-          {onApplyDriveFolderLink && (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setDriveLinkBusy(true);
-                setDriveLinkFeedback(null);
-                try {
-                  await onApplyDriveFolderLink(driveLinkInput);
-                } catch (err) {
-                  setDriveLinkFeedback(
-                    err instanceof Error
-                      ? err.message
-                      : 'Tautan folder Google Drive belum dapat dihubungkan. Periksa kembali tautan yang ditempel.'
-                  );
-                } finally {
-                  setDriveLinkBusy(false);
-                }
-              }}
-              className="space-y-2"
-            >
-              <label className="block space-y-1">
-                <span className="text-[11px] font-medium text-[#526075] dark:text-[#AEA598]">
-                  Tautan Folder Google Drive (opsional, kosongkan untuk folder bawaan Laras Etam)
-                </span>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="url"
-                    value={driveLinkInput}
-                    onChange={(e) => {
-                      setDriveLinkInput(e.target.value);
-                      setDriveLinkFeedback(null);
-                    }}
-                    placeholder="https://drive.google.com/drive/folders/..."
-                    className="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs text-[#0F172A] dark:text-[#F3EFE8] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#B45309] dark:focus:border-[#E2A875]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={driveLinkBusy || !isOnline}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 disabled:opacity-50 shrink-0 whitespace-nowrap"
-                  >
-                    <Link2 className="w-3.5 h-3.5" />
-                    <span>{driveLinkBusy ? 'Menautkan...' : 'Tautkan & Sinkronkan'}</span>
-                  </button>
-                </div>
-              </label>
-
-              {driveLinkFeedback && (
-                <p className="text-[11px] text-[#92400E] dark:text-[#F0C070] leading-relaxed">
-                  {driveLinkFeedback}
-                </p>
-              )}
-            </form>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#B45309]/15">
-            <p className="text-[11px] text-[#526075] dark:text-[#AEA598]">
-              Partitur lokal di perangkat Anda tetap aman dan dapat langsung dibuka di bawah ini.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onConnectDrive && (
               <button
                 type="button"
-                onClick={onGoToAccount}
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border border-[#B45309]/35 bg-white/80 dark:bg-[#1A1815] text-xs font-medium text-[#0F172A] dark:text-[#F3EFE8] hover:border-[#B45309] whitespace-nowrap"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                <span>Kelola Drive</span>
-              </button>
-              <button
-                type="button"
-                onClick={onRetryLoad}
+                onClick={onConnectDrive}
                 disabled={!isOnline || isSyncing}
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs font-medium text-[#0F172A] dark:text-[#F3EFE8] hover:border-[#18181B] disabled:opacity-45 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold hover:opacity-90 disabled:opacity-45 whitespace-nowrap"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                <span>Coba Sinkron Lagi</span>
+                <HardDrive className="w-3.5 h-3.5" />
+                <span>Hubungkan Ulang Drive</span>
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={onRetryLoad}
+              disabled={!isOnline || isSyncing}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs font-medium text-[#0F172A] dark:text-[#F3EFE8] hover:border-[#18181B] disabled:opacity-45 whitespace-nowrap"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>Coba Lagi</span>
+            </button>
           </div>
         </section>
       )}

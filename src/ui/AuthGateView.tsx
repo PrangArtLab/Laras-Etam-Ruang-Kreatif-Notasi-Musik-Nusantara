@@ -1,25 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import {
-  ArrowRight,
-  Check,
-  Copy,
-  ExternalLink,
-  Info,
-  Moon,
-  ShieldCheck,
-  Sun,
-} from 'lucide-react';
+import { Info, Moon, RefreshCw, ShieldCheck, Sun } from 'lucide-react';
 import {
   completeGoogleRedirectSignIn,
   formatFirebaseAuthError,
-  getCurrentHostname,
-  getFirebaseAuthorizedDomainsUrl,
   isPopupBlockedError,
-  isUnauthorizedDomainError,
-  registerWithEmail,
-  sendResetPassword,
-  signInWithEmail,
   signInWithGoogle,
   signInWithGoogleRedirect,
 } from '../account/authService';
@@ -39,17 +24,9 @@ export function AuthGateView({
   onAuthenticated,
   onOpenAbout,
 }: AuthGateViewProps) {
-  const [authTab, setAuthTab] = useState<'masuk' | 'daftar' | 'reset'>('masuk');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-  const [authErrorKind, setAuthErrorKind] = useState<'unauthorized-domain' | 'popup-blocked' | null>(null);
-  const [copiedDomain, setCopiedDomain] = useState(false);
-
-  const activeHost = getCurrentHostname();
-  const authorizedDomainsUrl = getFirebaseAuthorizedDomainsUrl();
+  const [popupBlocked, setPopupBlocked] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,13 +38,7 @@ export function AuthGateView({
       })
       .catch((err) => {
         if (cancelled) return;
-        setAuthErrorKind(
-          isUnauthorizedDomainError(err)
-            ? 'unauthorized-domain'
-            : isPopupBlockedError(err)
-            ? 'popup-blocked'
-            : null
-        );
+        setPopupBlocked(isPopupBlockedError(err));
         setStatusMsg({
           type: 'err',
           text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google.'),
@@ -78,28 +49,18 @@ export function AuthGateView({
     };
   }, [onAuthenticated]);
 
-  const classifyError = (err: unknown) => {
-    if (isUnauthorizedDomainError(err)) {
-      setAuthErrorKind('unauthorized-domain');
-    } else if (isPopupBlockedError(err)) {
-      setAuthErrorKind('popup-blocked');
-    } else {
-      setAuthErrorKind(null);
-    }
-  };
-
   const handleGoogleSignIn = async () => {
     setBusy(true);
     setStatusMsg(null);
-    setAuthErrorKind(null);
+    setPopupBlocked(false);
     try {
       const u = await signInWithGoogle();
       await onAuthenticated(u);
     } catch (err) {
-      classifyError(err);
+      setPopupBlocked(isPopupBlockedError(err));
       setStatusMsg({
         type: 'err',
-        text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google.'),
+        text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google. Silakan coba lagi.'),
       });
     } finally {
       setBusy(false);
@@ -112,56 +73,10 @@ export function AuthGateView({
     try {
       await signInWithGoogleRedirect();
     } catch (err) {
-      classifyError(err);
       setStatusMsg({
         type: 'err',
-        text: formatFirebaseAuthError(err, 'Gagal mengarahkan login Google.'),
+        text: formatFirebaseAuthError(err, 'Gagal mengarahkan ke halaman masuk Google.'),
       });
-      setBusy(false);
-    }
-  };
-
-  const handleCopyHostname = async () => {
-    if (!activeHost) return;
-    try {
-      await navigator.clipboard.writeText(activeHost);
-      setCopiedDomain(true);
-      setTimeout(() => setCopiedDomain(false), 2000);
-    } catch {
-      // Abaikan jika clipboard tidak diizinkan
-    }
-  };
-
-  const handleEmailAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setStatusMsg(null);
-    setAuthErrorKind(null);
-    try {
-      if (authTab === 'masuk') {
-        const u = await signInWithEmail(email, password);
-        await onAuthenticated(u);
-      } else if (authTab === 'daftar') {
-        const u = await registerWithEmail(email, password, displayName);
-        setStatusMsg({
-          type: 'ok',
-          text: 'Akun dibuat dan email verifikasi dikirim. Mengarahkan ke Beranda...',
-        });
-        await onAuthenticated(u);
-      } else {
-        await sendResetPassword(email);
-        setStatusMsg({
-          type: 'ok',
-          text: 'Tautan atur ulang kata sandi telah dikirim ke alamat email Anda.',
-        });
-      }
-    } catch (err) {
-      classifyError(err);
-      setStatusMsg({
-        type: 'err',
-        text: formatFirebaseAuthError(err, 'Operasi autentikasi gagal.'),
-      });
-    } finally {
       setBusy(false);
     }
   };
@@ -177,10 +92,10 @@ export function AuthGateView({
             className="h-9 w-auto object-contain shrink-0 drop-shadow-[0_1px_4px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
           />
           <div className="flex flex-col leading-none">
-            <span className="font-display font-bold text-base tracking-wide text-[#18181B] dark:text-[#E2A875]">
+            <span className="font-display font-bold text-base tracking-wide text-[#18181B] dark:text-[#E2A875] whitespace-nowrap">
               Laras Etam
             </span>
-            <span className="text-[11px] text-[#526075] dark:text-[#AEA598]">
+            <span className="text-[11px] text-[#526075] dark:text-[#AEA598] whitespace-nowrap">
               Ruang Kreatif Notasi Musik Nusantara
             </span>
           </div>
@@ -207,14 +122,14 @@ export function AuthGateView({
         </div>
       </header>
 
-      {/* Konten Gerbang Login */}
+      {/* Konten Gerbang Masuk 1-Klik */}
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Kolom Kiri: Identitas Studio & PrangArt Lab */}
           <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#B45309] dark:text-[#E2A875] tracking-wide uppercase">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Akses Studio Terautentikasi</span>
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#B45309] dark:text-[#E2A875] tracking-wide">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>Simpan Lokal &amp; Google Drive Pribadi</span>
             </div>
 
             <div className="flex justify-center lg:justify-start">
@@ -226,11 +141,11 @@ export function AuthGateView({
             </div>
 
             <div className="space-y-2.5">
-              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-[#F3EFE8]">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-[#F3EFE8] text-balance">
                 Laras Etam — Ruang Kreatif Notasi Musik Nusantara
               </h1>
               <p className="text-sm text-[#526075] dark:text-[#AEA598] leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Susun, dengarkan, dan ekspor partitur notasi angka secara rapi dari Windows, Mac,
+                Susun, dengarkan, dan ekspor partitur Kepatihan maupun Not Angka dari Windows, Mac,
                 tablet, hingga ponsel Anda.
               </p>
             </div>
@@ -258,211 +173,87 @@ export function AuthGateView({
             </div>
           </div>
 
-          {/* Kolom Kanan: Kartu Masuk Wajib */}
+          {/* Kolom Kanan: Kartu Masuk 1-Klik dengan Google */}
           <div className="lg:col-span-6 w-full max-w-md mx-auto">
-            <div className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] shadow-[0_1px_3px_rgba(15,23,42,0.05),0_10px_30px_rgba(15,23,42,0.04)] dark:shadow-none p-5 sm:p-7 space-y-5">
-              <div className="space-y-1">
+            <div className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] shadow-[0_1px_3px_rgba(15,23,42,0.05),0_10px_30px_rgba(15,23,42,0.04)] dark:shadow-none p-6 sm:p-8 space-y-6">
+              <div className="space-y-2">
                 <h2 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
-                  {authTab === 'masuk'
-                    ? 'Masuk ke Studio'
-                    : authTab === 'daftar'
-                    ? 'Buat Akun Baru'
-                    : 'Atur Ulang Sandi'}
+                  Masuk ke Studio
                 </h2>
-                <p className="text-xs text-[#526075] dark:text-[#AEA598]">
-                  Masuk sekali untuk mengaktifkan penyimpanan otomatis ke folder Google Drive{' '}
-                  <strong>Laras Etam</strong>; setelah masuk, aplikasi tetap berjalan penuh secara luring.
+                <p className="text-xs sm:text-sm text-[#526075] dark:text-[#AEA598] leading-relaxed">
+                  Cukup satu klik menggunakan akun Google Anda. Folder{' '}
+                  <strong className="text-[#0F172A] dark:text-[#F3EFE8]">Laras Etam</strong>{' '}
+                  langsung disiapkan otomatis di Google Drive pribadi Anda tanpa perlu mengatur apa pun.
                 </p>
               </div>
 
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleGoogleSignIn()}
-                className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold text-xs flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50"
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                  />
-                </svg>
-                <span>Masuk dengan Akun Google</span>
-              </button>
-
-              <div className="flex items-center gap-3 text-[11px] text-[#526075] dark:text-[#AEA598]">
-                <div className="flex-1 h-px bg-[#E2E6EE] dark:bg-[#322D27]" />
-                <span>atau gunakan email</span>
-                <div className="flex-1 h-px bg-[#E2E6EE] dark:bg-[#322D27]" />
-              </div>
-
-              <div className="grid grid-cols-3 rounded-xl bg-[#EEF1F6] dark:bg-[#25211D] p-1 text-xs">
-                {(
-                  [
-                    ['masuk', 'Masuk'],
-                    ['daftar', 'Daftar'],
-                    ['reset', 'Lupa Sandi'],
-                  ] as const
-                ).map(([id, lbl]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      setAuthTab(id);
-                      setStatusMsg(null);
-                    }}
-                    className={`min-h-[38px] rounded-lg font-medium transition-colors ${
-                      authTab === id
-                        ? 'bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#F3EFE8] font-semibold border border-[#E2E6EE] dark:border-[#322D27]'
-                        : 'text-[#526075] dark:text-[#AEA598]'
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-
-              <form onSubmit={(e) => void handleEmailAuth(e)} className="space-y-3.5 text-xs">
-                {authTab === 'daftar' && (
-                  <label className="block space-y-1.5">
-                    <span className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
-                      Nama Tampilan
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Nama Anda"
-                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] focus:outline-none focus:border-[#18181B] dark:focus:border-[#E2A875]"
-                    />
-                  </label>
-                )}
-
-                <label className="block space-y-1.5">
-                  <span className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
-                    Alamat Email
-                  </span>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nama@contoh.id"
-                    autoComplete="email"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] focus:outline-none focus:border-[#18181B] dark:focus:border-[#E2A875]"
-                  />
-                </label>
-
-                {authTab !== 'reset' && (
-                  <label className="block space-y-1.5">
-                    <span className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
-                      Kata Sandi
-                    </span>
-                    <input
-                      type="password"
-                      required
-                      minLength={8}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimal 8 karakter"
-                      autoComplete={authTab === 'daftar' ? 'new-password' : 'current-password'}
-                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] focus:outline-none focus:border-[#18181B] dark:focus:border-[#E2A875]"
-                    />
-                  </label>
-                )}
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleGoogleSignIn()}
+                  className="w-full min-h-[48px] py-3 px-5 rounded-xl border border-[#747775]/40 bg-white hover:bg-[#F8FAFC] text-[#1F1F1F] dark:bg-[#131314] dark:hover:bg-[#1E1F20] dark:text-[#E3E3E3] dark:border-[#8E918F]/40 font-semibold text-sm flex items-center justify-center gap-3 shadow-sm transition-colors disabled:opacity-55 whitespace-nowrap"
+                >
+                  {busy ? (
+                    <RefreshCw className="w-5 h-5 animate-spin shrink-0" />
+                  ) : (
+                    <svg viewBox="0 0 48 48" className="w-5 h-5 shrink-0" aria-hidden="true">
+                      <path
+                        fill="#EA4335"
+                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                      />
+                      <path
+                        fill="#4285F4"
+                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+                      />
+                    </svg>
+                  )}
+                  <span>{busy ? 'Menghubungkan ke Google...' : 'Masuk dengan Google'}</span>
+                </button>
 
                 {statusMsg && (
                   <div
                     role="status"
-                    className={`rounded-xl px-3.5 py-2.5 text-xs leading-snug border space-y-2 ${
+                    className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed border space-y-2 ${
                       statusMsg.type === 'err'
                         ? 'bg-[#DC2626]/10 border-[#DC2626]/30 text-[#DC2626] dark:text-[#F08A80]'
                         : 'bg-[#15803D]/10 border-[#15803D]/30 text-[#15803D] dark:text-[#7CC79A]'
                     }`}
                   >
                     <p>{statusMsg.text}</p>
-
-                    {authErrorKind === 'unauthorized-domain' && activeHost && (
-                      <div className="pt-2 border-t border-[#DC2626]/20 space-y-2 text-[11px] text-[#0F172A] dark:text-[#F3EFE8]">
-                        <div className="flex items-center justify-between gap-2 bg-white/80 dark:bg-[#1A1815]/80 rounded-lg px-2.5 py-1.5 border border-[#E2E6EE] dark:border-[#322D27]">
-                          <code className="font-mono-tabular truncate select-all">{activeHost}</code>
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyHostname()}
-                            className="inline-flex items-center gap-1 min-h-[30px] px-2 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] font-medium shrink-0"
-                          >
-                            {copiedDomain ? (
-                              <>
-                                <Check className="w-3 h-3 text-[#15803D] dark:text-[#7CC79A]" />
-                                <span>Disalin</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3 h-3" />
-                                <span>Salin Domain</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                        <a
-                          href={authorizedDomainsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
-                        >
-                          <span>Buka Authorized Domains Firebase Console</span>
-                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                        </a>
-                      </div>
-                    )}
-
-                    {authErrorKind === 'popup-blocked' && (
-                      <div className="pt-1.5">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleGoogleRedirectSignIn()}
-                          className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold text-xs hover:opacity-90 transition-opacity disabled:opacity-50"
-                        >
-                          Masuk Tanpa Popup (Redirect)
-                        </button>
-                      </div>
+                    {popupBlocked && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleGoogleRedirectSignIn()}
+                        className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold text-xs hover:opacity-90 transition-opacity disabled:opacity-50"
+                      >
+                        Lanjutkan Masuk Tanpa Popup
+                      </button>
                     )}
                   </div>
                 )}
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold text-xs flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50"
-                >
-                  <span>
-                    {busy
-                      ? 'Memproses...'
-                      : authTab === 'masuk'
-                      ? 'Masuk ke Beranda'
-                      : authTab === 'daftar'
-                      ? 'Daftar & Masuk'
-                      : 'Kirim Tautan Atur Ulang'}
-                  </span>
-                  {!busy && <ArrowRight className="w-4 h-4" />}
-                </button>
-              </form>
+              <div className="space-y-1.5 text-[11px] text-[#526075] dark:text-[#AEA598] leading-relaxed border-t border-[#E2E6EE] dark:border-[#322D27] pt-4">
+                <p>
+                  • Partitur tersimpan langsung di perangkat Anda &amp; folder{' '}
+                  <strong>Laras Etam</strong> pada Google Drive pribadi Anda.
+                </p>
+                <p>
+                  • Aplikasi hanya mengakses berkas milik Laras Etam saja (tidak membaca file lain di Drive Anda).
+                </p>
+              </div>
 
-              <div className="pt-2 border-t border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-center">
+              <div className="pt-1 flex items-center justify-center">
                 <PWAInstallButton />
               </div>
             </div>
