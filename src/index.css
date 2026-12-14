@@ -1,33 +1,59 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Token desain Studio Modern (Terang: Alabaster & Obsidian + Emas; Gelap: Obsidian Hangat) */
+/*
+ * Token desain Laras Etam — identitas Kalimantan Timur & Nusantara.
+ * Chrome aplikasi (ribbon, sidebar, palet, navbar): emas dan cokelat tua.
+ * Area partitur (--paper): krem netral, tetap terbaca dan aman untuk cetak.
+ */
 :root {
-  --bg: #F5F7FA;
-  --surface: #FFFFFF;
-  --surface-2: #EEF1F6;
-  --text: #0F172A;
-  --text-muted: #526075;
-  --primary: #18181B;
-  --accent: #B45309;
-  --border: #E2E6EE;
-  --success: #15803D;
-  --warning: #B45309;
-  --danger: #DC2626;
+  --bg: #F4EFE4;
+  --surface: #FBF8F1;
+  --surface-2: #EDE5D2;
+  --text: #2A1E12;
+  --text-muted: #6E5A40;
+  --primary: #5C3D1E;
+  --accent: #A8791E;
+  --gold: #B8902E;
+  --cokelat: #3B2A1A;
+  --border: #D8CBB0;
+  --success: #3F7A4E;
+  --warning: #A8791E;
+  --danger: #B3372C;
+
+  /* Area partitur: krem netral, tidak ikut tema chrome */
+  --paper: #FBF6EA;
+  --paper-ink: #1A1410;
+  --paper-line: #CDBF9F;
+
+  /* Permukaan palet mengambang */
+  --float-bg: rgba(251, 248, 241, 0.96);
+  --float-border: #C9B68E;
+  --float-shadow: 0 10px 30px rgba(59, 42, 26, 0.18);
 }
 
 .dark {
-  --bg: #11100E;
-  --surface: #1A1815;
-  --surface-2: #25211D;
-  --text: #F3EFE8;
-  --text-muted: #AEA598;
-  --primary: #E2A875;
+  --bg: #1C1510;
+  --surface: #261C15;
+  --surface-2: #31251B;
+  --text: #F6EEDD;
+  --text-muted: #BBA98A;
+  --primary: #D9A441;
   --accent: #E8C170;
-  --border: #322D27;
+  --gold: #C9A03A;
+  --cokelat: #3B2A1A;
+  --border: #4A3A26;
   --success: #7CC79A;
   --warning: #F0C070;
   --danger: #F08A80;
+
+  --paper: #FBF6EA;
+  --paper-ink: #1A1410;
+  --paper-line: #CDBF9F;
+
+  --float-bg: rgba(38, 28, 21, 0.96);
+  --float-border: #5E4A30;
+  --float-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
 }
 
 @layer base {
@@ -111,6 +137,66 @@
   }
 }
 
+@layer components {
+  /* Panel chrome: sidebar yang bisa didok dan navbar */
+  .chrome-panel {
+    background-color: var(--surface);
+    border-color: var(--border);
+  }
+
+  /* Tab ribbon: garis emas di bawah tab aktif, gaya Sibelius */
+  .ribbon-tab {
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    transition: color 120ms ease, border-color 120ms ease;
+  }
+
+  .ribbon-tab:hover {
+    color: var(--text);
+  }
+
+  .ribbon-tab[aria-selected="true"] {
+    color: var(--text);
+    border-bottom-color: var(--gold);
+  }
+
+  /* Palet mengambang: kartu krem/cokelat dengan bayangan lembut */
+  .floating-palette {
+    background-color: var(--float-bg);
+    border: 1px solid var(--float-border);
+    box-shadow: var(--float-shadow);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border-radius: 10px;
+  }
+
+  /* Area partitur: selalu krem netral, dengan garis staf yang tegas */
+  .score-paper {
+    background-color: var(--paper);
+    color: var(--paper-ink);
+  }
+
+  .score-paper .score-rule {
+    border-color: var(--paper-line);
+  }
+
+  /* Garis emas tipis sebagai pemisah ornamental */
+  .gold-hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+}
+
+/*
+ * Ornamen khas Kalimantan Timur bergaya sulur pilin (spiral) Kutai.
+ * Hanya untuk permukaan dekoratif (header, halaman Tentang, tampilan kosong),
+ * tidak pada area partitur atau kontrol.
+ */
+.ornamen-kaltim {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C9A03A' stroke-width='1.2' stroke-opacity='0.6' stroke-linecap='round'%3E%3Cpath d='M32 18 C40 18 46 24 46 32 C46 40 40 46 32 46 C26 46 22 42 22 36 C22 31 26 28 30 30'/%3E%3Cpath transform='rotate(180 32 32)' d='M32 18 C40 18 46 24 46 32 C46 40 40 46 32 46 C26 46 22 42 22 36 C22 31 26 28 30 30'/%3E%3C/g%3E%3Cg fill='%23C9A03A' fill-opacity='0.6'%3E%3Ccircle cx='8' cy='8' r='1.6'/%3E%3Ccircle cx='56' cy='8' r='1.6'/%3E%3Ccircle cx='8' cy='56' r='1.6'/%3E%3Ccircle cx='56' cy='56' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -122,7 +208,7 @@
   }
 }
 
-/* Aturan cetak PDF margin 15mm (F10.1 & F10.6) */
+/* Aturan cetak PDF margin 15mm */
 @page {
   size: A4 portrait;
   margin: 15mm;
@@ -179,5 +265,10 @@
   .avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* Palet mengambang tidak ikut tercetak */
+  .floating-palette {
+    display: none !important;
   }
 }
