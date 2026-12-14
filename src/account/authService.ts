@@ -258,12 +258,15 @@ export function clearVerifiedSessionCache(): void {
   void idbPutKv(VERIFIED_SESSION_KEY, null);
 }
 
-function buildGoogleDriveProvider(): GoogleAuthProvider {
+function buildGoogleDriveProvider(forceConsent = false): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
   for (const scope of GOOGLE_DRIVE_SCOPES) {
     provider.addScope(scope);
   }
-  provider.setCustomParameters({ prompt: 'select_account' });
+  provider.setCustomParameters({
+    prompt: forceConsent ? 'consent select_account' : 'select_account',
+    include_granted_scopes: 'true',
+  });
   return provider;
 }
 
@@ -459,7 +462,7 @@ export async function connectGoogleDrive(user: User | null): Promise<string | nu
     await signInWithGoogle();
     return cachedDriveAccessToken;
   }
-  const provider = buildGoogleDriveProvider();
+  const provider = buildGoogleDriveProvider(true);
   const hasGoogle = user.providerData.some((p) => p.providerId === 'google.com');
   const result = hasGoogle
     ? await reauthenticateWithPopup(user, provider)
@@ -467,8 +470,11 @@ export async function connectGoogleDrive(user: User | null): Promise<string | nu
   const oauthCred = GoogleAuthProvider.credentialFromResult(result);
   if (oauthCred?.accessToken) {
     cachedDriveAccessToken = oauthCred.accessToken;
+    return cachedDriveAccessToken;
   }
-  return cachedDriveAccessToken;
+  throw new Error(
+    'Izin akses Google Drive belum diterima. Pastikan kotak izin Google Drive dicentang saat jendela konfirmasi muncul.'
+  );
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {

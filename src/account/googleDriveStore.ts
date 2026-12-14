@@ -195,8 +195,12 @@ async function parseDriveError(res: Response, fallback: string): Promise<DriveAp
     const data = await res.json();
     const apiMsg = typeof data?.error?.message === 'string' ? data.error.message : '';
     if (apiMsg) {
-      if (res.status === 403 && /has not been used|disabled|insufficient/i.test(apiMsg)) {
-        msg = `${fallback} (Izin Drive pada akun atau proyek Google belum aktif sepenuhnya.)`;
+      if (res.status === 403 && /insufficient/i.test(apiMsg)) {
+        msg =
+          'Izin akses folder Google Drive belum diberikan saat masuk Google. Klik "Hubungkan Ulang Drive" dan pastikan izin Google Drive dicentang.';
+      } else if (res.status === 403 && /has not been used|disabled/i.test(apiMsg)) {
+        msg =
+          'Google Drive API belum aktif pada proyek Google Cloud aplikasi ini. Aktifkan Google Drive API lalu coba lagi.';
       } else {
         msg = `${fallback} (${apiMsg})`;
       }
@@ -255,7 +259,7 @@ export async function ensureLarasEtamFolder(
   if (!findRes.ok) {
     throw await parseDriveError(
       findRes,
-      'Penyimpanan Google Drive belum tersambung. Silakan isi tautan folder Google Drive Anda atau hubungkan ulang akun Google.'
+      'Google Drive belum terhubung di sesi ini. Klik "Hubungkan Ulang Drive" untuk menyinkronkan folder "Laras Etam".'
     );
   }
   const findData = (await findRes.json()) as {
@@ -290,7 +294,7 @@ export async function ensureLarasEtamFolder(
   if (!createRes.ok) {
     throw await parseDriveError(
       createRes,
-      'Belum dapat menyiapkan folder Google Drive otomatis. Anda dapat mengisi tautan folder Google Drive yang sudah terbuka di pengaturan.'
+      'Belum dapat membuat folder "Laras Etam" di Google Drive. Silakan klik "Hubungkan Ulang Drive" dan pastikan izin Drive dicentang.'
     );
   }
   const created = (await createRes.json()) as { id: string; name?: string; webViewLink?: string };

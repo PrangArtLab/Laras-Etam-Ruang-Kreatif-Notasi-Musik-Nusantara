@@ -150,19 +150,17 @@ export function OfflineIndicator({ pendingSyncCount = 0 }: { pendingSyncCount?: 
     };
   }, []);
 
-  if (!offline && pendingSyncCount <= 0) return null;
+  if (!offline) return null;
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="no-print fixed bottom-10 left-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#B45309]/50 bg-white dark:bg-[#1E1A16] px-3 py-1.5 text-[11px] text-[#B45309] dark:text-[#F0C070] shadow-md"
+      className="no-print fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#B45309]/50 bg-white dark:bg-[#1E1A16] px-3 py-1.5 text-[11px] text-[#B45309] dark:text-[#F0C070] shadow-md"
     >
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
       <span>
-        {offline
-          ? `Mode luring aktif — partitur tersimpan lokal${pendingSyncCount > 0 ? ` (${pendingSyncCount} antre sinkron)` : ''}.`
-          : `${pendingSyncCount} partitur menunggu sinkronisasi akun.`}
+        {`Mode luring aktif — partitur tersimpan lokal${pendingSyncCount > 0 ? ` (${pendingSyncCount} antre sinkron)` : ''}.`}
       </span>
     </div>
   );

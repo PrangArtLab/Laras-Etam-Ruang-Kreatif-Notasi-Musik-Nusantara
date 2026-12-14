@@ -112,6 +112,7 @@ import {
   clearCachedDriveAccessToken,
   completeGoogleRedirectSignIn,
   connectGoogleDrive,
+  formatFirebaseAuthError,
   getCachedDriveAccessToken,
   hydrateVerifiedSessionCache,
   loadVerifiedSessionCache,
@@ -864,8 +865,14 @@ export default function App() {
         setDriveFolderUrl(resolvedUrl);
         setWorkspaceError(null);
       })
-      .catch(() => {
-        // Pengguna tetap langsung masuk studio dan dapat menekan Hubungkan Ulang Drive kapan saja
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof DriveApiError && (err.status === 401 || err.status === 403)) {
+          clearCachedDriveAccessToken();
+          clearDriveFolderCache();
+          setDriveConnected(false);
+          setWorkspaceError(err.message);
+        }
       });
     return () => {
       cancelled = true;
@@ -936,18 +943,17 @@ export default function App() {
         if (!opts?.silent) {
           try {
             driveToken = await connectGoogleDrive(activeUser ?? null);
-            if (driveToken) {
-              setDriveConnected(true);
-            }
           } catch (err) {
+            clearCachedDriveAccessToken();
+            setDriveConnected(false);
             rawDispatch({
               type: 'SET_TOAST',
               toast: {
                 type: 'warning',
-                message:
-                  err instanceof Error
-                    ? err.message
-                    : 'Akses Google Drive belum tersambung. Klik Hubungkan Google Drive untuk menyinkronkan ke folder "Laras Etam".',
+                message: formatFirebaseAuthError(
+                  err,
+                  'Akses Google Drive belum tersambung. Klik Hubungkan Google Drive untuk menyinkronkan ke folder "Laras Etam".'
+                ),
               },
             });
             return;
@@ -1121,16 +1127,21 @@ export default function App() {
           });
         }
       } catch (err) {
-        if (err instanceof DriveApiError && err.status === 401) {
+        if (err instanceof DriveApiError && (err.status === 401 || err.status === 403)) {
           clearCachedDriveAccessToken();
           clearDriveFolderCache();
           setDriveConnected(false);
-          if (!opts?.silent) {
+          const msg =
+            err.status === 401
+              ? `Sesi Google Drive berakhir. Hubungkan ulang Google Drive untuk menyinkronkan folder "${DRIVE_FOLDER_NAME}".`
+              : err.message;
+          setWorkspaceError(msg);
+          if (!opts?.silent && currentPage !== 'home') {
             rawDispatch({
               type: 'SET_TOAST',
               toast: {
                 type: 'warning',
-                message: `Sesi Google Drive berakhir. Hubungkan ulang Google Drive untuk menyinkronkan folder "${DRIVE_FOLDER_NAME}".`,
+                message: msg,
               },
             });
           }
@@ -1140,12 +1151,12 @@ export default function App() {
               ? err.message
               : `Google Drive belum tersambung pada sesi ini. Klik Hubungkan Ulang Drive untuk menyinkronkan ke folder "${DRIVE_FOLDER_NAME}".`;
           setWorkspaceError(msg);
-          if (!opts?.silent) {
+          if (!opts?.silent && currentPage !== 'home') {
             rawDispatch({
               type: 'SET_TOAST',
               toast: {
                 type: 'warning',
-                message: `Google Drive belum tersambung. Klik Hubungkan Ulang Drive untuk menyinkronkan folder "${DRIVE_FOLDER_NAME}".`,
+                message: msg,
               },
             });
           }
@@ -1155,7 +1166,7 @@ export default function App() {
         setIsSyncing(false);
       }
     },
-    [user, score, activeSessionUid, driveSetup]
+    [user, score, activeSessionUid, driveSetup, currentPage]
   );
 
   // Hubungkan atau perbarui izin Google Drive folder "Laras Etam"
@@ -1163,9 +1174,10 @@ export default function App() {
     try {
       const token = await connectGoogleDrive(user);
       if (token) {
-        setDriveConnected(true);
         await syncWorkspaceNow(user, { silent: false, promptOverwrite: true });
       } else {
+        clearCachedDriveAccessToken();
+        setDriveConnected(false);
         rawDispatch({
           type: 'SET_TOAST',
           toast: {
@@ -1175,14 +1187,16 @@ export default function App() {
         });
       }
     } catch (err) {
+      clearCachedDriveAccessToken();
+      setDriveConnected(false);
       rawDispatch({
         type: 'SET_TOAST',
         toast: {
           type: 'warning',
-          message:
-            err instanceof Error
-              ? err.message
-              : 'Akses Google Drive belum tersambung. Anda tetap dapat bekerja lokal dan mencoba hubungkan ulang kapan saja.',
+          message: formatFirebaseAuthError(
+            err,
+            'Akses Google Drive belum tersambung. Anda tetap dapat bekerja lokal dan mencoba hubungkan ulang kapan saja.'
+          ),
         },
       });
     }
@@ -1269,16 +1283,21 @@ export default function App() {
       setDriveFilesByScoreId(nextMap);
       setDriveConfirmPending(null);
     } catch (err) {
-      if (err instanceof DriveApiError && err.status === 401) {
+      if (err instanceof DriveApiError && (err.status === 401 || err.status === 403)) {
         clearCachedDriveAccessToken();
         clearDriveFolderCache();
         setDriveConnected(false);
         setDriveConfirmPending(null);
+        const msg =
+          err.status === 401
+            ? 'Sesi Google Drive kedaluwarsa. Hubungkan ulang Google Drive untuk melanjutkan.'
+            : err.message;
+        setWorkspaceError(msg);
         rawDispatch({
           type: 'SET_TOAST',
           toast: {
             type: 'warning',
-            message: 'Sesi Google Drive kedaluwarsa. Hubungkan ulang Google Drive untuk melanjutkan.',
+            message: msg,
           },
         });
       } else {
@@ -1688,7 +1707,7 @@ export default function App() {
         });
         return;
       } catch (driveErr) {
-        if (driveErr instanceof DriveApiError && driveErr.status === 401) {
+        if (driveErr instanceof DriveApiError && (driveErr.status === 401 || driveErr.status === 403)) {
           clearCachedDriveAccessToken();
           clearDriveFolderCache();
           setDriveConnected(false);
@@ -3504,7 +3523,6 @@ export default function App() {
           }}
           onDriveConnected={async (token) => {
             if (token) {
-              setDriveConnected(true);
               await syncWorkspaceNow(user, { silent: false });
             }
           }}
