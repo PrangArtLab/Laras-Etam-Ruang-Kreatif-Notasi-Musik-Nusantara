@@ -3,34 +3,42 @@ import {
   InstrumentType,
   MixerChannelState,
   MixerStateMap,
+  Score,
   TuningMap,
 } from '../model/types';
 import { getInstrumentCatalogEntry } from '../notasi/midiInstruments';
 import { DEFAULT_TUNING } from '../notasi/tuning';
 import { PlaybackEvent, PlaybackPlan } from './scheduler';
 import { sharedWebMidiOutput } from './webMidiOutput';
-import { ArticulationType, universalAudioEngine } from '../audio/AudioEngine';
+import { ArticulationType, DYNAMIC_VELOCITY_MAP } from '../audio/AudioEngine';
 import { resolveCatalogInstrument } from '../audio/instrumentCatalog';
-import { synthesizeKendhangStroke } from '../audio/kendangSynth';
+import {
+  computeHumanizeOffsets,
+  mapInstrumentToSampleKey,
+  ROUND_ROBIN_COUNT,
+  SampleBankStatusSnapshot,
+  SampleInstrumentKey,
+  sharedSampleBank,
+} from '../audio/sampleBank';
 
 export const DEFAULT_CHANNEL_CONFIG: MixerChannelState = {
   volume: 0.82,
   pan: 0,
   mute: false,
   solo: false,
-  reverbSend: 0.16,
-  soundProfile: 'sintesis',
+  reverbSend: 0.18,
+  soundProfile: 'sampel',
 };
 
 export const DEFAULT_MIXER_STATE: MixerStateMap = {
-  balungan: { volume: 0.88, pan: -0.15, mute: false, solo: false, reverbSend: 0.16, soundProfile: 'sintesis' },
-  bonangan: { volume: 0.8, pan: 0.2, mute: false, solo: false, reverbSend: 0.16, soundProfile: 'sintesis' },
-  gambangan: { volume: 0.72, pan: -0.35, mute: false, solo: false, reverbSend: 0.14, soundProfile: 'sintesis' },
-  gendheran: { volume: 0.78, pan: 0.3, mute: false, solo: false, reverbSend: 0.18, soundProfile: 'sintesis' },
-  sitheran: { volume: 0.7, pan: 0.4, mute: false, solo: false, reverbSend: 0.18, soundProfile: 'sintesis' },
-  rebaban: { volume: 0.76, pan: -0.25, mute: false, solo: false, reverbSend: 0.2, soundProfile: 'sintesis' },
-  kendhangan: { volume: 0.85, pan: 0, mute: false, solo: false, reverbSend: 0.12, soundProfile: 'sintesis' },
-  vokal: { volume: 0.65, pan: 0, mute: false, solo: false, reverbSend: 0.2, soundProfile: 'sintesis' },
+  balungan: { volume: 0.88, pan: -0.15, mute: false, solo: false, reverbSend: 0.18, soundProfile: 'sampel' },
+  bonangan: { volume: 0.8, pan: 0.2, mute: false, solo: false, reverbSend: 0.18, soundProfile: 'sampel' },
+  gambangan: { volume: 0.72, pan: -0.35, mute: false, solo: false, reverbSend: 0.15, soundProfile: 'sampel' },
+  gendheran: { volume: 0.78, pan: 0.3, mute: false, solo: false, reverbSend: 0.2, soundProfile: 'sampel' },
+  sitheran: { volume: 0.7, pan: 0.4, mute: false, solo: false, reverbSend: 0.2, soundProfile: 'sampel' },
+  rebaban: { volume: 0.76, pan: -0.25, mute: false, solo: false, reverbSend: 0.22, soundProfile: 'sampel' },
+  kendhangan: { volume: 0.85, pan: 0, mute: false, solo: false, reverbSend: 0.12, soundProfile: 'sampel' },
+  vokal: { volume: 0.68, pan: 0, mute: false, solo: false, reverbSend: 0.22, soundProfile: 'sampel' },
 };
 
 export function getMixerChannelState(
@@ -54,14 +62,18 @@ export interface StartPlaybackOptions {
 }
 
 function createPendopoImpulseResponse(ctx: BaseAudioContext): AudioBuffer {
-  const duration = 1.3;
+  const duration = 1.35;
   const length = Math.floor(ctx.sampleRate * duration);
   const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch += 1) {
     const data = impulse.getChannelData(ch);
+    let lp = 0;
     for (let i = 0; i < length; i += 1) {
-      const decay = Math.pow(1 - i / length, 2.8);
-      data[i] = (Math.random() * 2 - 1) * decay * 0.45;
+      const decay = Math.pow(1 - i / length, 2.7);
+      const raw = (Math.random() * 2 - 1) * decay * 0.42;
+      // Redam frekuensi tinggi seperti ruang pendopo kayu alami
+      lp = lp * 0.45 + raw * 0.55;
+      data[i] = lp;
     }
   }
   return impulse;
@@ -77,6 +89,7 @@ export class GamelanAudioEngine {
   private tuning: TuningMap = DEFAULT_TUNING;
   private customSamples = new Map<string, AudioBuffer>();
   private webMidiOutEnabled = false;
+  private rrCounters = new Map<string, number>();
 
   private activeVoices = new Map<
     string,
@@ -105,9 +118,11 @@ export class GamelanAudioEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.masterVolume;
 
+      // Kompresor halus di master untuk merekatkan dinamika ansambel
       const comp = this.ctx.createDynamicsCompressor();
       comp.threshold.value = -18;
       comp.ratio.value = 3;
+      comp.knee.value = 6;
       comp.attack.value = 0.01;
       comp.release.value = 0.25;
 
@@ -139,13 +154,28 @@ export class GamelanAudioEngine {
       convolver.connect(wetGain);
       wetGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
-      universalAudioEngine.attachHostAudio(this.ctx, this.masterGain);
     }
 
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume();
     }
     return this.ctx;
+  }
+
+  public getSampleBankStatus(): SampleBankStatusSnapshot {
+    return sharedSampleBank.getStatusSnapshot();
+  }
+
+  public subscribeSampleBankStatus(
+    listener: (snap: SampleBankStatusSnapshot) => void
+  ): () => void {
+    return sharedSampleBank.subscribe(listener);
+  }
+
+  public async prepareSamplesForScore(score: Score): Promise<void> {
+    if (typeof window === 'undefined') return;
+    const ctx = this.ensureContext();
+    await sharedSampleBank.prepareScoreSamples(score, ctx);
   }
 
   public setVolume(vol: number): void {
@@ -186,6 +216,13 @@ export class GamelanAudioEngine {
     return this.customSamples.has(inst);
   }
 
+  private nextRoundRobin(key: string): number {
+    const prev = this.rrCounters.get(key) ?? 0;
+    const next = (prev + 1) % ROUND_ROBIN_COUNT;
+    this.rrCounters.set(key, next);
+    return prev;
+  }
+
   public previewSingleNote(
     freqHz: number,
     mods: string[] = [],
@@ -197,10 +234,17 @@ export class GamelanAudioEngine {
     const ctx = this.ensureContext();
     if (!this.masterGain) return;
     const cat = getInstrumentCatalogEntry(instrument);
+    const sampleKey = mapInstrumentToSampleKey(
+      instrument,
+      catalogInstrumentId ?? resolveCatalogInstrument(instrument)?.id,
+      cat.timbreFamily
+    );
+    void sharedSampleBank.ensureInstrumentSamples(sampleKey, ctx);
+
     const now = ctx.currentTime + 0.01;
     const ev: PlaybackEvent = {
       startTimeSec: 0,
-      durationSec: 0.7,
+      durationSec: 0.72,
       frequencyHz: freqHz,
       instrument,
       catalogInstrumentId: catalogInstrumentId ?? resolveCatalogInstrument(instrument)?.id,
@@ -239,6 +283,20 @@ export class GamelanAudioEngine {
     this.isPausedFlag = false;
     this.isRunning = true;
 
+    // Lazy-load seluruh sampel instrumen yang dipakai pada rencana pemutaran ini
+    const sampleKeys = new Set<SampleInstrumentKey>();
+    for (const ev of plan.events) {
+      if (ev.isMetronome) continue;
+      sampleKeys.add(mapInstrumentToSampleKey(ev.instrument, ev.catalogInstrumentId, ev.timbreFamily));
+      if (ev.isGong) sampleKeys.add('gong');
+      if (ev.isKenong) sampleKeys.add('kenong');
+      if (ev.isKempul) sampleKeys.add('kempul');
+      if (ev.isKethuk) sampleKeys.add('kendang');
+    }
+    sampleKeys.forEach((k) => {
+      void sharedSampleBank.ensureInstrumentSamples(k, ctx);
+    });
+
     this.nextEventIdx = plan.events.findIndex((e) => e.startTimeSec >= offset);
     if (this.nextEventIdx < 0) this.nextEventIdx = 0;
     this.startCtxTime = ctx.currentTime - offset;
@@ -274,7 +332,6 @@ export class GamelanAudioEngine {
   }
 
   private fadeAllActive(fadeSec: number): void {
-    universalAudioEngine.releaseAllActive();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     this.activeVoices.forEach((v) => v.stopAt(now, fadeSec));
@@ -361,6 +418,157 @@ export class GamelanAudioEngine {
     }
   }
 
+  private playBufferVoice(
+    ctx: BaseAudioContext,
+    dest: AudioNode,
+    sampleKey: SampleInstrumentKey,
+    freqHz: number,
+    startTime: number,
+    durationSec: number,
+    velocity01: number,
+    articulation: ArticulationType = 'normal',
+    opts?: {
+      rrIndex?: number;
+      kendangKode?: string;
+      slideFromFreqHz?: number;
+      slideDurationSec?: number;
+      customBuffer?: AudioBuffer;
+      isNaturalDecayInstrument?: boolean;
+    }
+  ): (t: number, fade: number) => void {
+    const rrIdx = opts?.rrIndex ?? this.nextRoundRobin(sampleKey);
+    const entry = opts?.customBuffer
+      ? {
+          buffer: opts.customBuffer,
+          rootFreqHz: 261.63,
+          loopable: false,
+          source: 'external' as const,
+        }
+      : sharedSampleBank.getOrCreateSampleEntry(
+          ctx,
+          sampleKey,
+          velocity01,
+          rrIdx,
+          opts?.kendangKode
+        );
+
+    const src = ctx.createBufferSource();
+    src.buffer = entry.buffer;
+
+    const safeFreq = Math.max(24, Math.min(8000, freqHz));
+    const targetRate =
+      sampleKey === 'kendang'
+        ? 1.0
+        : Math.max(0.2, Math.min(4.5, safeFreq / entry.rootFreqHz));
+
+    if (opts?.slideFromFreqHz && opts.slideFromFreqHz > 20 && sampleKey !== 'kendang') {
+      const startRate = Math.max(0.2, Math.min(4.5, opts.slideFromFreqHz / entry.rootFreqHz));
+      const glideDur = Math.max(0.03, opts.slideDurationSec ?? Math.min(0.14, durationSec * 0.35));
+      src.playbackRate.setValueAtTime(startRate, startTime);
+      src.playbackRate.exponentialRampToValueAtTime(targetRate, startTime + glideDur);
+    } else {
+      src.playbackRate.setValueAtTime(targetRate, startTime);
+    }
+
+    const env = ctx.createGain();
+    let outNode: AudioNode = env;
+
+    // Filter lembut untuk teknik redam (muted_pitet) atau pizzicato
+    if (articulation === 'muted_pitet' || articulation === 'pizzicato') {
+      const damper = ctx.createBiquadFilter();
+      damper.type = 'lowpass';
+      damper.frequency.setValueAtTime(articulation === 'muted_pitet' ? 1350 : 2100, startTime);
+      src.connect(damper);
+      damper.connect(env);
+    } else {
+      src.connect(env);
+    }
+    outNode.connect(dest);
+
+    let effectiveDur = Math.max(0.05, durationSec);
+    let attackSec = 0.005;
+    let releaseFadeSec = 0.14;
+    let ampGain = Math.max(0.06, Math.min(1.25, velocity01));
+
+    if (articulation === 'staccato') {
+      effectiveDur = Math.max(0.06, durationSec * 0.42);
+      releaseFadeSec = 0.045;
+    } else if (articulation === 'staccatissimo') {
+      effectiveDur = Math.max(0.04, durationSec * 0.24);
+      releaseFadeSec = 0.03;
+    } else if (articulation === 'legato') {
+      attackSec = 0.022;
+      effectiveDur = durationSec * 1.08;
+      releaseFadeSec = 0.12;
+    } else if (articulation === 'muted_pitet') {
+      effectiveDur = Math.min(0.16, durationSec * 0.35);
+      releaseFadeSec = 0.04;
+    } else if (articulation === 'pizzicato') {
+      effectiveDur = Math.min(durationSec, 0.32);
+      releaseFadeSec = 0.08;
+    } else if (articulation === 'accent') {
+      ampGain = Math.min(1.3, ampGain * 1.24);
+    } else if (articulation === 'marcato') {
+      ampGain = Math.min(1.35, ampGain * 1.32);
+      effectiveDur = Math.max(0.1, durationSec * 0.72);
+    } else if (articulation === 'sforzando') {
+      ampGain = Math.min(1.35, ampGain * 1.35);
+    }
+
+    // Instrumen pukul alami (gamelan, piano, gitar, kendang) biarkan beresonansi natural kecuali distaccato/redam
+    const letNaturalRing =
+      (opts?.isNaturalDecayInstrument ?? !entry.loopable) &&
+      articulation !== 'staccato' &&
+      articulation !== 'staccatissimo' &&
+      articulation !== 'muted_pitet' &&
+      articulation !== 'pizzicato';
+
+    const scaledBufDur = entry.buffer.duration / targetRate;
+    const playLen = letNaturalRing
+      ? Math.max(effectiveDur + releaseFadeSec, scaledBufDur)
+      : effectiveDur + releaseFadeSec;
+
+    if (
+      entry.loopable &&
+      entry.loopStartSec !== undefined &&
+      entry.loopEndSec !== undefined &&
+      playLen > scaledBufDur - 0.15
+    ) {
+      src.loop = true;
+      src.loopStart = entry.loopStartSec;
+      src.loopEnd = entry.loopEndSec;
+    }
+
+    env.gain.setValueAtTime(0.0001, startTime);
+    env.gain.linearRampToValueAtTime(ampGain, startTime + attackSec);
+
+    if (!letNaturalRing) {
+      const holdUntil = Math.max(startTime + attackSec + 0.01, startTime + effectiveDur);
+      env.gain.setValueAtTime(ampGain, holdUntil);
+      env.gain.exponentialRampToValueAtTime(0.0001, holdUntil + releaseFadeSec);
+      src.start(startTime);
+      src.stop(holdUntil + releaseFadeSec + 0.03);
+    } else {
+      const endStop = startTime + playLen;
+      env.gain.setValueAtTime(ampGain, Math.max(startTime + attackSec + 0.02, endStop - 0.12));
+      env.gain.exponentialRampToValueAtTime(0.0001, endStop);
+      src.start(startTime);
+      src.stop(endStop + 0.03);
+    }
+
+    return (t: number, fade: number) => {
+      try {
+        const stopAtTime = Math.max(startTime + 0.005, t);
+        env.gain.cancelScheduledValues(stopAtTime);
+        env.gain.setValueAtTime(Math.max(0.0001, ampGain * 0.75), stopAtTime);
+        env.gain.exponentialRampToValueAtTime(0.0001, stopAtTime + fade);
+        src.stop(stopAtTime + fade + 0.02);
+      } catch {
+        // Abaikan jika suara sudah selesai
+      }
+    };
+  }
+
   private triggerEvent(
     ctx: BaseAudioContext,
     destination: AudioNode,
@@ -376,6 +584,11 @@ export class GamelanAudioEngine {
       return;
     }
 
+    const isLiveSession = !offlineTrackMap;
+    // Humanize ringan pada live playback (±4 ms timing, ±5% velocity)
+    const humanize = isLiveSession && !ev.isMetronome ? computeHumanizeOffsets() : { timingJitterSec: 0, velocityScale: 1 };
+    const effectiveStart = Math.max(ctx.currentTime, startTime + humanize.timingJitterSec);
+
     const trackGain = ctx.createGain();
     trackGain.gain.value = ev.isMetronome
       ? ev.metronomeAccent === 'strong'
@@ -383,7 +596,7 @@ export class GamelanAudioEngine {
         : ev.metronomeAccent === 'medium'
         ? 0.34
         : 0.22
-      : Math.max(0.05, Math.min(1.5, ch.volume * (ev.gainMultiplier ?? 1)));
+      : Math.max(0.05, Math.min(1.5, ch.volume * (ev.gainMultiplier ?? 1) * humanize.velocityScale));
 
     const panner = ctx.createStereoPanner();
     panner.pan.value = ev.isMetronome ? 0 : ch.pan;
@@ -397,167 +610,124 @@ export class GamelanAudioEngine {
       sendGain.connect(wetDestination);
     }
 
+    // Metronom berbasis AudioBuffer klik kayu (zero oscillator)
+    if (ev.isMetronome) {
+      const clickBuf = sharedSampleBank.getMetronomeClickBuffer(ctx, ev.metronomeAccent ?? 'soft');
+      const src = ctx.createBufferSource();
+      src.buffer = clickBuf;
+      src.connect(trackGain);
+      src.start(startTime);
+      return;
+    }
+
     const family = ev.timbreFamily ?? getInstrumentCatalogEntry(ev.instrument).timbreFamily;
+    const sampleKey = mapInstrumentToSampleKey(ev.instrument, ev.catalogInstrumentId, family);
     const needsChoke =
-      !ev.isMetronome &&
-      (family === 'bronze_bilah' ||
-        family === 'bali_bronze_shimmer' ||
-        family === 'bronze_pencon' ||
-        family === 'wood_mallet');
+      sampleKey === 'saron' ||
+      sampleKey === 'peking' ||
+      sampleKey === 'slenthem' ||
+      sampleKey === 'bonang' ||
+      sampleKey === 'gambang';
 
     const voiceMap = offlineTrackMap ?? this.activeVoices;
     const gongList = offlineGongs ?? this.gongStoppers;
 
     if (needsChoke && voiceMap.has(ev.instrument)) {
-      voiceMap.get(ev.instrument)!.stopAt(startTime, 0.04);
+      voiceMap.get(ev.instrument)!.stopAt(effectiveStart, 0.042);
     }
 
     if (ev.isSuwuk) {
-      gongList.forEach((fn) => fn(startTime, 0.2));
+      gongList.forEach((fn) => fn(effectiveStart, 0.22));
       gongList.length = 0;
     }
 
-    if (ev.isMetronome) {
-      this.playTone(ctx, trackGain, ev.frequencyHz, startTime, 0.07, 'triangle', 0.25);
-      return;
-    }
+    const baseDynVel = ev.dynamic ? DYNAMIC_VELOCITY_MAP[ev.dynamic] : 0.78;
+    const noteVel = Math.max(
+      0.12,
+      Math.min(1.0, baseDynVel * (ev.gainMultiplier ?? 1) * humanize.velocityScale)
+    );
+    const articulation = ev.articulation ?? 'normal';
 
-    // Sampel kustom per instrumen jika diunggah
+    // 1. Sampel kustom unggahan pengguna (jika ada)
     const customBuf = this.customSamples.get(ev.instrument);
     if (customBuf) {
-      const src = ctx.createBufferSource();
-      src.buffer = customBuf;
-      src.playbackRate.value = Math.max(0.25, Math.min(4, ev.frequencyHz / 261.63));
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.0001, startTime);
-      env.gain.linearRampToValueAtTime(0.9, startTime + 0.008);
-      src.connect(env);
-      env.connect(trackGain);
-      src.start(startTime);
-      const stopAt = (t: number, fade: number) => {
-        try {
-          env.gain.cancelScheduledValues(t);
-          env.gain.setValueAtTime(Math.max(0.0001, env.gain.value), t);
-          env.gain.exponentialRampToValueAtTime(0.0001, t + fade);
-          src.stop(t + fade + 0.01);
-        } catch {
-          // Abaikan
-        }
-      };
-      if (needsChoke) voiceMap.set(ev.instrument, { stopAt });
+      const stopper = this.playBufferVoice(
+        ctx,
+        trackGain,
+        sampleKey,
+        ev.frequencyHz,
+        effectiveStart,
+        ev.durationSec,
+        noteVel,
+        articulation,
+        { customBuffer: customBuf }
+      );
+      if (needsChoke) voiceMap.set(ev.instrument, { stopAt: stopper });
       return;
     }
 
-    // Perkusi & Kendhang Nusantara (sintesis fisik membran kulit & resonansi kayu)
+    // 2. Perkusi / Kendhang berbasis sampel multi-velocity + round-robin
     if (
       ev.isPercussion ||
       family.startsWith('percussion_') ||
-      ev.instrument === 'kendhangan'
+      ev.instrument === 'kendhangan' ||
+      sampleKey === 'kendang'
     ) {
       const kode = (ev.kendhangKode ?? 'dhah').toLowerCase();
-      const isMetallic =
-        family === 'percussion_metallic' || kode.includes('kecrek') || kode.includes('ceng');
-      const hitVel = Math.max(
-        0.2,
-        Math.min(1.15, (ev.gainMultiplier ?? 1) * (ev.articulation === 'accent' ? 1.2 : 0.92))
-      );
-      synthesizeKendhangStroke(ctx, trackGain, {
-        kode,
-        instrumentId: ev.catalogInstrumentId ?? ev.instrument,
-        timbreFamily: family,
-        startTime,
-        velocity: hitVel,
-        isMetallic,
-      });
-      return;
-    }
-
-    // Live playback & preview menggunakan Tone.js UniversalScoreAudioEngine (20 TimbreProfile + Sampler + Expression)
-    const isLiveSession = !offlineTrackMap && typeof window !== 'undefined';
-    const targetCatalogId = ev.catalogInstrumentId ?? resolveCatalogInstrument(ev.instrument)?.id;
-    if (isLiveSession && targetCatalogId) {
-      const vel = Math.max(0.08, Math.min(1.0, ch.volume * (ev.gainMultiplier ?? 1) * 0.78));
-      const freqs = ev.kempyungFreqHz ? [ev.frequencyHz, ev.kempyungFreqHz] : [ev.frequencyHz];
-      freqs.forEach((f, idx) => {
-        universalAudioEngine.triggerAtContextTime({
-          instrumentId: targetCatalogId,
-          frequencyHz: f,
-          durationSec: ev.durationSec,
-          startTimeCtx: startTime,
-          velocity: idx === 0 ? vel : vel * 0.75,
-          dynamic: ev.dynamic,
-          articulation: ev.articulation,
-          slideFromFreqHz: idx === 0 ? ev.slideFromFreqHz : undefined,
-          slideDurationSec: ev.slideDurationSec,
-          crescendoToVelocity: ev.crescendoToVelocity,
-          trillIntervalSemitones: ev.trillIntervalSemitones,
-          pan: ch.pan,
-          reverbSend: ch.reverbSend,
-          isGong: idx === 0 ? ev.isGong : false,
-          isKenong: idx === 0 ? ev.isKenong : false,
-          isKempul: idx === 0 ? ev.isKempul : false,
-          isKethuk: idx === 0 ? ev.isKethuk : false,
-          gregelDepthCents: ev.gregelDepthCents,
-          gregelRateHz: ev.gregelRateHz,
-        });
-      });
-      return;
-    }
-
-    // Fallback sintesis WebAudio (untuk renderPlanOffline WAV export)
-    const freqs = ev.kempyungFreqHz ? [ev.frequencyHz, ev.kempyungFreqHz] : [ev.frequencyHz];
-    const isBowedOrWind =
-      family === 'bowed_string' ||
-      family === 'wind_flute' ||
-      family === 'wind_reed' ||
-      family === 'vocal_choir';
-    const isBaliShimmer = family === 'bali_bronze_shimmer';
-
-    const oscType: OscillatorType =
-      ev.articulation === 'pizzicato'
-        ? 'triangle'
-        : family === 'wood_mallet' || family === 'keyboard_piano'
-        ? 'triangle'
-        : family === 'bowed_string' || family === 'wind_reed' || family === 'acoustic_bass'
-        ? 'sawtooth'
-        : 'sine';
-
-    let decayDur =
-      family === 'wood_mallet'
-        ? 0.42
-        : isBowedOrWind
-        ? ev.durationSec
-        : family === 'plucked_oud' || family === 'plucked_sampeq' || family === 'plucked_string'
-        ? 0.9
-        : Math.max(0.85, ev.durationSec * 1.5);
-
-    let ampScale = 1.0;
-    if (ev.articulation === 'staccato') decayDur = Math.max(0.05, ev.durationSec * 0.4);
-    else if (ev.articulation === 'staccatissimo') decayDur = Math.max(0.03, ev.durationSec * 0.2);
-    else if (ev.articulation === 'muted_pitet') decayDur = Math.min(0.16, ev.durationSec * 0.35);
-    else if (ev.articulation === 'pizzicato') decayDur = Math.min(ev.durationSec, 0.35);
-    else if (ev.articulation === 'accent') ampScale = 1.3;
-    else if (ev.articulation === 'marcato') {
-      ampScale = 1.4;
-      decayDur = Math.max(0.1, ev.durationSec * 0.65);
-    } else if (ev.articulation === 'sforzando') {
-      ampScale = 1.45;
-    }
-
-    const stoppers: Array<(t: number, fade: number) => void> = [];
-    freqs.forEach((f) => {
-      const st = this.playMetallicTone(
+      const stopper = this.playBufferVoice(
         ctx,
         trackGain,
+        'kendang',
+        110,
+        effectiveStart,
+        ev.durationSec,
+        noteVel,
+        articulation,
+        { kendangKode: kode, isNaturalDecayInstrument: true }
+      );
+      if (needsChoke) voiceMap.set(ev.instrument, { stopAt: stopper });
+      return;
+    }
+
+    // 3. Tremolo & Trill menggunakan round-robin sampel berurutan
+    if (articulation === 'tremolo' || articulation === 'trill') {
+      const stepSec = Math.max(0.05, Math.min(0.09, ev.durationSec / 4));
+      const steps = Math.max(2, Math.floor(ev.durationSec / stepSec));
+      const interval = ev.trillIntervalSemitones ?? 2;
+      const upperFreq = ev.frequencyHz * Math.pow(2, interval / 12);
+      const startVel = noteVel;
+      const endVel = ev.crescendoToVelocity ?? startVel;
+
+      for (let i = 0; i < steps; i += 1) {
+        const at = effectiveStart + i * stepSec;
+        const progress = steps > 1 ? i / (steps - 1) : 0;
+        const stepVel = Math.max(
+          0.12,
+          Math.min(1.0, (startVel + (endVel - startVel) * progress) * (i % 2 === 0 ? 1.0 : 0.88))
+        );
+        const f = articulation === 'trill' && i % 2 === 1 ? upperFreq : ev.frequencyHz;
+        this.playBufferVoice(ctx, trackGain, sampleKey, f, at, stepSec * 0.95, stepVel, 'normal');
+      }
+      return;
+    }
+
+    // 4. Instrumen Melodik & Harmoni berbasis Sampel Pelog/Slendro/Diatonis
+    const freqs = ev.kempyungFreqHz ? [ev.frequencyHz, ev.kempyungFreqHz] : [ev.frequencyHz];
+    const stoppers: Array<(t: number, fade: number) => void> = [];
+    freqs.forEach((f, idx) => {
+      const st = this.playBufferVoice(
+        ctx,
+        trackGain,
+        sampleKey,
         f,
-        startTime,
-        decayDur,
-        oscType,
-        (ev.kempyungFreqHz ? 0.24 : 0.34) * ampScale,
-        isBowedOrWind && ev.articulation !== 'pizzicato',
-        isBaliShimmer,
-        ev.gregelDepthCents,
-        ev.gregelRateHz
+        effectiveStart,
+        ev.durationSec,
+        idx === 0 ? noteVel : noteVel * 0.78,
+        articulation,
+        {
+          slideFromFreqHz: idx === 0 ? ev.slideFromFreqHz : undefined,
+          slideDurationSec: ev.slideDurationSec,
+        }
       );
       stoppers.push(st);
     });
@@ -568,129 +738,60 @@ export class GamelanAudioEngine {
       });
     }
 
+    // 5. Kolotomik Gamelan (Gong, Kenong, Kempul, Kethuk) menggunakan sampel instrumen asli
     if (ev.isGong) {
-      const gSt = this.playMetallicTone(
+      const gSt = this.playBufferVoice(
         ctx,
         trackGain,
-        ev.frequencyHz / 4,
-        startTime,
-        4.2,
-        'sine',
-        0.48,
-        false,
-        false
+        'gong',
+        Math.max(32, ev.frequencyHz / 4),
+        effectiveStart,
+        4.6,
+        Math.max(0.65, noteVel),
+        'normal',
+        { isNaturalDecayInstrument: true }
       );
       gongList.push(gSt);
     }
     if (ev.isKenong) {
-      this.playMetallicTone(ctx, trackGain, ev.frequencyHz, startTime, 2.6, 'sine', 0.36, false, false);
+      this.playBufferVoice(
+        ctx,
+        trackGain,
+        'kenong',
+        ev.frequencyHz,
+        effectiveStart,
+        2.6,
+        noteVel * 0.78,
+        'normal',
+        { isNaturalDecayInstrument: true }
+      );
     }
     if (ev.isKempul) {
-      this.playMetallicTone(ctx, trackGain, ev.frequencyHz / 2, startTime, 2.2, 'sine', 0.36, false, false);
+      this.playBufferVoice(
+        ctx,
+        trackGain,
+        'kempul',
+        Math.max(40, ev.frequencyHz / 2),
+        effectiveStart,
+        2.4,
+        noteVel * 0.76,
+        'normal',
+        { isNaturalDecayInstrument: true }
+      );
     }
     if (ev.isKethuk) {
-      this.playMetallicTone(ctx, trackGain, ev.frequencyHz * 1.12, startTime, 0.22, 'triangle', 0.3, false, false);
+      this.playBufferVoice(
+        ctx,
+        trackGain,
+        'kendang',
+        110,
+        effectiveStart,
+        0.24,
+        noteVel * 0.6,
+        'muted_pitet',
+        { kendangKode: 'ket', isNaturalDecayInstrument: true }
+      );
     }
-  }
-
-  private playTone(
-    ctx: BaseAudioContext,
-    dest: AudioNode,
-    freq: number,
-    startTime: number,
-    dur: number,
-    type: OscillatorType,
-    amp: number
-  ): void {
-    const osc = ctx.createOscillator();
-    const env = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, startTime);
-    env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(amp, startTime + 0.006);
-    env.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
-    osc.connect(env);
-    env.connect(dest);
-    osc.start(startTime);
-    osc.stop(startTime + dur + 0.02);
-  }
-
-  private playMetallicTone(
-    ctx: BaseAudioContext,
-    dest: AudioNode,
-    freq: number,
-    startTime: number,
-    dur: number,
-    type: OscillatorType,
-    amp: number,
-    isSustained: boolean,
-    isBaliShimmer = false,
-    gregelDepthCents?: number,
-    gregelRateHz?: number
-  ): (t: number, fade: number) => void {
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const env = ctx.createGain();
-
-    osc1.type = type;
-    osc1.frequency.setValueAtTime(freq, startTime);
-
-    osc2.type = 'sine';
-    // Efek ombak ~6.5 Hz untuk Gamelan Bali atau overtone metalik untuk Jawa
-    osc2.frequency.setValueAtTime(
-      isBaliShimmer ? freq + 6.5 : isSustained ? freq * 2 : freq * 2.756,
-      startTime
-    );
-
-    if (gregelDepthCents && gregelDepthCents > 0) {
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.value = gregelRateHz ?? 6.5;
-      lfoGain.gain.value = (freq * gregelDepthCents) / 1200;
-      lfo.connect(lfoGain);
-      lfoGain.connect(osc1.frequency);
-      lfo.start(startTime);
-      lfo.stop(startTime + dur + 0.05);
-    }
-
-    const overtoneGain = ctx.createGain();
-    overtoneGain.gain.value = isBaliShimmer ? 0.55 : isSustained ? 0.16 : 0.22;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = isSustained ? 1750 : 3400;
-
-    env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(amp, startTime + 0.008);
-    if (isSustained) {
-      env.gain.setValueAtTime(amp, startTime + Math.max(0.05, dur - 0.08));
-      env.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
-    } else {
-      env.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
-    }
-
-    osc1.connect(filter);
-    osc2.connect(overtoneGain);
-    overtoneGain.connect(filter);
-    filter.connect(env);
-    env.connect(dest);
-
-    osc1.start(startTime);
-    osc2.start(startTime);
-    osc1.stop(startTime + dur + 0.05);
-    osc2.stop(startTime + dur + 0.05);
-
-    return (t: number, fade: number) => {
-      try {
-        env.gain.cancelScheduledValues(t);
-        env.gain.setValueAtTime(Math.max(0.0001, env.gain.value), t);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + fade);
-        osc1.stop(t + fade + 0.02);
-        osc2.stop(t + fade + 0.02);
-      } catch {
-        // Abaikan bila sudah berhenti
-      }
-    };
   }
 
   public async renderPlanOffline(
@@ -705,12 +806,27 @@ export class GamelanAudioEngine {
     const frameCount = Math.ceil(totalDur * sampleRate);
     const offline = new OfflineAudioContext(2, frameCount, sampleRate);
 
+    // Siapkan seluruh sampel di OfflineAudioContext sebelum penjadwalan
+    const sampleKeys = new Set<SampleInstrumentKey>();
+    for (const ev of plan.events) {
+      if (ev.isMetronome) continue;
+      sampleKeys.add(mapInstrumentToSampleKey(ev.instrument, ev.catalogInstrumentId, ev.timbreFamily));
+      if (ev.isGong) sampleKeys.add('gong');
+      if (ev.isKenong) sampleKeys.add('kenong');
+      if (ev.isKempul) sampleKeys.add('kempul');
+      if (ev.isKethuk) sampleKeys.add('kendang');
+    }
+    await Promise.all(
+      Array.from(sampleKeys).map((k) => sharedSampleBank.ensureInstrumentSamples(k, offline))
+    );
+
     const master = offline.createGain();
     master.gain.value = 0.85;
 
     const comp = offline.createDynamicsCompressor();
     comp.threshold.value = -18;
     comp.ratio.value = 3;
+    comp.knee.value = 6;
     comp.attack.value = 0.01;
     comp.release.value = 0.25;
 

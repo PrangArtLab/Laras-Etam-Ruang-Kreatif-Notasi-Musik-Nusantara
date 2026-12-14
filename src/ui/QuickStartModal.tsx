@@ -106,10 +106,10 @@ export function QuickStartModal({
   const [biramaChoice, setBiramaChoice] = useState<string>('4/4');
   const [customBirama, setCustomBirama] = useState<string>('5/4');
 
-  // Jumlah Gatra (Kepatihan) / Jumlah Birama (Not Angka)
+  // Jumlah Birama (untuk semua mode notasi)
   const [barCount, setBarCount] = useState<number>(8);
-  const [kertasChoice, setKertasChoice] = useState<PaperSize>(() => normalizePaperSize(defaultPaper));
-  const [orientasiChoice, setOrientasiChoice] = useState<'portrait' | 'landscape'>('portrait');
+  const [kertasChoice, setKertasChoice] = useState<'' | PaperSize>(() => normalizePaperSize(defaultPaper));
+  const [orientasiChoice, setOrientasiChoice] = useState<'' | 'portrait' | 'landscape'>('portrait');
 
   const jsonRef = useRef<HTMLInputElement>(null);
   const midiRef = useRef<HTMLInputElement>(null);
@@ -342,8 +342,8 @@ export function QuickStartModal({
       birama: effectiveNotasi === 'kepatihan' ? '4/4' : biramaChoice ? resolvedBiramaStr : '4/4',
       biramaSpec,
       gatraPerBaris: 4,
-      kertas: kertasChoice,
-      orientasi: orientasiChoice,
+      kertas: kertasChoice ? normalizePaperSize(kertasChoice) : normalizePaperSize(defaultPaper),
+      orientasi: orientasiChoice || 'portrait',
       marginMm: 15,
       tampilkanGarisMargin: true,
       tampilkanHeaderCetak: true,
@@ -409,21 +409,19 @@ export function QuickStartModal({
                     }
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
-                    <option value="">Tidak dipilih</option>
+                    <option value="">Tidak memilih</option>
                     <option value="kepatihan">Kepatihan</option>
                     <option value="angka">Not Angka</option>
                     <option value="gabungan">Blend (Campuran)</option>
                   </select>
                 </label>
 
-                {/* Jumlah Gatra (Kepatihan) / Jumlah Birama (Not Angka) */}
+                {/* Jumlah Birama */}
                 <label className="block space-y-1">
                   <span>
                     {notasi === 'kepatihan'
-                      ? 'Jumlah Gatra (4 sabetan)'
-                      : notasi === 'angka'
-                      ? 'Jumlah Birama'
-                      : 'Jumlah Gatra / Birama'}
+                      ? 'Jumlah Birama (4 sabetan)'
+                      : 'Jumlah Birama'}
                   </span>
                   <input
                     type="number"
@@ -475,7 +473,7 @@ export function QuickStartModal({
                       onChange={(e) => setAngkaSistem(e.target.value as '' | SistemNada)}
                       className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     >
-                      <option value="">Tidak dipilih</option>
+                      <option value="">Tidak memilih</option>
                       <option value="diatonis_umum">Diatonik Mayor</option>
                       <option value="diatonis_minor">Diatonik Minor</option>
                       <option value="pentatonik_mayor">Pentatonik Mayor</option>
@@ -527,7 +525,7 @@ export function QuickStartModal({
                       onChange={(e) => setKepatihanKeyId(e.target.value)}
                       className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     >
-                      <option value="">Tidak dipilih</option>
+                      <option value="">Tidak memilih</option>
                       {KEPATIHAN_KEY_OPTIONS.map((k) => (
                         <option key={k.id} value={k.id}>
                           {k.label}
@@ -545,7 +543,7 @@ export function QuickStartModal({
                       onChange={(e) => setAngkaKeyId(e.target.value)}
                       className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     >
-                      <option value="">Tidak dipilih</option>
+                      <option value="">Tidak memilih</option>
                       {KEY_SIGNATURES.map((k) => (
                         <option key={k.id} value={k.id}>
                           {k.labelSimbol} = 1={k.doMayor}
@@ -573,7 +571,7 @@ export function QuickStartModal({
                       }}
                       className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     >
-                      <option value="">Tidak dipilih</option>
+                      <option value="">Tidak memilih</option>
                       <optgroup label="Notasi Angka (Standar)">
                         {KEY_SIGNATURES.map((k) => (
                           <option key={k.id} value={`ang:${k.id}`}>
@@ -601,7 +599,7 @@ export function QuickStartModal({
                       onChange={(e) => setKepatihanTempoTerm(e.target.value)}
                       className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     >
-                      <option value="">Tidak dipilih</option>
+                      <option value="">Tidak memilih</option>
                       {KEPATIHAN_TEMPO_TERMS.map((t) => (
                         <option key={t.istilah} value={t.istilah}>
                           {t.istilah} — {t.keterangan}
@@ -627,7 +625,7 @@ export function QuickStartModal({
                       }}
                       className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     >
-                      <option value="">Tidak dipilih</option>
+                      <option value="">Tidak memilih</option>
                       {TEMPO_TERMS.map((t) => (
                         <option key={t.istilah} value={String(t.defaultBpm)}>
                           {t.defaultBpm} BPM ({t.istilah})
@@ -674,7 +672,7 @@ export function QuickStartModal({
                       }}
                       className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     >
-                      <option value="">Tidak dipilih</option>
+                      <option value="">Tidak memilih</option>
                       <optgroup label="Istilah Kepatihan">
                         {KEPATIHAN_TEMPO_TERMS.map((t) => (
                           <option key={t.istilah} value={`kep:${t.istilah}`}>
@@ -703,7 +701,7 @@ export function QuickStartModal({
                         onChange={(e) => setKepatihanBentuk(e.target.value)}
                         className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                       >
-                        <option value="">Tidak dipilih</option>
+                        <option value="">Tidak memilih</option>
                         <option value="Lancaran">Lancaran</option>
                         <option value="Ketawang">Ketawang</option>
                         <option value="Ladrang">Ladrang</option>
@@ -719,7 +717,7 @@ export function QuickStartModal({
                         onChange={(e) => setKepatihanIrama(e.target.value as Irama)}
                         className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                       >
-                        <option value="">Tidak dipilih</option>
+                        <option value="">Tidak memilih</option>
                         <option value="I">Irama I (Tanggung / Lancar)</option>
                         <option value="II">Irama II (Dados)</option>
                         <option value="III">Irama III (Wiled)</option>
@@ -741,7 +739,7 @@ export function QuickStartModal({
                         onChange={(e) => setBiramaChoice(e.target.value)}
                         className="flex-1 px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                       >
-                        <option value="">Tidak dipilih</option>
+                        <option value="">Tidak memilih</option>
                         {DEFAULT_BIRAMA_OPTIONS.map((b) => (
                           <option key={b} value={b}>
                             {b}
@@ -767,9 +765,10 @@ export function QuickStartModal({
                   <span>Ukuran Kertas</span>
                   <select
                     value={kertasChoice}
-                    onChange={(e) => setKertasChoice(e.target.value as PaperSize)}
+                    onChange={(e) => setKertasChoice(e.target.value as '' | PaperSize)}
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
+                    <option value="">Tidak memilih</option>
                     {PAPER_OPTIONS.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.label}
@@ -782,9 +781,10 @@ export function QuickStartModal({
                   <span>Orientasi Halaman</span>
                   <select
                     value={orientasiChoice}
-                    onChange={(e) => setOrientasiChoice(e.target.value as 'portrait' | 'landscape')}
+                    onChange={(e) => setOrientasiChoice(e.target.value as '' | 'portrait' | 'landscape')}
                     className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
+                    <option value="">Tidak memilih</option>
                     <option value="portrait">Potret (Tegak)</option>
                     <option value="landscape">Lanskap (Mendatar)</option>
                   </select>

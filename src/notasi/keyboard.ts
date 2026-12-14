@@ -17,6 +17,8 @@ export interface KeymapContext {
   pendingModifiers: string[];
   pendingPlesedan: 1 | 2 | 3 | 4 | 5 | 6 | 7 | null;
   waitingKempyungSecondNote: boolean;
+  sibeliusMode?: boolean;
+  sibeliusDurationMode?: boolean;
 }
 
 export type KeyAction =
@@ -60,7 +62,8 @@ export type KeyAction =
   | { type: 'select_all' }
   | { type: 'print' }
   | { type: 'save' }
-  | { type: 'open_help' };
+  | { type: 'open_help' }
+  | { type: 'set_sibelius_duration'; digit: 1 | 2 | 3 | 4 | 5 | 6 | 7 };
 
 const DIGIT_CODES: Record<string, 1 | 2 | 3 | 4 | 5 | 6 | 7> = {
   Digit1: 1,
@@ -226,6 +229,19 @@ export function mapKeyEventToAction(
     if (altKey) return { type: 'shift_active_octave', delta: -1 };
     if (shiftKey) return { type: 'navigate', direction: 'down', extendSelection: true };
     return { type: 'repitch', delta: -1 };
+  }
+
+  // Pintasan Sibelius opsional: R = tanda diam (rest), angka 1–7 = durasi bila sibeliusDurationMode aktif
+  if (ctx.sibeliusMode && !altKey && !shiftKey) {
+    if (code === 'KeyR') {
+      return { type: 'insert_sela' };
+    }
+    if (ctx.sibeliusDurationMode) {
+      const sibDigit = DIGIT_CODES[code];
+      if (sibDigit !== undefined) {
+        return { type: 'set_sibelius_duration', digit: sibDigit };
+      }
+    }
   }
 
   // MODE INPUT: NOT ANGKA (12-TET & Diatonis / Kepatihan Angka)

@@ -264,6 +264,9 @@ export interface Gatra {
   istirahatPenuh?: boolean;
   tempoOverride?: number;
   tempoIstilahOverride?: string;
+  larasOverride?: Laras;
+  pathetOverride?: Pathet;
+  sistemNadaOverride?: SistemNada;
   namaTabuhan?: string;
   komentar?: string;
   systemBreak?: boolean;

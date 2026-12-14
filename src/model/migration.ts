@@ -290,6 +290,15 @@ export function migrateScoreToCurrentVersion(raw: unknown): Score {
           ...(typeof gObj.tempoIstilahOverride === 'string'
             ? { tempoIstilahOverride: gObj.tempoIstilahOverride }
             : {}),
+          ...(gObj.larasOverride === 'slendro' || gObj.larasOverride === 'pelog'
+            ? { larasOverride: gObj.larasOverride }
+            : {}),
+          ...(typeof gObj.pathetOverride === 'string'
+            ? { pathetOverride: gObj.pathetOverride as Gatra['pathetOverride'] }
+            : {}),
+          ...(typeof gObj.sistemNadaOverride === 'string'
+            ? { sistemNadaOverride: gObj.sistemNadaOverride as SistemNada }
+            : {}),
           namaTabuhan: typeof gObj.namaTabuhan === 'string' ? gObj.namaTabuhan : undefined,
           komentar: typeof gObj.komentar === 'string' ? gObj.komentar : undefined,
           systemBreak: Boolean(gObj.systemBreak),

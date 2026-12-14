@@ -263,9 +263,13 @@ export function DownloadCenterModal({
               <div className="flex items-center gap-1.5 ml-auto">
                 <select
                   value={restoreMode}
-                  onChange={(e) => setRestoreMode(e.target.value as 'merge' | 'replace')}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    setRestoreMode(e.target.value as 'merge' | 'replace');
+                  }}
                   className="px-2.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="merge">Gabung ke Data Saat Ini</option>
                   <option value="replace">Ganti Penuh Semua Data</option>
                 </select>

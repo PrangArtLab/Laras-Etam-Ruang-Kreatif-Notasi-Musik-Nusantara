@@ -587,11 +587,13 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                 <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Kertas</span>
                 <select
                   value={props.score.kertas}
-                  onChange={(e) =>
-                    props.onUpdateScore({ kertas: e.target.value as Score['kertas'] }, 'Ubah kertas')
-                  }
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    props.onUpdateScore({ kertas: e.target.value as Score['kertas'] }, 'Ubah kertas');
+                  }}
                   className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
                 >
+                  <option value="">Tidak memilih</option>
                   {PAPER_OPTIONS.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
@@ -604,14 +606,16 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                 <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Orientasi</span>
                 <select
                   value={props.score.orientasi ?? 'portrait'}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    if (!e.target.value) return;
                     props.onUpdateScore(
                       { orientasi: e.target.value as 'portrait' | 'landscape' },
                       'Ubah orientasi kertas'
-                    )
-                  }
+                    );
+                  }}
                   className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="portrait">Potret</option>
                   <option value="landscape">Lanskap</option>
                 </select>
@@ -744,10 +748,13 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                   value={props.layerFilter}
                   onChange={(e) => {
                     const val = e.target.value;
-                    props.onChangeLayerFilter(val === 'all' ? 'all' : (Number(val) as LayerNumber));
+                    props.onChangeLayerFilter(
+                      !val || val === 'all' ? 'all' : (Number(val) as LayerNumber)
+                    );
                   }}
                   className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="all">Semua</option>
                   <option value="1">Hanya L1</option>
                   <option value="2">Hanya L2</option>
@@ -759,9 +766,13 @@ export function RibbonTabBar(props: RibbonTabBarProps) {
                 <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Meja Kanvas</span>
                 <select
                   value={props.deskTexture}
-                  onChange={(e) => props.onChangeDeskTexture(e.target.value as DeskTexture)}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    props.onChangeDeskTexture(e.target.value as DeskTexture);
+                  }}
                   className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="klasik">Klasik</option>
                   <option value="kertas">Kertas Hangat</option>
                   <option value="kayu">Kayu Jati</option>

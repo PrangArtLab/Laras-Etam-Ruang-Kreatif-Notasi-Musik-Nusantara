@@ -562,9 +562,13 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                   <label className="block font-semibold mb-1">Status Kehadiran</label>
                   <select
                     value={partStatus}
-                    onChange={(e) => setPartStatus(e.target.value as Participant['status'])}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      setPartStatus(e.target.value as Participant['status']);
+                    }}
                     className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
                   >
+                    <option value="">Tidak memilih</option>
                     <option value="terdaftar">Terdaftar</option>
                     <option value="hadir">Hadir</option>
                     <option value="tampil">Tampil</option>
@@ -670,7 +674,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                   onChange={(e) => setRunScoreId(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
                 >
-                  <option value="">-- Tanpa Partitur Terkait --</option>
+                  <option value="">Tidak memilih</option>
                   {scores.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.judul || 'Tanpa Judul'} ({s.notasi})

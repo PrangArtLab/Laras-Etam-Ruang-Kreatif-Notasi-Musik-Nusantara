@@ -219,14 +219,16 @@ export function ManualBiramaPopover({
             <span className="font-medium">Mode Ketukan</span>
             <select
               value={spec.mode}
-              onChange={(e) =>
+              onChange={(e) => {
+                if (!e.target.value) return;
                 setSpec((prev) => ({
                   ...prev,
                   mode: e.target.value as TimeSignatureMode,
-                }))
-              }
+                }));
+              }}
               className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               <option value="terukur">Terukur Baku</option>
               <option value="kombinasi">Kombinasi / Ganjil</option>
               <option value="bebas">Bebas (Free Meter)</option>
@@ -251,14 +253,16 @@ export function ManualBiramaPopover({
             <select
               disabled={spec.mode === 'bebas'}
               value={spec.penyebut}
-              onChange={(e) =>
+              onChange={(e) => {
+                if (!e.target.value) return;
                 updatePembilangOrPenyebut(
                   spec.pembilang,
                   Number(e.target.value) as 1 | 2 | 4 | 8 | 16
-                )
-              }
+                );
+              }}
               className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular disabled:opacity-45"
             >
+              <option value="">Tidak memilih</option>
               <option value={1}>1 (Utuh)</option>
               <option value={2}>2 (Setengah)</option>
               <option value={4}>4 (Seperempat)</option>
@@ -286,14 +290,16 @@ export function ManualBiramaPopover({
             <span className="font-medium">Tampilan Simbol</span>
             <select
               value={spec.tampilkanSimbol ?? 'angka'}
-              onChange={(e) =>
+              onChange={(e) => {
+                if (!e.target.value) return;
                 setSpec((prev) => ({
                   ...prev,
                   tampilkanSimbol: e.target.value as TimeSignatureSpec['tampilkanSimbol'],
-                }))
-              }
+                }));
+              }}
               className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               <option value="angka">Angka ({spec.pembilang}/{spec.penyebut})</option>
               <option value="common_C">Common Time (C)</option>
               <option value="cut_C">Cut Time (₵)</option>

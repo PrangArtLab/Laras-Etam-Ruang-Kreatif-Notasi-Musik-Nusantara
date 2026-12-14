@@ -1,6 +1,8 @@
 import {
+  AlertCircle,
   Clock,
   Keyboard,
+  Loader2,
   PanelLeft,
   PanelRight,
   Pause,
@@ -19,6 +21,7 @@ import {
 } from '../model/notationContext';
 import { formatTimeSignatureLabel } from '../model/timeSignature';
 import { LoopMode } from '../playback/scheduler';
+import { SampleBankStatusSnapshot } from '../audio/sampleBank';
 
 interface BottomTransportBarProps {
   score: Score;
@@ -49,6 +52,7 @@ interface BottomTransportBarProps {
   onOpenMobilePalette?: () => void;
   onOpenMobileInspector?: () => void;
   onToggleVirtualKeyboard?: () => void;
+  sampleBankStatus?: SampleBankStatusSnapshot;
 }
 
 export function BottomTransportBar({
@@ -80,6 +84,7 @@ export function BottomTransportBar({
   onOpenMobilePalette,
   onOpenMobileInspector,
   onToggleVirtualKeyboard,
+  sampleBankStatus,
 }: BottomTransportBarProps) {
   const posAddr = playingAddress ?? activeCell;
   const meterPct = Math.max(0, Math.min(100, ((peakDb + 60) / 60) * 100));
@@ -215,10 +220,11 @@ export function BottomTransportBar({
             <Repeat className="w-3.5 h-3.5 text-[#526075] dark:text-[#AEA598]" />
             <select
               value={loopMode}
-              onChange={(e) => onChangeLoopMode(e.target.value as LoopMode)}
+              onChange={(e) => onChangeLoopMode((e.target.value || 'none') as LoopMode)}
               aria-label="Mode Pengulangan"
               className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
             >
+              <option value="">Tidak memilih</option>
               <option value="none">Sekali Jalan</option>
               <option value="score">Ulangi Partitur</option>
               <option value="section">Ulangi Bagian</option>
@@ -286,8 +292,37 @@ export function BottomTransportBar({
             </span>
           </div>
 
+          {sampleBankStatus &&
+            (sampleBankStatus.loadingCount > 0 || sampleBankStatus.failedInstruments.length > 0) && (
+            <div
+              title={
+                sampleBankStatus.message ??
+                (sampleBankStatus.loadingCount > 0
+                  ? 'Memuat sampel audio instrumen...'
+                  : 'Sebagian sampel gagal dimuat.')
+              }
+              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium whitespace-nowrap shrink-0 ${
+                sampleBankStatus.failedInstruments.length > 0
+                  ? 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
+                  : 'border-[#B45309]/40 bg-[#B45309]/10 text-[#B45309] dark:text-[#E2A875]'
+              }`}
+            >
+              {sampleBankStatus.loadingCount > 0 ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <span>Memuat sampel ({sampleBankStatus.loadingCount})...</span>
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Sampel gagal ({sampleBankStatus.failedInstruments.length})</span>
+                </>
+              )}
+            </div>
+          )}
+
           {typeof zoomPercent === 'number' && onChangeZoom && (
-            <div className="xl:hidden inline-flex items-center rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] overflow-hidden shrink-0">
+            <div className="inline-flex items-center rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] overflow-hidden shrink-0">
               <button
                 type="button"
                 onClick={() => onChangeZoom(Math.max(35, zoomPercent - 10))}

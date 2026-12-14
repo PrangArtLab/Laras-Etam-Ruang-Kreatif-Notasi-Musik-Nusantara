@@ -1,7 +1,9 @@
 import { ChevronLeft, ChevronRight, Plus, Sparkles, Star } from 'lucide-react';
 import {
   CustomNotationPack,
+  DynamicMarking,
   EditorPreferences,
+  ExpressionMarking,
   InstrumentType,
   Irama,
   Laras,
@@ -67,6 +69,17 @@ interface PaletteSidebarProps {
   onChangeIrama: (irama: Irama) => void;
   onAddInstrument: (jenis: InstrumentType) => void;
   onAddSection: (notasi?: 'kepatihan' | 'angka' | 'ganda') => void;
+  hidePathet?: boolean;
+  sibeliusNoteInput?: boolean;
+  onToggleSibeliusNoteInput?: () => void;
+  sibeliusDurationMode?: boolean;
+  onToggleSibeliusDurationMode?: () => void;
+  onSetSibeliusDuration?: (digit: 1 | 2 | 3 | 4 | 5 | 6 | 7) => void;
+  onApplyNoteDynamic?: (dinamik?: DynamicMarking) => void;
+  onApplyNoteExpression?: (ekspresi?: ExpressionMarking) => void;
+  activeGatraTempo?: number;
+  currentScoreTempo?: number;
+  onSetActiveGatraTempo?: (bpm?: number) => void;
 }
 
 const PITCH_DEGREES: Array<1 | 2 | 3 | 4 | 5 | 6 | 7> = [1, 2, 3, 4, 5, 6, 7];
@@ -115,8 +128,20 @@ export function PaletteSidebar({
   onChangeIrama,
   onAddInstrument,
   onAddSection,
+  hidePathet = false,
+  sibeliusNoteInput = true,
+  onToggleSibeliusNoteInput,
+  sibeliusDurationMode = false,
+  onToggleSibeliusDurationMode,
+  onSetSibeliusDuration,
+  onApplyNoteDynamic,
+  onApplyNoteExpression,
+  activeGatraTempo,
+  currentScoreTempo,
+  onSetActiveGatraTempo,
 }: PaletteSidebarProps) {
   const isAngkaMode = modeInput === 'angka';
+  const showPathetControl = !isAngkaMode && !hidePathet;
   const effectiveSistem: SistemNada = sistemNada ?? (isAngkaMode ? 'diatonis_umum' : laras);
   const disable4And7 =
     effectiveSistem === 'slendro' ||
@@ -206,9 +231,13 @@ export function PaletteSidebar({
             </span>
             <select
               value={effectiveSistem}
-              onChange={(e) => onChangeSistemNada(e.target.value as SistemNada)}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                onChangeSistemNada(e.target.value as SistemNada);
+              }}
               className="w-full min-h-[36px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
             >
+              <option value="">Tidak memilih</option>
               {(isAngkaMode || isBlendScore) && (
                 <>
                   <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
@@ -230,35 +259,41 @@ export function PaletteSidebar({
 
         {!isAngkaMode && (
           <>
-            <div className="grid grid-cols-2 gap-2">
+            <div className={showPathetControl ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
               <label className="space-y-1">
                 <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Laras</span>
                 <select
                   value={laras}
-                  onChange={(e) => onChangeLaras(e.target.value as Laras)}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    onChangeLaras(e.target.value as Laras);
+                  }}
                   className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="slendro">Sléndro</option>
                   <option value="pelog">Pélog</option>
                 </select>
               </label>
-              <label className="space-y-1">
-                <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Pathet</span>
-                <select
-                  value={pathet}
-                  onChange={(e) => onChangePathet(e.target.value as Pathet)}
-                  className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
-                >
-                  <option value="">Tidak dipilih</option>
-                  {pathetOptions.map((p) =>
-                    p ? (
-                      <option key={p} value={p}>
-                        {PATHET_LABELS[p] ?? p}
-                      </option>
-                    ) : null
-                  )}
-                </select>
-              </label>
+              {showPathetControl && (
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Pathet</span>
+                  <select
+                    value={pathet}
+                    onChange={(e) => onChangePathet(e.target.value as Pathet)}
+                    className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
+                  >
+                    <option value="">Tidak memilih</option>
+                    {pathetOptions.map((p) =>
+                      p ? (
+                        <option key={p} value={p}>
+                          {PATHET_LABELS[p] ?? p}
+                        </option>
+                      ) : null
+                    )}
+                  </select>
+                </label>
+              )}
             </div>
             <label className="space-y-1 block">
               <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Irama</span>
@@ -267,7 +302,7 @@ export function PaletteSidebar({
                 onChange={(e) => onChangeIrama(e.target.value as Irama)}
                 className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
               >
-                <option value="">Baku (Kosong)</option>
+                <option value="">Tidak memilih</option>
                 <option value="I">Irama I (Lancar/Tanggung)</option>
                 <option value="II">Irama II (Dadi)</option>
                 <option value="III">Irama III (Wilĕd)</option>
@@ -315,6 +350,72 @@ export function PaletteSidebar({
 
         {uiTab === 'nada' && (
           <>
+            {/* Mode Sibelius (N = Input Nada, R = Diam/Sela, 1-7 = Keypad Durasi) */}
+            {(onToggleSibeliusNoteInput || onToggleSibeliusDurationMode || onSetSibeliusDuration) && (
+              <div className="rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA]/80 dark:bg-[#25211D]/80 p-2 space-y-1.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-semibold text-[#0F172A] dark:text-[#E2A875]">
+                    Kontrol Sibelius
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {onToggleSibeliusNoteInput && (
+                      <button
+                        type="button"
+                        onClick={onToggleSibeliusNoteInput}
+                        title="Pintasan N: beralih antara Input Nada dan Mode Seleksi/Durasi"
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                          sibeliusNoteInput
+                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#11100E] dark:border-[#E2A875]'
+                            : 'border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]'
+                        }`}
+                      >
+                        N: {sibeliusNoteInput ? 'Input' : 'Seleksi'}
+                      </button>
+                    )}
+                    {onToggleSibeliusDurationMode && (
+                      <button
+                        type="button"
+                        onClick={onToggleSibeliusDurationMode}
+                        title="Gunakan tombol angka 1–7 untuk durasi ala keypad Sibelius"
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                          sibeliusDurationMode || !sibeliusNoteInput
+                            ? 'bg-[#B45309] text-white border-[#B45309] dark:bg-[#E2A875] dark:text-[#11100E] dark:border-[#E2A875]'
+                            : 'border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]'
+                        }`}
+                      >
+                        1–7 Durasi
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {onSetSibeliusDuration && (
+                  <div className="grid grid-cols-7 gap-1">
+                    {(
+                      [
+                        [1, '⅛', '1: ⅛ ketuk (L)'],
+                        [2, '¼', '2: ¼ ketuk (K)'],
+                        [3, '½', '3: ½ ketuk (J)'],
+                        [4, '1×', '4: 1 ketuk normal'],
+                        [5, '·', '5: 1 titik pemanjang'],
+                        [6, '··', '6: 2 titik pemanjang'],
+                        [7, '⌒', '7: Tie / sambung'],
+                      ] as const
+                    ).map(([digit, sym, tip]) => (
+                      <button
+                        key={digit}
+                        type="button"
+                        onClick={() => onSetSibeliusDuration(digit)}
+                        title={tip}
+                        className="h-7 rounded border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[10px] font-semibold flex flex-col items-center justify-center leading-none"
+                      >
+                        <span>{sym}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Mode durasi & Kunci Durasi */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] text-[#526075] dark:text-[#AEA598]">
@@ -531,6 +632,101 @@ export function PaletteSidebar({
                 </div>
               </div>
             )}
+
+            {/* Palet Dinamik, Artikulasi & Tempo Tengah Partitur */}
+            {(onApplyNoteDynamic || onApplyNoteExpression || onSetActiveGatraTempo) && (
+              <div className="space-y-2 pt-2 border-t border-[#E2E6EE] dark:border-[#322D27]">
+                {onApplyNoteDynamic && (
+                  <div className="space-y-1">
+                    <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">
+                      Dinamika Cepat
+                    </span>
+                    <div className="grid grid-cols-5 gap-1">
+                      {(['pp', 'p', 'mp', 'mf', 'f', 'ff', 'cresc', 'decresc'] as const).map(
+                        (dyn) => (
+                          <button
+                            key={dyn}
+                            type="button"
+                            onClick={() => onApplyNoteDynamic(dyn)}
+                            className="h-7 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[10px] font-serif italic font-bold"
+                          >
+                            {dyn === 'cresc' ? 'cr.' : dyn === 'decresc' ? 'decr.' : dyn}
+                          </button>
+                        )
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onApplyNoteDynamic(undefined)}
+                        title="Hapus dinamika nada aktif"
+                        className="col-span-2 h-7 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#DC2626] text-[10px]"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {onApplyNoteExpression && (
+                  <div className="space-y-1">
+                    <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">
+                      Artikulasi
+                    </span>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          ['staccato', '• Stac'],
+                          ['legato', '⌒ Leg'],
+                          ['tenuto', '— Ten'],
+                          ['accent', '> Aks'],
+                          ['fermata', '𝄐 Ferm'],
+                          ['muted_pitet', '+ Pitet'],
+                        ] as const
+                      ).map(([expr, lbl]) => (
+                        <button
+                          key={expr}
+                          type="button"
+                          onClick={() => onApplyNoteExpression(expr)}
+                          className="h-7 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[10px] font-medium"
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {onSetActiveGatraTempo && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-[#526075] dark:text-[#AEA598] whitespace-nowrap">
+                      Tempo Birama:
+                    </span>
+                    <input
+                      type="number"
+                      min={10}
+                      max={240}
+                      value={activeGatraTempo ?? ''}
+                      placeholder={String(currentScoreTempo ?? 72)}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        onSetActiveGatraTempo(
+                          raw ? Math.max(10, Math.min(240, Number(raw))) : undefined
+                        );
+                      }}
+                      className="w-16 px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-[11px] font-mono-tabular"
+                    />
+                    {activeGatraTempo !== undefined && (
+                      <button
+                        type="button"
+                        onClick={() => onSetActiveGatraTempo(undefined)}
+                        className="text-[10px] text-[#DC2626] underline"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
 
@@ -724,27 +920,32 @@ export function PaletteSidebar({
             </button>
           )}
         </div>
-        <select
-          defaultValue=""
-          onChange={(e) => {
-            if (!e.target.value) return;
-            onAddInstrument(e.target.value as InstrumentType);
-            e.target.value = '';
-          }}
-          className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
-        >
-          <option value="">+ Tambah Baris Instrumen...</option>
-          {groupedInstruments.map((grp) => (
-            <optgroup key={grp.group} label={grp.group}>
-              {grp.items.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                  {item.twoHands ? ' (2 baris)' : ''}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        <label className="space-y-1 block">
+          <span className="text-[10px] text-[#526075] dark:text-[#AEA598] block">
+            Tambah Baris Instrumen
+          </span>
+          <select
+            defaultValue=""
+            onChange={(e) => {
+              if (!e.target.value) return;
+              onAddInstrument(e.target.value as InstrumentType);
+              e.target.value = '';
+            }}
+            className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
+          >
+            <option value="">Tidak memilih</option>
+            {groupedInstruments.map((grp) => (
+              <optgroup key={grp.group} label={grp.group}>
+                {grp.items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                    {item.twoHands ? ' (2 baris)' : ''}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
         {onOpenInstrumentSelector && (
           <button
             type="button"

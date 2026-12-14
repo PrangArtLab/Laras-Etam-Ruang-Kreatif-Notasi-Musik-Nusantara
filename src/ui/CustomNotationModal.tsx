@@ -538,11 +538,13 @@ export function CustomNotationModal({
                         <span className="font-medium">Titik Jangkar (Anchor)</span>
                         <select
                           value={activeGlyph.anchor}
-                          onChange={(e) =>
-                            updateGlyph({ anchor: e.target.value as CustomAnchorRole })
-                          }
+                          onChange={(e) => {
+                            if (!e.target.value) return;
+                            updateGlyph({ anchor: e.target.value as CustomAnchorRole });
+                          }}
                           className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                         >
+                          <option value="">Tidak memilih</option>
                           {(Object.keys(CUSTOM_ANCHOR_LABELS) as CustomAnchorRole[]).map((role) => (
                             <option key={role} value={role}>
                               {CUSTOM_ANCHOR_LABELS[role]}
@@ -586,6 +588,7 @@ export function CustomNotationModal({
                       <select
                         value={activeGlyph.audioAction.type}
                         onChange={(e) => {
+                          if (!e.target.value) return;
                           const t = e.target.value as CustomAudioAction['type'];
                           if (t === 'none') updateGlyph({ audioAction: { type: 'none' } });
                           else if (t === 'cent_shift')
@@ -605,6 +608,7 @@ export function CustomNotationModal({
                         }}
                         className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16]"
                       >
+                        <option value="">Tidak memilih</option>
                         <option value="none">Visual Saja (Tanpa Modifikasi Audio)</option>
                         <option value="cent_shift">Geser Nada Mikro (Cent Shift)</option>
                         <option value="gregel">Modulasi Vibrato / Gregel (LFO)</option>

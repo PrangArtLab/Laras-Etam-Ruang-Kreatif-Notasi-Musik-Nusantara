@@ -70,6 +70,13 @@ export function ScoreHeaderModal({
     score.larasCampuran && score.larasCampuran.length > 0 ? score.larasCampuran : [score.laras]
   );
   const [pathet, setPathet] = useState<Pathet>(score.pathet);
+  const [pathetCampuran, setPathetCampuran] = useState<Pathet[]>(
+    score.pathetCampuran && score.pathetCampuran.length > 0
+      ? score.pathetCampuran
+      : score.pathet
+      ? [score.pathet]
+      : []
+  );
   const [irama, setIrama] = useState<Irama>(score.irama);
   const [keySigId, setKeySigId] = useState(score.tandaKunci ? initialKeySpec?.id ?? '0n' : '');
   const [kepatihanKey, setKepatihanKey] = useState(score.tandaKunciKepatihan ?? '');
@@ -126,7 +133,8 @@ export function ScoreHeaderModal({
       inputAktif: notasi === 'angka' ? 'angka' : notasi === 'kepatihan' ? 'kepatihan' : score.inputAktif,
       larasCampuran,
       sistemNada,
-      pathet: notasi === 'angka' ? '' : pathet,
+      pathet: notasi === 'angka' ? '' : pathet || pathetCampuran[0] || '',
+      pathetCampuran: notasi === 'angka' ? [] : pathetCampuran,
       irama: notasi === 'angka' ? '' : irama,
       nadaDasar,
       tandaKunci:
@@ -285,6 +293,7 @@ export function ScoreHeaderModal({
             <select
               value={notasi}
               onChange={(e) => {
+                if (!e.target.value) return;
                 const nextMode = e.target.value as NotationMode;
                 setNotasi(nextMode);
                 if (nextMode === 'angka' && (sistemNada === 'pelog' || sistemNada === 'slendro')) {
@@ -295,6 +304,7 @@ export function ScoreHeaderModal({
               }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               <option value="kepatihan">Kepatihan</option>
               <option value="angka">Not Angka</option>
               <option value="gabungan">Blend (Campuran Kepatihan &amp; Angka)</option>
@@ -309,6 +319,7 @@ export function ScoreHeaderModal({
             <select
               value={sistemNada}
               onChange={(e) => {
+                if (!e.target.value) return;
                 const next = e.target.value as SistemNada;
                 setSistemNada(next);
                 if (next === 'slendro' || next === 'pelog') {
@@ -317,6 +328,7 @@ export function ScoreHeaderModal({
               }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               {notasi !== 'kepatihan' && (
                 <>
                   <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
@@ -357,22 +369,52 @@ export function ScoreHeaderModal({
           )}
 
           {showPathet && (
-            <label className="space-y-1 block">
-              <span className="font-medium">Pathet</span>
-              <select
-                value={pathet}
-                onChange={(e) => setPathet(e.target.value as Pathet)}
-                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
-              >
-                <option value="">Tidak dipilih</option>
-                {validPathets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-                <option value="bem">Bĕm</option>
-              </select>
-            </label>
+            <div className="sm:col-span-2 space-y-2">
+              <label className="space-y-1 block">
+                <span className="font-medium">Pathet Utama</span>
+                <select
+                  value={pathet}
+                  onChange={(e) => setPathet(e.target.value as Pathet)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                >
+                  <option value="">Tidak memilih</option>
+                  {validPathets.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                  <option value="bem">Bĕm</option>
+                </select>
+              </label>
+              <div className="space-y-1">
+                <span className="font-medium block">Pathet Campuran (Multi-pilih)</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {validPathets.map((p) => {
+                    const active = pathetCampuran.includes(p.id);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() =>
+                          setPathetCampuran((prev) =>
+                            prev.includes(p.id)
+                              ? prev.filter((x) => x !== p.id)
+                              : [...prev, p.id]
+                          )
+                        }
+                        className={`px-2 py-0.5 rounded border text-[11px] font-medium ${
+                          active
+                            ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] border-[#18181B] dark:border-[#E2A875]'
+                            : 'bg-[#F5F7FA] dark:bg-[#27221C] border-[#E2E6EE] dark:border-[#3A342C]'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           )}
 
           {notasi !== 'angka' && (
@@ -384,7 +426,7 @@ export function ScoreHeaderModal({
                   onChange={(e) => setBentukNama(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 >
-                  <option value="">Tidak dipilih</option>
+                  <option value="">Tidak memilih</option>
                   {Object.keys(BENTUK_PRESETS).map((k) => (
                     <option key={k} value={k}>
                       {k}
@@ -400,7 +442,7 @@ export function ScoreHeaderModal({
                   onChange={(e) => setIrama(e.target.value as Irama)}
                   className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 >
-                  <option value="">Tidak dipilih / Baku</option>
+                  <option value="">Tidak memilih</option>
                   <option value="I">Irama I</option>
                   <option value="II">Irama II</option>
                   <option value="III">Irama III</option>
@@ -423,7 +465,7 @@ export function ScoreHeaderModal({
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               >
-                <option value="">Tidak dipilih</option>
+                <option value="">Tidak memilih</option>
                 {KEPATIHAN_KEY_OPTIONS.map((k) => (
                   <option key={k.id} value={k.label}>
                     {k.label}
@@ -448,7 +490,7 @@ export function ScoreHeaderModal({
                   }}
                   className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 >
-                  <option value="">Tidak dipilih</option>
+                  <option value="">Tidak memilih</option>
                   {KEY_SIGNATURES.map((k) => (
                     <option key={k.id} value={k.id}>
                       {k.labelSimbol} — Do = {k.doMayor} / La = {k.laMinor}
@@ -471,9 +513,13 @@ export function ScoreHeaderModal({
                 </span>
                 <select
                   value={modeTonic}
-                  onChange={(e) => setModeTonic(e.target.value as 'mayor' | 'minor')}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    setModeTonic(e.target.value as 'mayor' | 'minor');
+                  }}
                   className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="mayor">Mayor (Do = ... / 1 = ...)</option>
                   <option value="minor">Minor Relatif (La = ... / 6 = ...)</option>
                 </select>
@@ -504,7 +550,7 @@ export function ScoreHeaderModal({
               }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
-              <option value="">Tidak dipilih</option>
+              <option value="">Tidak memilih</option>
               {notasi !== 'angka' && (
                 <optgroup label="Istilah Kepatihan">
                   {KEPATIHAN_TEMPO_TERMS.map((t) => (

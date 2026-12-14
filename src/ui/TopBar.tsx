@@ -51,6 +51,7 @@ interface TopBarProps {
   onExportTxtUnicode: () => void;
   onExportJson: () => void;
   onExportNeutralAngkaJson?: () => void;
+  onExportMusicXml?: () => void;
   onExportWav: (sampleRate: 44100 | 48000) => void;
   onExportMidi: () => void;
   onOpenPrintPreview: () => void;
@@ -93,6 +94,7 @@ export function TopBar({
   onExportTxtUnicode,
   onExportJson,
   onExportNeutralAngkaJson,
+  onExportMusicXml,
   onExportWav,
   onExportMidi,
   onOpenPrintPreview,
@@ -343,6 +345,19 @@ export function TopBar({
                     >
                       <FileCode className="w-3.5 h-3.5" />
                       <span>JSON Not Angka (.notangka.json)</span>
+                    </button>
+                  )}
+                  {onExportMusicXml && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        onExportMusicXml();
+                      }}
+                      className="w-full min-h-[42px] px-3.5 py-2 text-left flex items-center gap-2.5 hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                    >
+                      <FileCode className="w-3.5 h-3.5" />
+                      <span>MusicXML (.musicxml)</span>
                     </button>
                   )}
                   <div className="my-1 border-t border-[#E2E6EE] dark:border-[#322D27]" />

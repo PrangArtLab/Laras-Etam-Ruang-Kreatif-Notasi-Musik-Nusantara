@@ -302,9 +302,13 @@ export function GotoGatraModal({
           <span>Bagian</span>
           <select
             value={bagianIdx}
-            onChange={(e) => setBagianIdx(Number(e.target.value))}
+            onChange={(e) => {
+              if (e.target.value === '') return;
+              setBagianIdx(Number(e.target.value));
+            }}
             className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
           >
+            <option value="">Tidak memilih</option>
             {score.bagian.map((b, i) => (
               <option key={b.id} value={i}>
                 {b.label}
@@ -622,9 +626,13 @@ export function PrintPreviewModal({
             <span>Ukuran Kertas</span>
               <select
               value={score.kertas}
-              onChange={(e) => onUpdatePaper({ kertas: e.target.value as Score['kertas'] })}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                onUpdatePaper({ kertas: e.target.value as Score['kertas'] });
+              }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               {PAPER_OPTIONS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
@@ -636,11 +644,13 @@ export function PrintPreviewModal({
             <span>Orientasi</span>
             <select
               value={score.orientasi ?? 'portrait'}
-              onChange={(e) =>
-                onUpdatePaper({ orientasi: e.target.value as 'portrait' | 'landscape' })
-              }
+              onChange={(e) => {
+                if (!e.target.value) return;
+                onUpdatePaper({ orientasi: e.target.value as 'portrait' | 'landscape' });
+              }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               <option value="portrait">Potret</option>
               <option value="landscape">Lanskap</option>
             </select>

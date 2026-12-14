@@ -79,11 +79,13 @@ export function EngravingHouseStyleModal({
             <span>Tinggi Garis {ctx.terms.vocalText} / Teks</span>
             <select
               value={rules.lineHeightMode}
-              onChange={(e) =>
-                setRules({ ...rules, lineHeightMode: e.target.value as EngravingRules['lineHeightMode'] })
-              }
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setRules({ ...rules, lineHeightMode: e.target.value as EngravingRules['lineHeightMode'] });
+              }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               <option value="otomatis">Otomatis</option>
               <option value="0.7">Rapat (0.7)</option>
               <option value="0.8">Sedang (0.8)</option>
@@ -123,11 +125,13 @@ export function EngravingHouseStyleModal({
             <span>Jenis Huruf Judul Cetak</span>
             <select
               value={rules.fontJudul}
-              onChange={(e) =>
-                setRules({ ...rules, fontJudul: e.target.value as 'serif' | 'sans' })
-              }
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setRules({ ...rules, fontJudul: e.target.value as 'serif' | 'sans' });
+              }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               <option value="serif">Klasik Serif (Cormorant Garamond)</option>
               <option value="sans">Modern Sans (Plus Jakarta Sans)</option>
             </select>
@@ -153,11 +157,13 @@ export function EngravingHouseStyleModal({
                 <span>Posisi Garis Durasi (Not Angka)</span>
                 <select
                   value={prefs.posisiGarisDurasi ?? 'bawah'}
-                  onChange={(e) =>
-                    onUpdatePrefs({ posisiGarisDurasi: e.target.value as 'bawah' | 'atas' })
-                  }
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    onUpdatePrefs({ posisiGarisDurasi: e.target.value as 'bawah' | 'atas' });
+                  }}
                   className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="bawah">Di Bawah Nada (Standar)</option>
                   <option value="atas">Di Atas Nada</option>
                 </select>
@@ -167,11 +173,13 @@ export function EngravingHouseStyleModal({
                 <span>Gaya Oktaf (Not Angka)</span>
                 <select
                   value={prefs.gayaOktaf ?? 'titik'}
-                  onChange={(e) =>
-                    onUpdatePrefs({ gayaOktaf: e.target.value as 'titik' | 'garis' })
-                  }
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    onUpdatePrefs({ gayaOktaf: e.target.value as 'titik' | 'garis' });
+                  }}
                   className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="titik">Titik (•)</option>
                   <option value="garis">Garis Horizontal (ˉ / ˍ)</option>
                 </select>
@@ -181,13 +189,15 @@ export function EngravingHouseStyleModal({
                 <span>Ukuran Huruf Notasi (Not Angka)</span>
                 <select
                   value={prefs.ukuranHurufNotasi ?? 'sedang'}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    if (!e.target.value) return;
                     onUpdatePrefs({
                       ukuranHurufNotasi: e.target.value as 'kecil' | 'sedang' | 'besar',
-                    })
-                  }
+                    });
+                  }}
                   className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                 >
+                  <option value="">Tidak memilih</option>
                   <option value="kecil">Kecil</option>
                   <option value="sedang">Sedang (Standar)</option>
                   <option value="besar">Besar</option>

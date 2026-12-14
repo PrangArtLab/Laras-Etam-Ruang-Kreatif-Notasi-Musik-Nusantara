@@ -511,20 +511,25 @@ export function HomeProjectsView({
             <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
               <select
                 value={filterLaras}
-                onChange={(e) => setFilterLaras(e.target.value as 'semua' | Laras)}
+                onChange={(e) => setFilterLaras((e.target.value || 'semua') as 'semua' | Laras)}
                 aria-label="Filter laras"
                 className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]"
               >
+                <option value="">Tidak memilih</option>
                 <option value="semua">Semua Laras</option>
                 <option value="pelog">Pélog</option>
                 <option value="slendro">Sléndro</option>
               </select>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as 'diperbarui' | 'judul')}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  setSortBy(e.target.value as 'diperbarui' | 'judul');
+                }}
                 aria-label="Urutkan partitur"
                 className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]"
               >
+                <option value="">Tidak memilih</option>
                 <option value="diperbarui">Terbaru Diubah</option>
                 <option value="judul">Urut Judul A–Z</option>
               </select>

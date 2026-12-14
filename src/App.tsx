@@ -157,8 +157,10 @@ import {
   importScoreFromJsonString,
 } from './export/exportJson';
 import { downloadScoreMidi } from './export/exportMidi';
+import { downloadScoreMusicXml } from './export/exportMusicXml';
 import { downloadScorePngPages } from './export/exportPng';
 import { downloadScoreWav } from './export/exportWav';
+import { SampleBankStatusSnapshot } from './audio/sampleBank';
 import { CanvasViewMode, INSTRUMENT_LABELS, ScoreCanvas } from './render/ScoreCanvas';
 import { AppPage, TopBar } from './ui/TopBar';
 import { RibbonTabBar } from './ui/RibbonTabBar';
@@ -380,6 +382,11 @@ export default function App() {
   const [playingAddress, setPlayingAddress] = useState<CellAddress | null>(null);
   const [peakDb, setPeakDb] = useState<number>(-60);
   const [isClipping, setIsClipping] = useState<boolean>(false);
+  const [sibeliusNoteInput, setSibeliusNoteInput] = useState<boolean>(true);
+  const [sibeliusDurationMode, setSibeliusDurationMode] = useState<boolean>(false);
+  const [sampleBankStatus, setSampleBankStatus] = useState<SampleBankStatusSnapshot>(() =>
+    sharedAudioEngine.getSampleBankStatus()
+  );
 
   // MIDI & Makro (Opsional)
   const [midiConnected, setMidiConnected] = useState(false);
@@ -660,6 +667,39 @@ export default function App() {
   useEffect(() => {
     saveCustomNotationPacks(customPacks);
   }, [customPacks]);
+
+  const scoreInstrumentSignature = useMemo(
+    () =>
+      score.bagian
+        .flatMap((b) =>
+          b.instrumen.map(
+            (ins) =>
+              `${ins.jenis}:${ins.catalogInstrumentId ?? ''}:${ins.midiConfig?.timbreFamily ?? ''}`
+          )
+        )
+        .join('|'),
+    [score.bagian]
+  );
+
+  useEffect(() => {
+    const unsub = sharedAudioEngine.subscribeSampleBankStatus((snap) => {
+      setSampleBankStatus(snap);
+      if (snap.failedInstruments.length > 0 && snap.message) {
+        rawDispatch({
+          type: 'SET_TOAST',
+          toast: { type: 'warning', message: snap.message },
+        });
+      }
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (currentPage !== 'editor') return;
+    void sharedAudioEngine.prepareSamplesForScore(score).catch(() => {
+      // Penanganan error sudah dikirim via subscribeSampleBankStatus
+    });
+  }, [currentPage, score.id, scoreInstrumentSignature]);
 
   // Muat font Kridhamardawa, sesi offline terverifikasi & hidrasi workspace dari IndexedDB saat startup
   useEffect(() => {
@@ -2019,6 +2059,31 @@ export default function App() {
         }
       }
 
+      if (
+        !readOnlyShare &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.code === 'KeyN'
+      ) {
+        e.preventDefault();
+        setSibeliusNoteInput((prev) => {
+          const next = !prev;
+          rawDispatch({
+            type: 'SET_TOAST',
+            toast: {
+              type: 'info',
+              message: next
+                ? 'Mode Input Nada (N): Aktif — ketik 1–7 untuk menulis nada.'
+                : 'Mode Seleksi & Durasi Sibelius (N) — ketik 1–7 untuk durasi.',
+            },
+          });
+          return next;
+        });
+        return;
+      }
+
       const action = mapKeyEventToAction(
         {
           code: e.code,
@@ -2036,6 +2101,8 @@ export default function App() {
           pendingModifiers,
           pendingPlesedan,
           waitingKempyungSecondNote: waitingKempyung,
+          sibeliusMode: true,
+          sibeliusDurationMode: !sibeliusNoteInput || sibeliusDurationMode,
         }
       );
 
@@ -2158,6 +2225,9 @@ export default function App() {
         case 'open_help':
           setShowHelpModal(true);
           break;
+        case 'set_sibelius_duration':
+          dispatch({ type: 'SET_SIBELIUS_DURATION', digit: action.digit });
+          break;
       }
     };
 
@@ -2178,6 +2248,8 @@ export default function App() {
     pendingModifiers,
     pendingPlesedan,
     waitingKempyung,
+    sibeliusNoteInput,
+    sibeliusDurationMode,
     pasteMode,
     isPlaying,
     floatingPadState.isOpen,
@@ -2565,6 +2637,18 @@ export default function App() {
         run: () => downloadTextFile(generateKridhamardawaTxt(score), `${slug}-kridhamardawa.txt`),
       },
       {
+        id: 'cmd-musicxml',
+        label: 'Ekspor Notasi MusicXML (.musicxml)',
+        kategori: 'Ekspor & Cetak',
+        run: () => {
+          downloadScoreMusicXml(score, tuning);
+          rawDispatch({
+            type: 'SET_TOAST',
+            toast: { type: 'info', message: 'Berkas MusicXML (.musicxml) berhasil diunduh.' },
+          });
+        },
+      },
+      {
         id: 'cmd-play',
         label: isPlaying ? 'Jeda Pemutaran' : 'Putar / Jeda Partitur',
         kategori: 'Pemutaran',
@@ -2758,6 +2842,7 @@ export default function App() {
     [
       prefs.pintasan,
       score,
+      tuning,
       slug,
       isPlaying,
       hideEmptyTracks,
@@ -3076,6 +3161,29 @@ export default function App() {
         jenis,
       }),
     onAddSection: (notasi) => handleAddSection(notasi),
+    hidePathet: score.notasi === 'angka',
+    sibeliusNoteInput,
+    onToggleSibeliusNoteInput: () => setSibeliusNoteInput((v) => !v),
+    sibeliusDurationMode,
+    onToggleSibeliusDurationMode: () => setSibeliusDurationMode((v) => !v),
+    onSetSibeliusDuration: (digit) => dispatch({ type: 'SET_SIBELIUS_DURATION', digit }),
+    onApplyNoteDynamic: (dinamik) =>
+      dispatch({ type: 'UPDATE_SELECTED_NOTE_PROPS', patch: { dinamik } }),
+    onApplyNoteExpression: (ekspresi) =>
+      dispatch({ type: 'UPDATE_SELECTED_NOTE_PROPS', patch: { ekspresi } }),
+    activeGatraTempo:
+      score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx]?.gatra[
+        activeCell.gatraIdx
+      ]?.tempoOverride,
+    currentScoreTempo: score.tempo,
+    onSetActiveGatraTempo: (tempoOverride) =>
+      dispatch({
+        type: 'SET_GATRA_OVERRIDES',
+        bagianIdx: activeCell.bagianIdx,
+        instrumenIdx: activeCell.instrumenIdx,
+        gatraIdx: activeCell.gatraIdx,
+        tempoOverride,
+      }),
   };
 
   const inspectorSharedProps: Omit<
@@ -3304,6 +3412,14 @@ export default function App() {
           ),
         }),
       }),
+    onSetGatraOverrides: (bagianIdx, instrumenIdx, gatraIdx, patch) =>
+      dispatch({
+        type: 'SET_GATRA_OVERRIDES',
+        bagianIdx,
+        instrumenIdx,
+        gatraIdx,
+        ...patch,
+      }),
   };
 
   return (
@@ -3387,6 +3503,13 @@ export default function App() {
           }}
           onExportJson={() => downloadScoreJson(score)}
           onExportNeutralAngkaJson={() => downloadNeutralAngkaJson(score)}
+          onExportMusicXml={() => {
+            downloadScoreMusicXml(score, tuning);
+            rawDispatch({
+              type: 'SET_TOAST',
+              toast: { type: 'info', message: 'Berkas MusicXML (.musicxml) berhasil diunduh.' },
+            });
+          }}
           onExportWav={(sr) => void handleExportWav(sr)}
           onExportMidi={() => downloadScoreMidi(score, tuning)}
           onOpenPrintPreview={() => setShowPrintPreview(true)}
@@ -4050,6 +4173,13 @@ export default function App() {
                     extendSelection: extend,
                   })
                 }
+                onSelectGatra={(bagianIdx, instrumenIdx, gatraIdx) =>
+                  dispatch({ type: 'SELECT_GATRA', bagianIdx, instrumenIdx, gatraIdx })
+                }
+                onSelectRange={(anchor, focus) =>
+                  dispatch({ type: 'SET_CELL_RANGE_SELECTION', anchor, focus })
+                }
+                onChangeZoom={handleChangeZoomManual}
                 onUpdateLirik={(addr, lirik) =>
                   dispatch({ type: 'SET_CELL_LIRIK', address: addr, lirik })
                 }
@@ -4346,6 +4476,7 @@ export default function App() {
             onToggleVirtualKeyboard={() =>
               updateFloatingPadState({ isOpen: !floatingPadState.isOpen })
             }
+            sampleBankStatus={sampleBankStatus}
           />
 
           {!focusMode && prefs.tampilkanStatusBar && (

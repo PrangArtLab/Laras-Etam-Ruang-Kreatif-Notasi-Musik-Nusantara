@@ -5,8 +5,11 @@ import {
   Gatra,
   InstrumentTrack,
   InstrumentType,
+  Laras,
   LayerNumber,
+  Pathet,
   Score,
+  SistemNada,
   TimeSignatureSpec,
   Token,
 } from '../model/types';
@@ -205,7 +208,31 @@ export type EditorAction =
   | { type: 'REPLACE_MODIFIER'; fromMod: string; toMod: string; onlyActiveSection?: boolean }
   | { type: 'INSERT_PARSED_CELLS'; cells: Cell[] }
   | { type: 'INSERT_MOTIF_GATRA'; gatra: Gatra }
-  | { type: 'INSERT_TEKS'; isi: string; jenis: 'staf' | 'sistem' };
+  | { type: 'INSERT_TEKS'; isi: string; jenis: 'staf' | 'sistem' }
+  | {
+      type: 'SELECT_GATRA';
+      bagianIdx: number;
+      instrumenIdx: number;
+      gatraIdx: number;
+      barisTangan?: 'kanan' | 'kiri';
+    }
+  | {
+      type: 'SET_CELL_RANGE_SELECTION';
+      anchor: CellAddress;
+      focus: CellAddress;
+    }
+  | {
+      type: 'SET_GATRA_OVERRIDES';
+      bagianIdx: number;
+      instrumenIdx: number;
+      gatraIdx: number;
+      tempoOverride?: number;
+      tempoIstilahOverride?: string;
+      larasOverride?: Laras;
+      pathetOverride?: Pathet;
+      sistemNadaOverride?: SistemNada;
+    }
+  | { type: 'SET_SIBELIUS_DURATION'; digit: 1 | 2 | 3 | 4 | 5 | 6 | 7 };
 
 const MAX_UNDO = 200;
 
@@ -1748,6 +1775,167 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (action.jenis === 'staf') cell.teksStaf = action.isi;
       else cell.teksSistem = action.isi;
       return pushHistory(state, `Tambah teks ${action.jenis}`, nextScore);
+    }
+
+    case 'SELECT_GATRA': {
+      const gtr =
+        state.score.bagian[action.bagianIdx]?.instrumen[action.instrumenIdx]?.gatra[
+          action.gatraIdx
+        ];
+      if (!gtr) return state;
+      const hand = action.barisTangan ?? 'kanan';
+      const cells = hand === 'kiri' && gtr.selKiri ? gtr.selKiri : gtr.sel;
+      const all: CellAddress[] = cells.map((_, selIdx) => ({
+        bagianIdx: action.bagianIdx,
+        instrumenIdx: action.instrumenIdx,
+        gatraIdx: action.gatraIdx,
+        selIdx,
+        barisTangan: hand,
+      }));
+      const firstAddr = all[0] ?? {
+        bagianIdx: action.bagianIdx,
+        instrumenIdx: action.instrumenIdx,
+        gatraIdx: action.gatraIdx,
+        selIdx: 0,
+        barisTangan: hand,
+      };
+      const syncedScore = syncInputAktifForCell(state.score, firstAddr);
+      return {
+        ...state,
+        score: syncedScore,
+        activeCell: firstAddr,
+        selectionAnchor: firstAddr,
+        explicitSelection: all,
+        pendingSequence: null,
+        pendingPlesedan: null,
+        waitingKempyung: false,
+      };
+    }
+
+    case 'SET_CELL_RANGE_SELECTION': {
+      const syncedScore = syncInputAktifForCell(state.score, action.focus);
+      return {
+        ...state,
+        score: syncedScore,
+        selectionAnchor: action.anchor,
+        activeCell: action.focus,
+        explicitSelection: [],
+        pendingSequence: null,
+        pendingPlesedan: null,
+        waitingKempyung: false,
+      };
+    }
+
+    case 'SET_GATRA_OVERRIDES': {
+      const nextScore = cloneScore(state.score);
+      const gtr =
+        nextScore.bagian[action.bagianIdx]?.instrumen[action.instrumenIdx]?.gatra[
+          action.gatraIdx
+        ];
+      if (!gtr) return state;
+      if ('tempoOverride' in action) {
+        if (action.tempoOverride && action.tempoOverride >= 10) {
+          gtr.tempoOverride = action.tempoOverride;
+        } else {
+          delete gtr.tempoOverride;
+        }
+      }
+      if ('tempoIstilahOverride' in action) {
+        if (action.tempoIstilahOverride) {
+          gtr.tempoIstilahOverride = action.tempoIstilahOverride;
+        } else {
+          delete gtr.tempoIstilahOverride;
+        }
+      }
+      if ('larasOverride' in action) {
+        if (action.larasOverride) {
+          gtr.larasOverride = action.larasOverride;
+        } else {
+          delete gtr.larasOverride;
+        }
+      }
+      if ('pathetOverride' in action) {
+        if (action.pathetOverride !== undefined && action.pathetOverride !== '') {
+          gtr.pathetOverride = action.pathetOverride;
+        } else {
+          delete gtr.pathetOverride;
+        }
+      }
+      if ('sistemNadaOverride' in action) {
+        if (action.sistemNadaOverride) {
+          gtr.sistemNadaOverride = action.sistemNadaOverride;
+        } else {
+          delete gtr.sistemNadaOverride;
+        }
+      }
+      return pushHistory(state, 'Ubah tanda tengah partitur', nextScore);
+    }
+
+    case 'SET_SIBELIUS_DURATION': {
+      const addrs = getAllSelectedAddresses(state);
+      const nextScore = cloneScore(state.score);
+      let modified = false;
+
+      for (const a of addrs) {
+        const cell = getCellAt(nextScore, a);
+        const tok = cell?.lapisan?.[state.activeLayer];
+        if (!tok) continue;
+        modified = true;
+
+        const filteredMods = (tok.mod ?? []).filter((m) => m !== 'J' && m !== 'K' && m !== 'L');
+        if (action.digit === 1) {
+          tok.mod = [...filteredMods, 'L'];
+          tok.titik = 0;
+        } else if (action.digit === 2) {
+          tok.mod = [...filteredMods, 'K'];
+          tok.titik = 0;
+        } else if (action.digit === 3) {
+          tok.mod = [...filteredMods, 'J'];
+          tok.titik = 0;
+        } else if (action.digit === 4) {
+          tok.mod = filteredMods;
+          tok.titik = 0;
+        } else if (action.digit === 5) {
+          tok.mod = filteredMods;
+          tok.titik = tok.titik === 1 ? 0 : 1;
+        } else if (action.digit === 6) {
+          tok.mod = filteredMods;
+          tok.titik = tok.titik === 2 ? 0 : 2;
+        } else if (action.digit === 7) {
+          tok.tie = !tok.tie;
+        }
+      }
+
+      if (!modified) {
+        const pendingMap: Record<number, string[]> = {
+          1: ['L'],
+          2: ['K'],
+          3: ['J'],
+          4: [],
+        };
+        const nextMod = pendingMap[action.digit];
+        if (nextMod !== undefined) {
+          return {
+            ...state,
+            pendingModifiers: [
+              ...state.pendingModifiers.filter((m) => m !== 'J' && m !== 'K' && m !== 'L'),
+              ...nextMod,
+            ],
+          };
+        }
+        return state;
+      }
+
+      const labels: Record<number, string> = {
+        1: 'Durasi 1/8 ketuk (trippel)',
+        2: 'Durasi 1/4 ketuk (seperempat)',
+        3: 'Durasi 1/2 ketuk (setengah)',
+        4: 'Durasi 1 ketuk normal',
+        5: 'Titik perpanjangan (+1/2)',
+        6: 'Titik ganda (+3/4)',
+        7: 'Tie / sambung nada',
+      };
+      return pushHistory(state, labels[action.digit] ?? 'Ubah durasi Sibelius', nextScore);
     }
 
     default:

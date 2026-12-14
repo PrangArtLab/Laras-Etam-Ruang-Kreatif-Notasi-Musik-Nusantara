@@ -27,6 +27,8 @@ import { getEffectiveSistemNada, isTwoRowInstrument } from '../model/migration';
 import { getPaperPixels, MM_TO_PX_96 } from '../model/paper';
 import {
   formatScoreLarasPathetLabel,
+  LARAS_LABELS,
+  PATHET_LABELS,
   resolveEffectiveSectionTimeSignature,
   resolveNotationContext,
   resolveSectionNotation,
@@ -82,6 +84,9 @@ interface ScoreCanvasProps {
   showHandles: boolean;
   readOnly: boolean;
   onSelectCell: (addr: CellAddress, extend?: boolean) => void;
+  onSelectGatra?: (bagianIdx: number, instrumenIdx: number, gatraIdx: number) => void;
+  onSelectRange?: (anchor: CellAddress, focus: CellAddress) => void;
+  onChangeZoom?: (pct: number) => void;
   onUpdateLirik: (addr: CellAddress, lirik: string) => void;
   onUpdateCellAkor?: (addr: CellAddress, akor: string) => void;
   onUpdateJariRebab: (addr: CellAddress, jari: '' | 'a' | 'b' | 'c' | 'd') => void;
@@ -863,6 +868,9 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   showHandles,
   readOnly,
   onSelectCell,
+  onSelectGatra,
+  onSelectRange,
+  onChangeZoom,
   onUpdateLirik,
   onUpdateCellAkor,
   onUpdateJariRebab,
@@ -887,7 +895,18 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   const lyricInputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const dragAnchorRef = useRef<CellAddress | null>(null);
+  const isDraggingRangeRef = useRef<boolean>(false);
   const [measuredSheetHeight, setMeasuredSheetHeight] = useState<number>(0);
+
+  useEffect(() => {
+    const endDrag = () => {
+      isDraggingRangeRef.current = false;
+      dragAnchorRef.current = null;
+    };
+    window.addEventListener('mouseup', endDrag);
+    return () => window.removeEventListener('mouseup', endDrag);
+  }, []);
 
   const paperPx = useMemo(
     () => getPaperPixels(score.kertas, score.orientasi ?? 'portrait', 96),
@@ -1045,7 +1064,14 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   return (
     <div
       ref={viewportRef}
-      className={`flex-1 overflow-auto p-2 sm:p-5 md:p-8 ${deskBgClass} print:bg-white print:p-0`}
+      onWheel={(e) => {
+        if ((e.ctrlKey || e.metaKey) && onChangeZoom) {
+          e.preventDefault();
+          const step = e.deltaY < 0 ? 10 : -10;
+          onChangeZoom(Math.max(35, Math.min(200, zoomPercent + step)));
+        }
+      }}
+      className={`flex-1 overflow-auto scroll-smooth p-2 sm:p-5 md:p-8 ${deskBgClass} print:bg-white print:p-0`}
     >
       <div
         className={isPanorama ? 'mx-auto w-max' : 'mx-auto'}
@@ -1060,7 +1086,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
       >
         <div
           ref={sheetRef}
-          className={`relative bg-white dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] shadow-sm rounded-sm print-sheet ${
+          className={`relative bg-white dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] shadow-sm rounded-sm print-sheet transition-transform duration-150 ease-out ${
             score.aturanUkiran?.cetakHitamPutih !== false ? 'print-bw' : ''
           }`}
           style={{
@@ -1653,6 +1679,22 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                 <button
                                                   type="button"
                                                   data-playing-cell={playing ? 'true' : undefined}
+                                                  onMouseDown={(e) => {
+                                                    if (e.button !== 0 || e.shiftKey) return;
+                                                    dragAnchorRef.current = addr;
+                                                    isDraggingRangeRef.current = true;
+                                                  }}
+                                                  onMouseEnter={() => {
+                                                    if (
+                                                      isDraggingRangeRef.current &&
+                                                      dragAnchorRef.current &&
+                                                      onSelectRange &&
+                                                      dragAnchorRef.current.bagianIdx === addr.bagianIdx &&
+                                                      dragAnchorRef.current.instrumenIdx === addr.instrumenIdx
+                                                    ) {
+                                                      onSelectRange(dragAnchorRef.current, addr);
+                                                    }
+                                                  }}
                                                   onClick={(e) => onSelectCell(addr, e.shiftKey)}
                                                   className={`relative min-w-[42px] sm:w-10 min-h-[44px] sm:min-h-[38px] rounded flex flex-col items-center justify-center transition-colors focus:outline-none ${
                                                     playing
@@ -1773,7 +1815,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                                     aria-label={`Posisi jari rebab ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
                                                     className="no-print mt-0.5 text-[10px] bg-transparent text-[#526075] dark:text-[#B5AB9C] focus:outline-none"
                                                   >
-                                                    <option value="">-</option>
+                                                    <option value="">Tidak memilih</option>
                                                     <option value="a">a</option>
                                                     <option value="b">b</option>
                                                     <option value="c">c</option>
@@ -1827,16 +1869,46 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                                             :|
                                           </span>
                                         )}
-                                        {(showHandles ||
+                                        {(!readOnly ||
+                                          showHandles ||
                                           gtr.biramaOverride ||
                                           gtr.tempoOverride ||
+                                          gtr.larasOverride ||
+                                          (bagShowPathet && gtr.pathetOverride) ||
                                           effTimeSig.mode === 'bebas') && (
                                           <div className="no-print flex items-center justify-between gap-1 text-[9px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] mb-1">
-                                            <div className="flex items-center gap-1">
-                                              <span>#{gtr.nomor}</span>
+                                            <div className="flex items-center gap-1 flex-wrap">
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  onSelectGatra
+                                                    ? onSelectGatra(bi, ii, gi)
+                                                    : onSelectCell({
+                                                        bagianIdx: bi,
+                                                        instrumenIdx: ii,
+                                                        gatraIdx: gi,
+                                                        selIdx: 0,
+                                                        barisTangan: 'kanan',
+                                                      })
+                                                }
+                                                title={`Klik untuk menyeleksi 1 ${bagCtx.terms.unitPluralLower} penuh`}
+                                                className="px-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] font-semibold"
+                                              >
+                                                #{gtr.nomor}
+                                              </button>
                                               {gtr.tempoOverride && (
                                                 <span className="px-1 rounded bg-[#B45309]/15 text-[#B45309] dark:text-[#E8C170] font-bold">
                                                   ♩={gtr.tempoOverride}
+                                                </span>
+                                              )}
+                                              {gtr.larasOverride && bagNotasi !== 'angka' && (
+                                                <span className="px-1 rounded bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875] font-semibold">
+                                                  {LARAS_LABELS[gtr.larasOverride] ?? gtr.larasOverride}
+                                                </span>
+                                              )}
+                                              {bagShowPathet && gtr.pathetOverride && (
+                                                <span className="px-1 rounded bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875] font-semibold">
+                                                  {PATHET_LABELS[gtr.pathetOverride] ?? gtr.pathetOverride}
                                                 </span>
                                               )}
                                               {gtr.biramaOverride && bagNotasi !== 'kepatihan' && (

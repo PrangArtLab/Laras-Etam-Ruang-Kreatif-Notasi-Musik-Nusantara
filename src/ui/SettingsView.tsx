@@ -165,10 +165,14 @@ export function SettingsView({
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={fontWeightChoice}
-            onChange={(e) => setFontWeightChoice(e.target.value as 'auto' | '400' | '700')}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              setFontWeightChoice(e.target.value as 'auto' | '400' | '700');
+            }}
             aria-label="Mode deteksi ketebalan font"
             className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="auto">Ketebalan Otomatis (Regular / Bold)</option>
             <option value="400">Regular (Weight 400)</option>
             <option value="700">Bold (Weight 700)</option>
@@ -369,9 +373,13 @@ export function SettingsView({
           <span className="font-medium">Tema Tampilan</span>
           <select
             value={prefs.tema}
-            onChange={(e) => onUpdatePrefs({ tema: e.target.value as 'light' | 'dark' })}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              onUpdatePrefs({ tema: e.target.value as 'light' | 'dark' });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="light">Terang (Studio Modern Netral)</option>
             <option value="dark">Gelap (Studio Malam)</option>
           </select>
@@ -381,13 +389,15 @@ export function SettingsView({
           <span className="font-medium">Perilaku Saat Mulai</span>
           <select
             value={prefs.saatMulai}
-            onChange={(e) =>
+            onChange={(e) => {
+              if (!e.target.value) return;
               onUpdatePrefs({
                 saatMulai: e.target.value as EditorPreferences['saatMulai'],
-              })
-            }
+              });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="beranda">Selalu Tampilkan Beranda</option>
             <option value="partiturTerakhir">Buka Partitur Terakhir</option>
             <option value="partiturKosong">Buat Partitur Kosong Baru</option>
@@ -398,36 +408,53 @@ export function SettingsView({
           <span className="font-medium">Notasi Bawaan</span>
           <select
             value={prefs.notasiDefault}
-            onChange={(e) => onUpdatePrefs({ notasiDefault: e.target.value as NotationMode })}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              onUpdatePrefs({ notasiDefault: e.target.value as NotationMode });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="kepatihan">Notasi Kepatihan</option>
             <option value="angka">Not Angka</option>
+            <option value="gabungan">Blend (Kepatihan &amp; Angka)</option>
           </select>
         </label>
 
         <label className="space-y-1.5 block">
-          <span className="font-medium">Laras &amp; Pathet Bawaan</span>
-          <div className="grid grid-cols-2 gap-2">
+          <span className="font-medium">
+            {prefs.notasiDefault === 'angka' ? 'Laras / Tangga Nada Bawaan' : 'Laras & Pathet Bawaan'}
+          </span>
+          <div className={`grid gap-2 ${prefs.notasiDefault === 'angka' ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <select
               value={prefs.larasDefault}
-              onChange={(e) => onUpdatePrefs({ larasDefault: e.target.value as Laras })}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                onUpdatePrefs({ larasDefault: e.target.value as Laras });
+              }}
               className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
             >
+              <option value="">Tidak memilih</option>
               <option value="pelog">Pélog</option>
               <option value="slendro">Sléndro</option>
             </select>
-            <select
-              value={prefs.pathetDefault}
-              onChange={(e) => onUpdatePrefs({ pathetDefault: e.target.value as Pathet })}
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
-            >
-              <option value="nem">Nĕm</option>
-              <option value="sanga">Sångå</option>
-              <option value="manyura">Manyurå</option>
-              <option value="lima">Limå</option>
-              <option value="barang">Barang</option>
-            </select>
+            {prefs.notasiDefault !== 'angka' && (
+              <select
+                value={prefs.pathetDefault}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  onUpdatePrefs({ pathetDefault: e.target.value as Pathet });
+                }}
+                className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+              >
+                <option value="">Tidak memilih</option>
+                <option value="nem">Nĕm</option>
+                <option value="sanga">Sångå</option>
+                <option value="manyura">Manyurå</option>
+                <option value="lima">Limå</option>
+                <option value="barang">Barang</option>
+              </select>
+            )}
           </div>
         </label>
 
@@ -435,13 +462,15 @@ export function SettingsView({
           <span className="font-medium">Mode Input Durasi</span>
           <select
             value={prefs.modeInputDurasi}
-            onChange={(e) =>
+            onChange={(e) => {
+              if (!e.target.value) return;
               onUpdatePrefs({
                 modeInputDurasi: e.target.value as EditorPreferences['modeInputDurasi'],
-              })
-            }
+              });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="durasiSebelumNada">Durasi sebelum nada (J/K/L lalu nada)</option>
             <option value="nadaSebelumDurasi">Nada sebelum durasi</option>
           </select>
@@ -451,9 +480,13 @@ export function SettingsView({
           <span className="font-medium">Tekstur Meja Kanvas</span>
           <select
             value={prefs.deskTexture ?? 'klasik'}
-            onChange={(e) => onUpdatePrefs({ deskTexture: e.target.value as DeskTexture })}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              onUpdatePrefs({ deskTexture: e.target.value as DeskTexture });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="klasik">Klasik</option>
             <option value="kertas">Kertas Hangat</option>
             <option value="kayu">Kayu Jati</option>
@@ -465,11 +498,13 @@ export function SettingsView({
           <span className="font-medium">Kertas Partitur Aktif ({score.kertas})</span>
           <select
             value={score.kertas}
-            onChange={(e) =>
-              onUpdateScoreLayout({ kertas: e.target.value as Score['kertas'] })
-            }
+            onChange={(e) => {
+              if (!e.target.value) return;
+              onUpdateScoreLayout({ kertas: e.target.value as Score['kertas'] });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             {PAPER_OPTIONS.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
@@ -482,11 +517,13 @@ export function SettingsView({
           <span className="font-medium">Kertas Bawaan Partitur Baru</span>
           <select
             value={prefs.kertasDefault}
-            onChange={(e) =>
-              onUpdatePrefs({ kertasDefault: e.target.value as Score['kertas'] })
-            }
+            onChange={(e) => {
+              if (!e.target.value) return;
+              onUpdatePrefs({ kertasDefault: e.target.value as Score['kertas'] });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             {PAPER_OPTIONS.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
@@ -499,11 +536,13 @@ export function SettingsView({
           <span className="font-medium">Kualitas Audio</span>
           <select
             value={prefs.kualitasAudio}
-            onChange={(e) =>
-              onUpdatePrefs({ kualitasAudio: e.target.value as EditorPreferences['kualitasAudio'] })
-            }
+            onChange={(e) => {
+              if (!e.target.value) return;
+              onUpdatePrefs({ kualitasAudio: e.target.value as EditorPreferences['kualitasAudio'] });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="standar">Standar</option>
             <option value="tinggi">Tinggi (48 kHz + Reverb)</option>
           </select>
@@ -513,13 +552,15 @@ export function SettingsView({
           <span className="font-medium">Posisi Garis Durasi (Not Angka)</span>
           <select
             value={prefs.posisiGarisDurasi ?? 'bawah'}
-            onChange={(e) =>
+            onChange={(e) => {
+              if (!e.target.value) return;
               onUpdatePrefs({
                 posisiGarisDurasi: e.target.value as 'bawah' | 'atas',
-              })
-            }
+              });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="bawah">Di Bawah Angka (Indonesia Standar)</option>
             <option value="atas">Di Atas Angka</option>
           </select>
@@ -529,13 +570,15 @@ export function SettingsView({
           <span className="font-medium">Gaya Penanda Oktaf (Not Angka)</span>
           <select
             value={prefs.gayaOktaf ?? 'titik'}
-            onChange={(e) =>
+            onChange={(e) => {
+              if (!e.target.value) return;
               onUpdatePrefs({
                 gayaOktaf: e.target.value as 'titik' | 'garis',
-              })
-            }
+              });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="titik">Titik di Atas / Bawah (•)</option>
             <option value="garis">Garis Horizontal di Atas / Bawah (ˉ / ˍ)</option>
           </select>
@@ -545,13 +588,15 @@ export function SettingsView({
           <span className="font-medium">Ukuran Huruf Notasi (Not Angka)</span>
           <select
             value={prefs.ukuranHurufNotasi ?? 'sedang'}
-            onChange={(e) =>
+            onChange={(e) => {
+              if (!e.target.value) return;
               onUpdatePrefs({
                 ukuranHurufNotasi: e.target.value as 'kecil' | 'sedang' | 'besar',
-              })
-            }
+              });
+            }}
             className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
           >
+            <option value="">Tidak memilih</option>
             <option value="kecil">Kecil (Padat)</option>
             <option value="sedang">Sedang (Standar)</option>
             <option value="besar">Besar (Mudah Dibaca)</option>

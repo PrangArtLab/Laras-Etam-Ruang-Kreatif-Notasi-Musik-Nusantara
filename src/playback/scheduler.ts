@@ -171,9 +171,9 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
     const isAngkaSec = secNotasi === 'angka';
     const applyImplicitKolotomik = Boolean(opts.implicitBentukKolotomik) && !isAngkaSec;
 
-    const activeLaras = bag.laras ?? score.laras;
-    const activeSistem = getEffectiveSistemNada(score, bi);
-    const activePathet = bag.pathet ?? score.pathet;
+    let currentLaras = bag.laras ?? score.laras;
+    let currentSistem = getEffectiveSistemNada(score, bi);
+    let currentPathet = bag.pathet ?? score.pathet;
     const activeIrama = bag.irama ?? score.irama ?? 'I';
     const iramaFactor =
       opts.iramaMultiplier === false || isAngkaSec
@@ -248,11 +248,36 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
 
     const lastTrackFreqByInst = new Map<string, number>();
     const trackDynamicLevel = new Map<string, number>();
+    const lastNoteEventByTrackKey = new Map<
+      string,
+      { event: PlaybackEvent; derajat: number; oktaf: number }
+    >();
+    const lastPendingTieByTrackKey = new Map<string, boolean>();
 
     for (const gIdx of gatraVisitOrder) {
       const refGatra = primaryTrack?.gatra[gIdx];
-      if (refGatra?.tempoOverride && refGatra.tempoOverride >= 10) {
-        currentBpm = Math.max(10, Math.min(240, refGatra.tempoOverride));
+      const tempoGatra =
+        bag.instrumen.map((ins) => ins.gatra[gIdx]).find((g) => g?.tempoOverride && g.tempoOverride >= 10) ??
+        refGatra;
+      if (tempoGatra?.tempoOverride && tempoGatra.tempoOverride >= 10) {
+        currentBpm = Math.max(10, Math.min(240, tempoGatra.tempoOverride));
+      }
+      const scaleGatra =
+        bag.instrumen
+          .map((ins) => ins.gatra[gIdx])
+          .find((g) => g && (g.larasOverride || g.pathetOverride !== undefined || g.sistemNadaOverride)) ??
+        refGatra;
+      if (scaleGatra?.larasOverride) {
+        currentLaras = scaleGatra.larasOverride;
+        if (!scaleGatra.sistemNadaOverride) {
+          currentSistem = scaleGatra.larasOverride === 'slendro' ? 'slendro' : 'pelog';
+        }
+      }
+      if (scaleGatra?.sistemNadaOverride) {
+        currentSistem = scaleGatra.sistemNadaOverride;
+      }
+      if (scaleGatra?.pathetOverride !== undefined && !isAngkaSec) {
+        currentPathet = scaleGatra.pathetOverride;
       }
       const effSpec = resolveEffectiveSectionTimeSignature(score, bag, refGatra);
       const sigKey = `${effSpec.pembilang}/${effSpec.penyebut}`;
@@ -323,7 +348,11 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
           if (selectedSet && !selectedSet.has(cellKey)) return;
 
           const gtr = ins.gatra[gIdx];
-          if (!gtr || gtr.istirahatPenuh) return;
+          if (!gtr || gtr.istirahatPenuh) {
+            lastPendingTieByTrackKey.set(`${ins.id}:0:1`, false);
+            lastPendingTieByTrackKey.set(`${ins.id}:1:1`, false);
+            return;
+          }
           const cat = getInstrumentCatalogEntry(ins.jenis);
           const midiCfg = ins.midiConfig;
           const timbreFamily = midiCfg?.timbreFamily ?? cat.timbreFamily;
@@ -416,21 +445,24 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                 return;
               }
 
+              if (tok.tipe === 'sela') {
+                lastPendingTieByTrackKey.set(trackKey, false);
+                return;
+              }
+
               if (tok.tipe === 'nada' && tok.derajat) {
-                // Jika terikat (tie) dari nada sebelumnya dengan angka sama, perpanjang durasi event terakhir
-                const prevCellTok = si > 0 ? gtr.sel[si - 1]?.lapisan?.[ly] : null;
+                // Jika terikat (tie) dari nada sebelumnya (termasuk lintas birama/gatra), perpanjang durasi event terakhir
+                const hadPendingTie = lastPendingTieByTrackKey.get(trackKey) ?? false;
+                const prevNoteInfo = lastNoteEventByTrackKey.get(trackKey);
                 if (
-                  prevCellTok?.tie &&
-                  prevCellTok.tipe === 'nada' &&
-                  prevCellTok.derajat === tok.derajat &&
-                  (prevCellTok.oktaf ?? 0) === (tok.oktaf ?? 0) &&
-                  events.length > 0
+                  hadPendingTie &&
+                  prevNoteInfo &&
+                  prevNoteInfo.derajat === tok.derajat &&
+                  prevNoteInfo.oktaf === (tok.oktaf ?? 0)
                 ) {
-                  const lastEv = events[events.length - 1];
-                  if (lastEv.instrument === ins.jenis) {
-                    lastEv.durationSec += beatDurationSec;
-                    return;
-                  }
+                  prevNoteInfo.event.durationSec += beatDurationSec;
+                  lastPendingTieByTrackKey.set(trackKey, Boolean(tok.tie));
+                  return;
                 }
 
                 const effAccidental =
@@ -438,12 +470,12 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                 const freq = getNoteFrequency(
                   tok.derajat,
                   tok.oktaf ?? 0,
-                  activeLaras,
-                  activePathet,
+                  currentLaras,
+                  currentPathet,
                   score.nadaDasar,
                   tuning,
                   {
-                    sistemNada: activeSistem,
+                    sistemNada: currentSistem,
                     kromatik: effAccidental,
                     extraCents,
                     octaveTranspose: octShift,
@@ -453,12 +485,12 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   ? getNoteFrequency(
                       tok.kempyungPasangan.derajat,
                       tok.kempyungPasangan.oktaf,
-                      activeLaras,
-                      activePathet,
+                      currentLaras,
+                      currentPathet,
                       score.nadaDasar,
                       tuning,
                       {
-                        sistemNada: activeSistem,
+                        sistemNada: currentSistem,
                         octaveTranspose: octShift,
                       }
                     )
@@ -469,12 +501,12 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                   slideFromFreqHz = getNoteFrequency(
                     tok.plesedan,
                     tok.oktaf ?? 0,
-                    activeLaras,
-                    activePathet,
+                    currentLaras,
+                    currentPathet,
                     score.nadaDasar,
                     tuning,
                     {
-                      sistemNada: activeSistem,
+                      sistemNada: currentSistem,
                       octaveTranspose: octShift,
                     }
                   );
@@ -525,7 +557,7 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                     ? Math.max(0.2, beatDurationSec * 1.06)
                     : Math.max(0.18, beatDurationSec);
 
-                events.push({
+                const pushedEv: PlaybackEvent = {
                   startTimeSec: cursorSec,
                   durationSec: noteDuration,
                   frequencyHz: freq,
@@ -563,7 +595,14 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                     selIdx: si,
                     barisTangan: handIdx === 1 ? 'kiri' : 'kanan',
                   },
+                };
+                events.push(pushedEv);
+                lastNoteEventByTrackKey.set(trackKey, {
+                  event: pushedEv,
+                  derajat: tok.derajat,
+                  oktaf: tok.oktaf ?? 0,
                 });
+                lastPendingTieByTrackKey.set(trackKey, Boolean(tok.tie));
 
                 // Akor bertumpuk (nadaTumpuk) dengan arpeggio opsional
                 if (tok.nadaTumpuk && tok.nadaTumpuk.length > 0) {
@@ -571,12 +610,12 @@ export function buildPlaybackPlan(score: Score, opts: BuildPlanOptions = {}): Pl
                     const stFreq = getNoteFrequency(
                       st.derajat,
                       st.oktaf,
-                      activeLaras,
-                      activePathet,
+                      currentLaras,
+                      currentPathet,
                       score.nadaDasar,
                       tuning,
                       {
-                        sistemNada: activeSistem,
+                        sistemNada: currentSistem,
                         kromatik: st.kromatik,
                         octaveTranspose: octShift,
                       }

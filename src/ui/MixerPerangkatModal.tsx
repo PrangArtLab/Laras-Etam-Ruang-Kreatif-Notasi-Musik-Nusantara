@@ -216,7 +216,7 @@ export function MixerPerangkatModal({
                           }}
                           className="px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] min-w-[180px]"
                         >
-                          <option value="">-- Pilih Port MIDI Out --</option>
+                          <option value="">Tidak memilih</option>
                           {midiOutPorts.map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.name}
@@ -344,9 +344,13 @@ export function MixerPerangkatModal({
                   <span>Unggah Sampel Audio Pribadi:</span>
                   <select
                     value={sampleInst}
-                    onChange={(e) => setSampleInst(e.target.value as InstrumentType)}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      setSampleInst(e.target.value as InstrumentType);
+                    }}
                     className="px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
+                    <option value="">Tidak memilih</option>
                     {groupedInstruments.map((grp) => (
                       <optgroup key={grp.group} label={grp.group}>
                         {grp.items.map((item) => (

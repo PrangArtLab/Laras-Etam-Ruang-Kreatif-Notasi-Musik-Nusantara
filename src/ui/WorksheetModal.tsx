@@ -110,15 +110,19 @@ export function WorksheetModal({
             <span>Laras</span>
             <select
               value={laras}
-              onChange={(e) => setLaras(e.target.value as Laras)}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setLaras(e.target.value as Laras);
+              }}
               className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
             >
+              <option value="">Tidak memilih</option>
               <option value="slendro">Sléndro</option>
               <option value="pelog">Pélog</option>
             </select>
           </label>
           <label className="block space-y-1">
-            <span>Jumlah Gatra Kosong</span>
+            <span>Jumlah Birama Kosong</span>
             <input
               type="number"
               min={4}

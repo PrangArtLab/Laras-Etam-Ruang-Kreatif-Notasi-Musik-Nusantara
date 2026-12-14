@@ -75,6 +75,14 @@ import {
   parseGoogleDriveFolderInput,
   saveDriveUserSetup,
 } from '../src/account/googleDriveStore';
+import {
+  computeHumanizeOffsets,
+  mapInstrumentToSampleKey,
+  SAMPLE_INSTRUMENTS,
+  selectVelocityLayer,
+  VELOCITY_LAYERS,
+} from '../src/audio/sampleBank';
+import { generateMusicXml } from '../src/export/exportMusicXml';
 
 function makeKeyCtx(overrides: Partial<KeymapContext> = {}): KeymapContext {
   return {
@@ -1142,7 +1150,202 @@ test('parseGoogleDriveFolderInput extracts folderId and canonical URL from vario
   assert.equal(parseGoogleDriveFolderInput('https://example.com/not-drive'), null);
 });
 
+test('sampleBank defines 12 core instruments, velocity layers, humanize bounds, and catalog mapping', () => {
+  assert.equal(SAMPLE_INSTRUMENTS.length, 12);
+  for (const key of [
+    'saron',
+    'peking',
+    'slenthem',
+    'gender',
+    'gambang',
+    'bonang',
+    'kenong',
+    'kempul',
+    'gong',
+    'kendang',
+    'suling',
+    'rebab',
+  ] as const) {
+    assert.ok(SAMPLE_INSTRUMENTS.includes(key));
+  }
+  assert.deepEqual([...VELOCITY_LAYERS], ['pelan', 'sedang', 'keras']);
 
+  assert.equal(selectVelocityLayer(0.2), 'pelan');
+  assert.equal(selectVelocityLayer(0.55), 'sedang');
+  assert.equal(selectVelocityLayer(0.9), 'keras');
 
+  const low = computeHumanizeOffsets(0, 0);
+  const high = computeHumanizeOffsets(1, 1);
+  assert.ok(Math.abs(low.timingJitterSec - -0.004) < 1e-6);
+  assert.ok(Math.abs(high.timingJitterSec - 0.004) < 1e-6);
+  assert.ok(Math.abs(low.velocityScale - 0.95) < 1e-6);
+  assert.ok(Math.abs(high.velocityScale - 1.05) < 1e-6);
 
+  assert.equal(mapInstrumentToSampleKey('peking'), 'peking');
+  assert.equal(mapInstrumentToSampleKey('balungan', 'saron_barung'), 'saron');
+  assert.equal(mapInstrumentToSampleKey('slenthem'), 'slenthem');
+  assert.equal(mapInstrumentToSampleKey('gender_barung'), 'gender');
+  assert.equal(mapInstrumentToSampleKey('gambang'), 'gambang');
+  assert.equal(mapInstrumentToSampleKey('bonang_barung'), 'bonang');
+  assert.equal(mapInstrumentToSampleKey('kenong'), 'kenong');
+  assert.equal(mapInstrumentToSampleKey('kempul'), 'kempul');
+  assert.equal(mapInstrumentToSampleKey('gong'), 'gong');
+  assert.equal(mapInstrumentToSampleKey('kendhangan'), 'kendang');
+  assert.equal(mapInstrumentToSampleKey('suling'), 'suling');
+  assert.equal(mapInstrumentToSampleKey('rebab'), 'rebab');
+  assert.equal(mapInstrumentToSampleKey('petik', 'sampeq_kaltim'), 'siter');
+});
 
+test('buildPlaybackPlan honors mid-score tempoOverride, larasOverride, pathetOverride, and cross-bar ties', () => {
+  const score = makeKepatihanTestScore();
+  score.tempo = 60;
+  score.laras = 'pelog';
+  score.pathet = 'nem';
+
+  score.bagian[0].instrumen[0].gatra.forEach((g) => {
+    g.sel.forEach((cell) => {
+      cell.lapisan[1] = null;
+    });
+  });
+
+  const gatra1 = score.bagian[0].instrumen[0].gatra[0];
+  const gatra2 = score.bagian[0].instrumen[0].gatra[1];
+
+  // Bar 1: pelog 2, then last cell has tie into bar 2 first cell
+  gatra1.sel[0].lapisan[1] = { tipe: 'nada', derajat: 2, oktaf: 0 };
+  gatra1.sel[3].lapisan[1] = { tipe: 'nada', derajat: 5, oktaf: 0, tie: true };
+
+  // Bar 2: switch mid-score to tempo 120, slendro sanga; cell 0 receives tie from bar 1
+  gatra2.tempoOverride = 120;
+  gatra2.larasOverride = 'slendro';
+  gatra2.pathetOverride = 'sanga';
+  gatra2.sel[0].lapisan[1] = { tipe: 'nada', derajat: 5, oktaf: 0 };
+  gatra2.sel[1].lapisan[1] = { tipe: 'nada', derajat: 2, oktaf: 0 };
+
+  const plan = buildPlaybackPlan(score);
+  const noteEvents = plan.events.filter((ev) => !ev.isMetronome);
+  // 2 notes in gatra1 + 1 untied note in gatra2 (gatra2.sel[0] is tied from gatra1.sel[3])
+  assert.equal(noteEvents.length, 3);
+
+  const tiedEvent = noteEvents[1];
+  const g2SecondNote = noteEvents[2];
+
+  // Gatra 1 note 1 at 60 BPM (1s/beat); tied note absorbs gatra2.sel[0] at 120 BPM (0.5s/beat) -> >= 1.4s
+  assert.ok(tiedEvent.durationSec > 1.35, `Expected tied duration > 1.35s, got ${tiedEvent.durationSec}`);
+
+  // Gatra 2 note uses Slendro tuning rather than Pelog tuning
+  const slendroFreq = getNoteFrequency(2, 0, 'slendro', 'sanga');
+  const pelogFreq = getNoteFrequency(2, 0, 'pelog', 'nem');
+  assert.ok(Math.abs(g2SecondNote.frequencyHz - slendroFreq) < 0.5);
+  assert.ok(Math.abs(g2SecondNote.frequencyHz - pelogFreq) > 1);
+  // Gatra 2 beats are at 120 BPM -> ~0.5s
+  assert.ok(g2SecondNote.durationSec < 0.65);
+});
+
+test('generateMusicXml outputs valid MusicXML 4.0 structure with tempo, microtonal alter, and ties', () => {
+  const score = makeKepatihanTestScore();
+  score.judul = 'Lancaran Uji XML';
+  score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1] = {
+    tipe: 'nada',
+    derajat: 3,
+    oktaf: 0,
+    tie: true,
+  };
+  score.bagian[0].instrumen[0].gatra[0].sel[1].lapisan[1] = {
+    tipe: 'nada',
+    derajat: 3,
+    oktaf: 0,
+  };
+  score.bagian[0].instrumen[0].gatra[1].tempoOverride = 96;
+
+  const xml = generateMusicXml(score);
+  assert.ok(xml.includes('<score-partwise version="4.0">'));
+  assert.ok(xml.includes('<work-title>Lancaran Uji XML</work-title>'));
+  assert.ok(xml.includes('<part-list>'));
+  assert.ok(xml.includes('<measure number="1">'));
+  assert.ok(xml.includes('<measure number="2">'));
+  assert.ok(xml.includes('<sound tempo="60"/>'));
+  assert.ok(xml.includes('<sound tempo="96"/>'));
+  assert.ok(xml.includes('<pitch>'));
+  assert.ok(xml.includes('<alter>'));
+  assert.ok(xml.includes('<tie type="start"/>'));
+  assert.ok(xml.includes('<tie type="stop"/>'));
+});
+
+test('Sibelius keyboard shortcuts map R to rest and 1-7 to duration when duration mode is active', () => {
+  const restAction = mapKeyEventToAction(
+    { code: 'KeyR', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false },
+    makeKeyCtx({ sibeliusMode: true, sibeliusDurationMode: false })
+  );
+  assert.deepEqual(restAction, { type: 'insert_sela' });
+
+  for (const digit of [1, 2, 3, 4, 5, 6, 7] as const) {
+    const durAction = mapKeyEventToAction(
+      { code: `Digit${digit}`, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false },
+      makeKeyCtx({ sibeliusMode: true, sibeliusDurationMode: true })
+    );
+    assert.deepEqual(durAction, { type: 'set_sibelius_duration', digit });
+  }
+
+  // Without sibeliusDurationMode, Digit1 still inserts note 1 as before
+  const noteAction = mapKeyEventToAction(
+    { code: 'Digit1', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false },
+    makeKeyCtx({ sibeliusMode: true, sibeliusDurationMode: false })
+  );
+  assert.equal(noteAction.type, 'insert_note');
+});
+
+test('editorReducer supports SELECT_GATRA, SET_CELL_RANGE_SELECTION, SET_GATRA_OVERRIDES, and SET_SIBELIUS_DURATION', () => {
+  const score = makeKepatihanTestScore();
+  let state = createInitialEditorState(score);
+
+  // Insert a note at cell 0
+  state = editorReducer(state, { type: 'INSERT_NOTE', derajat: 5, oktaf: 0 });
+  // Move back to cell 0 and toggle Sibelius durations
+  state = editorReducer(state, {
+    type: 'SET_ACTIVE_CELL',
+    address: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
+  });
+  state = editorReducer(state, { type: 'SET_SIBELIUS_DURATION', digit: 3 }); // 1/2 ketuk ('J')
+  assert.ok(state.score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1]?.mod?.includes('J'));
+
+  state = editorReducer(state, { type: 'SET_SIBELIUS_DURATION', digit: 5 }); // titik = 1
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1]?.titik, 1);
+
+  state = editorReducer(state, { type: 'SET_SIBELIUS_DURATION', digit: 7 }); // tie = true
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1]?.tie, true);
+
+  // Select whole gatra
+  state = editorReducer(state, {
+    type: 'SELECT_GATRA',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    gatraIdx: 1,
+  });
+  assert.equal(state.explicitSelection.length, 4);
+  assert.equal(state.activeCell.gatraIdx, 1);
+
+  // Set range selection across cells
+  state = editorReducer(state, {
+    type: 'SET_CELL_RANGE_SELECTION',
+    anchor: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
+    focus: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 2, barisTangan: 'kanan' },
+  });
+  assert.equal(state.selectionAnchor?.selIdx, 0);
+  assert.equal(state.activeCell.selIdx, 2);
+
+  // Mid-score gatra overrides
+  state = editorReducer(state, {
+    type: 'SET_GATRA_OVERRIDES',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    gatraIdx: 1,
+    tempoOverride: 108,
+    larasOverride: 'slendro',
+    pathetOverride: 'manyura',
+  });
+  const g1 = state.score.bagian[0].instrumen[0].gatra[1];
+  assert.equal(g1.tempoOverride, 108);
+  assert.equal(g1.larasOverride, 'slendro');
+  assert.equal(g1.pathetOverride, 'manyura');
+});

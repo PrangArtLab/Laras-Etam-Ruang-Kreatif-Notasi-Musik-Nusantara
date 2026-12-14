@@ -23,6 +23,7 @@ import {
   InstrumentType,
   Laras,
   LayerNumber,
+  Pathet,
   Score,
   ScoreSection,
   ScoreVersionSnapshot,
@@ -36,6 +37,8 @@ import {
   getEffectiveSistemNada,
 } from '../model/migration';
 import {
+  KEPATIHAN_PATHET_BY_LARAS,
+  PATHET_LABELS,
   resolveEffectiveSectionTimeSignature,
   resolveNotationContext,
   resolveSectionNotation,
@@ -125,6 +128,18 @@ interface InspectorSidebarProps {
     gatraIdx: number,
     tempoOverride?: number
   ) => void;
+  onSetGatraOverrides?: (
+    bagianIdx: number,
+    instrumenIdx: number,
+    gatraIdx: number,
+    patch: {
+      tempoOverride?: number;
+      tempoIstilahOverride?: string;
+      larasOverride?: Laras;
+      pathetOverride?: Pathet;
+      sistemNadaOverride?: SistemNada;
+    }
+  ) => void;
 }
 
 export function InspectorSidebar({
@@ -173,6 +188,7 @@ export function InspectorSidebar({
   onSetGatraBarline,
   onToggleFullBarRest,
   onSetGatraTempo,
+  onSetGatraOverrides,
 }: InspectorSidebarProps) {
   const [tab, setTab] = useState<InspectorTab>(initialTab);
   const [snapName, setSnapName] = useState('');
@@ -299,13 +315,18 @@ export function InspectorSidebar({
                       </span>
                       <select
                         value={String(currentToken.titik ?? 0)}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          if (!e.target.value) {
+                            onUpdateSelectedNoteProps({ titik: 0 });
+                            return;
+                          }
                           onUpdateSelectedNoteProps({
                             titik: Number(e.target.value) as 0 | 1 | 2,
-                          })
-                        }
+                          });
+                        }}
                         className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                       >
+                        <option value="">Tidak memilih</option>
                         <option value="0">Tanpa titik (0)</option>
                         <option value="1">Satu titik (.) — 1½× durasi</option>
                         <option value="2">Dua titik (..) — 1¾× durasi</option>
@@ -323,17 +344,18 @@ export function InspectorSidebar({
                               Kromatik
                             </span>
                             <select
-                              value={currentToken.kromatik ?? 'none'}
+                              value={currentToken.kromatik ?? ''}
                               onChange={(e) =>
                                 onUpdateSelectedNoteProps({
                                   kromatik:
-                                    e.target.value === 'none'
+                                    !e.target.value || e.target.value === 'none'
                                       ? undefined
                                       : (e.target.value as 'naik' | 'turun' | 'pugar'),
                                 })
                               }
                               className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                             >
+                              <option value="">Tidak memilih</option>
                               <option value="none">Normal</option>
                               <option value="naik">/ Naik (+½)</option>
                               <option value="turun">\ Turun (-½)</option>
@@ -345,17 +367,18 @@ export function InspectorSidebar({
                               Tuplet
                             </span>
                             <select
-                              value={currentToken.tuplet ? String(currentToken.tuplet) : 'none'}
+                              value={currentToken.tuplet ? String(currentToken.tuplet) : ''}
                               onChange={(e) =>
                                 onUpdateSelectedNoteProps({
                                   tuplet:
-                                    e.target.value === 'none'
+                                    !e.target.value || e.target.value === 'none'
                                       ? undefined
                                       : (Number(e.target.value) as 3 | 5 | 6),
                                 })
                               }
                               className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                             >
+                              <option value="">Tidak memilih</option>
                               <option value="none">Baku</option>
                               <option value="3">Triplet (3)</option>
                               <option value="5">Quintuplet (5)</option>
@@ -377,7 +400,7 @@ export function InspectorSidebar({
                           }
                           className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                         >
-                          <option value="">Baku</option>
+                          <option value="">Tidak memilih</option>
                           <option value="ppp">ppp (Sangat Amat Lembut)</option>
                           <option value="pp">pp (Sangat Lembut)</option>
                           <option value="p">p (Lembut)</option>
@@ -405,7 +428,7 @@ export function InspectorSidebar({
                           }
                           className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                         >
-                          <option value="">Normal</option>
+                          <option value="">Tidak memilih</option>
                           <option value="staccato">Staccato (•)</option>
                           <option value="staccatissimo">Staccatissimo (▾)</option>
                           <option value="tenuto">Tenuto (—)</option>
@@ -430,13 +453,15 @@ export function InspectorSidebar({
                         </span>
                         <select
                           value={String(currentToken.trillSemitones ?? 2)}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            if (!e.target.value) return;
                             onUpdateSelectedNoteProps({
                               trillSemitones: Number(e.target.value) === 1 ? 1 : 2,
-                            })
-                          }
+                            });
+                          }}
                           className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                         >
+                          <option value="">Tidak memilih</option>
                           <option value="2">Whole Step (2 semitone)</option>
                           <option value="1">Half Step (1 semitone)</option>
                         </select>
@@ -505,11 +530,13 @@ export function InspectorSidebar({
                         <div className="flex items-center gap-1">
                           <select
                             value={stackDeg}
-                            onChange={(e) =>
-                              setStackDeg(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 | 7)
-                            }
+                            onChange={(e) => {
+                              if (!e.target.value) return;
+                              setStackDeg(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 | 7);
+                            }}
                             className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1A1815] text-[11px]"
                           >
+                            <option value="">Tidak memilih</option>
                             {([1, 2, 3, 4, 5, 6, 7] as const).map((d) => (
                               <option key={d} value={d}>
                                 {d}
@@ -518,11 +545,13 @@ export function InspectorSidebar({
                           </select>
                           <select
                             value={stackOct}
-                            onChange={(e) =>
-                              setStackOct(Number(e.target.value) as -2 | -1 | 0 | 1 | 2)
-                            }
+                            onChange={(e) => {
+                              if (e.target.value === '') return;
+                              setStackOct(Number(e.target.value) as -2 | -1 | 0 | 1 | 2);
+                            }}
                             className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1A1815] text-[11px]"
                           >
+                            <option value="">Tidak memilih</option>
                             <option value="-1">Oktaf -1</option>
                             <option value="0">Oktaf 0</option>
                             <option value="1">Oktaf +1</option>
@@ -577,7 +606,7 @@ export function InspectorSidebar({
                       }
                       className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                     >
-                      <option value="">Bawaan (Atas)</option>
+                      <option value="">Tidak memilih</option>
                       <option value="atas">Di Atas Nada</option>
                       <option value="bawah">Di Bawah Nada</option>
                       <option value="lane">Lajur Kolotomik Khusus</option>
@@ -613,79 +642,148 @@ export function InspectorSidebar({
               </div>
             )}
 
-            {currentGatra &&
-              ((ctx.features.showGarisBiramaBarat && (onSetGatraBarline || onToggleFullBarRest)) ||
-                (onSetGatraTempo && (!ctx.isKepatihan || Boolean(currentGatra.tempoOverride)))) && (
-                <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
-                  <span className="font-semibold text-[11px] block">
-                    {ctx.terms.unitSingular} #{activeCell.gatraIdx + 1}
-                  </span>
-                  {ctx.features.showGarisBiramaBarat && onSetGatraBarline && (
-                    <label className="space-y-1 block">
-                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                        Garis Birama
-                      </span>
-                      <select
-                        value={currentGatra.garisBirama ?? 'tunggal'}
-                        onChange={(e) =>
-                          onSetGatraBarline(
+            {currentGatra && (
+              <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
+                <span className="font-semibold text-[11px] block">
+                  {ctx.terms.unitSingular} #{activeCell.gatraIdx + 1}
+                </span>
+                {ctx.features.showGarisBiramaBarat && onSetGatraBarline && (
+                  <label className="space-y-1 block">
+                    <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                      Garis Birama
+                    </span>
+                    <select
+                      value={currentGatra.garisBirama ?? 'tunggal'}
+                      onChange={(e) => {
+                        if (!e.target.value) return;
+                        onSetGatraBarline(
+                          activeCell.bagianIdx,
+                          activeCell.instrumenIdx,
+                          activeCell.gatraIdx,
+                          e.target.value as NonNullable<Gatra['garisBirama']>
+                        );
+                      }}
+                      className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    >
+                      <option value="">Tidak memilih</option>
+                      <option value="tunggal">Tunggal ( | )</option>
+                      <option value="ganda">Ganda Akhir ( || )</option>
+                      <option value="ulang_buka">Ulang Buka ( |: )</option>
+                      <option value="ulang_tutup">Ulang Tutup ( :| )</option>
+                    </select>
+                  </label>
+                )}
+                {ctx.features.showGarisBiramaBarat && onToggleFullBarRest && (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(currentGatra.istirahatPenuh)}
+                      onChange={() =>
+                        onToggleFullBarRest(
+                          activeCell.bagianIdx,
+                          activeCell.instrumenIdx,
+                          activeCell.gatraIdx
+                        )
+                      }
+                    />
+                    <span>Istirahat Penuh ) 0 (</span>
+                  </label>
+                )}
+                {(onSetGatraOverrides || onSetGatraTempo) && (
+                  <label className="space-y-1 block">
+                    <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                      Tempo Tengah Partitur (BPM)
+                    </span>
+                    <input
+                      type="number"
+                      min={10}
+                      max={240}
+                      value={currentGatra.tempoOverride ?? ''}
+                      placeholder={`Ikut bagian/induk (${currentSec?.tempo ?? score.tempo})`}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const nextTempo = raw
+                          ? Math.max(10, Math.min(240, Number(raw)))
+                          : undefined;
+                        if (onSetGatraOverrides) {
+                          onSetGatraOverrides(
                             activeCell.bagianIdx,
                             activeCell.instrumenIdx,
                             activeCell.gatraIdx,
-                            e.target.value as NonNullable<Gatra['garisBirama']>
+                            { tempoOverride: nextTempo }
+                          );
+                        } else {
+                          onSetGatraTempo?.(
+                            activeCell.bagianIdx,
+                            activeCell.instrumenIdx,
+                            activeCell.gatraIdx,
+                            nextTempo
+                          );
+                        }
+                      }}
+                      className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
+                    />
+                  </label>
+                )}
+                {onSetGatraOverrides && score.notasi !== 'angka' && !ctx.isAngka && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1 block">
+                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                        Laras Birama Ini
+                      </span>
+                      <select
+                        value={currentGatra.larasOverride ?? ''}
+                        onChange={(e) => {
+                          const val = (e.target.value || undefined) as Laras | undefined;
+                          onSetGatraOverrides(
+                            activeCell.bagianIdx,
+                            activeCell.instrumenIdx,
+                            activeCell.gatraIdx,
+                            {
+                              larasOverride: val,
+                              ...(val ? { sistemNadaOverride: val } : {}),
+                            }
+                          );
+                        }}
+                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      >
+                        <option value="">Tidak memilih</option>
+                        <option value="pelog">Pélog</option>
+                        <option value="slendro">Sléndro</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                        Pathet Birama Ini
+                      </span>
+                      <select
+                        value={currentGatra.pathetOverride ?? ''}
+                        onChange={(e) =>
+                          onSetGatraOverrides(
+                            activeCell.bagianIdx,
+                            activeCell.instrumenIdx,
+                            activeCell.gatraIdx,
+                            { pathetOverride: (e.target.value || undefined) as Pathet | undefined }
                           )
                         }
                         className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                       >
-                        <option value="tunggal">Tunggal ( | )</option>
-                        <option value="ganda">Ganda Akhir ( || )</option>
-                        <option value="ulang_buka">Ulang Buka ( |: )</option>
-                        <option value="ulang_tutup">Ulang Tutup ( :| )</option>
+                        <option value="">Tidak memilih</option>
+                        {KEPATIHAN_PATHET_BY_LARAS[
+                          currentGatra.larasOverride ?? currentSec?.laras ?? score.laras
+                        ].map((p) =>
+                          p ? (
+                            <option key={p} value={p}>
+                              {PATHET_LABELS[p] ?? p}
+                            </option>
+                          ) : null
+                        )}
                       </select>
                     </label>
-                  )}
-                  {ctx.features.showGarisBiramaBarat && onToggleFullBarRest && (
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(currentGatra.istirahatPenuh)}
-                        onChange={() =>
-                          onToggleFullBarRest(
-                            activeCell.bagianIdx,
-                            activeCell.instrumenIdx,
-                            activeCell.gatraIdx
-                          )
-                        }
-                      />
-                      <span>Istirahat Penuh ) 0 (</span>
-                    </label>
-                  )}
-                  {onSetGatraTempo && (!ctx.isKepatihan || Boolean(currentGatra.tempoOverride)) && (
-                    <label className="space-y-1 block">
-                      <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
-                        Tempo Khusus {ctx.terms.unitSingular} (BPM)
-                      </span>
-                      <input
-                        type="number"
-                        min={10}
-                        max={240}
-                        value={currentGatra.tempoOverride ?? ''}
-                        placeholder="Ikut bagian/induk"
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          onSetGatraTempo(
-                            activeCell.bagianIdx,
-                            activeCell.instrumenIdx,
-                            activeCell.gatraIdx,
-                            raw ? Math.max(10, Math.min(240, Number(raw))) : undefined
-                          );
-                        }}
-                        className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
-                      />
-                    </label>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Geser Posisi Halus (Nudge) & Transformasi */}
             <div className="space-y-2 border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
@@ -835,6 +933,7 @@ export function InspectorSidebar({
               <select
                 value={getEffectiveSistemNada(score)}
                 onChange={(e) => {
+                  if (!e.target.value) return;
                   const next = e.target.value as SistemNada;
                   onUpdateScore({ sistemNada: next }, 'Ubah sistem nada');
                   if (next === 'slendro' || next === 'pelog') {
@@ -843,6 +942,7 @@ export function InspectorSidebar({
                 }}
                 className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
               >
+                <option value="">Tidak memilih</option>
                 {score.notasi !== 'kepatihan' && (
                   <>
                     <option value="diatonis_umum">Diatonik Mayor (12-TET)</option>
@@ -867,9 +967,16 @@ export function InspectorSidebar({
                 <label className="space-y-1 block">
                   <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Bĕntùk Gending</span>
                   <select
-                    value={score.bentukGendhing.nama ?? 'Ladrang'}
+                    value={score.bentukGendhing.nama ?? ''}
                     onChange={(e) => {
                       const nama = e.target.value;
+                      if (!nama) {
+                        onUpdateScore(
+                          { bentukGendhing: { ...score.bentukGendhing, nama: undefined } },
+                          'Kosongkan bentuk gendhing'
+                        );
+                        return;
+                      }
                       const presetMap: Record<
                         string,
                         { gatraPerKenong: number; gatraPerKempul: number; gatraPerKethuk: number }
@@ -886,6 +993,7 @@ export function InspectorSidebar({
                     }}
                     className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
+                    <option value="">Tidak memilih</option>
                     <option value="Lancaran">Lancaran</option>
                     <option value="Ketawang">Kĕtawang</option>
                     <option value="Ladrang">Ladrang</option>
@@ -898,13 +1006,55 @@ export function InspectorSidebar({
                   <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">Laras Induk</span>
                   <select
                     value={score.laras}
-                    onChange={(e) => onRequestChangeLaras(e.target.value as Laras)}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      onRequestChangeLaras(e.target.value as Laras);
+                    }}
                     className="w-full px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
+                    <option value="">Tidak memilih</option>
                     <option value="slendro">Sléndro</option>
                     <option value="pelog">Pélog</option>
                   </select>
                 </label>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block">
+                    Pathet Campuran Partitur
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {(['lima', 'nem', 'barang', 'sanga', 'manyura', 'bem'] as const).map((p) => {
+                      const currentList =
+                        score.pathetCampuran && score.pathetCampuran.length > 0
+                          ? score.pathetCampuran
+                          : score.pathet
+                          ? [score.pathet]
+                          : [];
+                      const active = currentList.includes(p);
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => {
+                            const next = active
+                              ? currentList.filter((x) => x !== p)
+                              : [...currentList, p];
+                            onUpdateScore(
+                              { pathetCampuran: next, pathet: next[0] ?? '' },
+                              'Ubah pathet campuran'
+                            );
+                          }}
+                          className={`px-2 py-0.5 rounded border text-[10px] font-medium ${
+                            active
+                              ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] border-[#18181B] dark:border-[#E2A875]'
+                              : 'border-[#E2E6EE] dark:border-[#3A342C]'
+                          }`}
+                        >
+                          {PATHET_LABELS[p]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </>
             )}
             <label className="space-y-1 block">
@@ -1126,7 +1276,7 @@ export function InspectorSidebar({
                       className="px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                       title="Notasi khusus bagian ini"
                     >
-                      <option value="">Notasi: Ikut Induk</option>
+                      <option value="">Tidak memilih</option>
                       <option value="kepatihan">Kepatihan</option>
                       <option value="angka">Not Angka</option>
                       <option value="ganda">Ganda</option>
@@ -1141,7 +1291,7 @@ export function InspectorSidebar({
                     }
                     className="px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
                   >
-                    <option value="">Sistem: Ikut Induk</option>
+                    <option value="">Tidak memilih</option>
                     {(secNotasi !== 'kepatihan' || ctx.isBlendScore) && (
                       <>
                         <option value="diatonis_umum">Diatonik Mayor</option>
@@ -1231,11 +1381,13 @@ export function InspectorSidebar({
                         <div className="flex items-center gap-1">
                           <select
                             value={ins.jenis}
-                            onChange={(e) =>
-                              onChangeInstrumentType(bi, ii, e.target.value as InstrumentType)
-                            }
+                            onChange={(e) => {
+                              if (!e.target.value) return;
+                              onChangeInstrumentType(bi, ii, e.target.value as InstrumentType);
+                            }}
                             className="flex-1 px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[10px]"
                           >
+                            <option value="">Tidak memilih</option>
                             {groupedInstruments.map((grp) => (
                               <optgroup key={grp.group} label={grp.group}>
                                 {grp.items.map((item) => (
@@ -1267,7 +1419,7 @@ export function InspectorSidebar({
                             }
                             className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] text-[10px]"
                           >
-                            <option value="">Ikut Partitur</option>
+                            <option value="">Tidak memilih</option>
                             <option value="kepatihan">Kepatihan</option>
                             <option value="angka">Angka</option>
                             <option value="ganda">Ganda</option>
