@@ -49,8 +49,8 @@ export function HomeProjectsView({
 }: HomeProjectsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterNotasi, setFilterNotasi] = useState<'semua' | NotationMode>('semua');
-  const [filterLaras, setFilterLaras] = useState<'semua' | Laras>('semua');
-  const [sortBy, setSortBy] = useState<'diperbarui' | 'judul'>('diperbarui');
+  const [filterLaras, setFilterLaras] = useState<'' | 'semua' | Laras>('semua');
+  const [sortBy, setSortBy] = useState<'' | 'diperbarui' | 'judul'>('diperbarui');
   const [openMenuOpen, setOpenMenuOpen] = useState(false);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const midiInputRef = useRef<HTMLInputElement>(null);
@@ -76,7 +76,7 @@ export function HomeProjectsView({
           return false;
         }
       }
-      if (filterLaras !== 'semua' && score.laras !== filterLaras) return false;
+      if (filterLaras && filterLaras !== 'semua' && score.laras !== filterLaras) return false;
       if (!q) return true;
       return (
         score.judul.toLowerCase().includes(q) ||
@@ -317,7 +317,7 @@ export function HomeProjectsView({
             <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
               <select
                 value={filterLaras}
-                onChange={(e) => setFilterLaras((e.target.value || 'semua') as 'semua' | Laras)}
+                onChange={(e) => setFilterLaras(e.target.value as '' | 'semua' | Laras)}
                 aria-label="Filter laras"
                 className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]"
               >
@@ -328,10 +328,7 @@ export function HomeProjectsView({
               </select>
               <select
                 value={sortBy}
-                onChange={(e) => {
-                  if (!e.target.value) return;
-                  setSortBy(e.target.value as 'diperbarui' | 'judul');
-                }}
+                onChange={(e) => setSortBy(e.target.value as '' | 'diperbarui' | 'judul')}
                 aria-label="Urutkan partitur"
                 className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]"
               >
@@ -434,7 +431,7 @@ export function HomeProjectsView({
           <img
             src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
             alt="Logo PrangArt Lab"
-            className="h-9 w-auto object-contain dark:invert opacity-90"
+            className="h-9 w-auto object-contain opacity-90"
           />
           <img
             src={`${import.meta.env.BASE_URL}images/tajau-logo.png`}
