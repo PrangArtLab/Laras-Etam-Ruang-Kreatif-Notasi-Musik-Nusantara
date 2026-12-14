@@ -4228,12 +4228,36 @@ export default function App() {
 
       {currentPage === 'editor' && (
         <MobileSelectionToolbar
-          visible={true}
+          visible={selectionCount > 0}
           onCopy={() => dispatch({ type: 'COPY_SELECTION' })}
           onCut={() => dispatch({ type: 'CUT_SELECTION' })}
           onPaste={() => dispatch({ type: 'PASTE_AT_ACTIVE', mode: pasteMode })}
           onDelete={() => dispatch({ type: 'DELETE_SELECTION' })}
           onSelectAll={() => dispatch({ type: 'SELECT_ALL_TRACK' })}
+          onSelectGatra={() =>
+            dispatch({
+              type: 'SELECT_GATRA',
+              bagianIdx: activeCell.bagianIdx,
+              instrumenIdx: activeCell.instrumenIdx,
+              gatraIdx: activeCell.gatraIdx,
+              barisTangan: activeCell.barisTangan,
+            })
+          }
+          onSelectBlock={() => {
+            const ins = score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx];
+            if (!ins) return;
+            const startG = Math.max(0, activeCell.gatraIdx - 1);
+            const endG = Math.min(ins.gatra.length - 1, activeCell.gatraIdx + 1);
+            dispatch({
+              type: 'SET_CELL_RANGE_SELECTION',
+              anchor: { ...activeCell, gatraIdx: startG, selIdx: 0 },
+              focus: {
+                ...activeCell,
+                gatraIdx: endG,
+                selIdx: (ins.gatra[endG]?.sel.length ?? 4) - 1,
+              },
+            });
+          }}
         />
       )}
 
