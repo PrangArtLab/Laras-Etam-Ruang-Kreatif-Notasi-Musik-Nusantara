@@ -50,7 +50,6 @@ import {
   formatTempoDisplay,
   getScaledPitchName,
   SOLMISASI_BY_DEGREE,
-  TANGGA_NADA_INFO,
 } from '../notasi/teoriAngka';
 
 export type CanvasViewMode = 'page' | 'continuous' | 'panorama' | 'parts';
@@ -427,7 +426,7 @@ function TokenRender({
           </span>
         )}
 
-        {/* Ekspresi di atas nada: Fermata, Staccato, Staccatissimo, Tenuto, Accent, Marcato, Sforzando, Pizzicato, Tremolo, Trill, Pitet, Tuplet, Legato */}
+        {/* Ekspresi di atas nada */}
         {token.ekspresi === 'fermata' && (
           <svg viewBox="0 0 24 12" width="20" height="10" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
             <path d="M 3 10 A 9 7 0 0 1 21 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -892,7 +891,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   onOpenBiramaModal,
   onViewportMeasure,
 }) => {
-  const lyricInputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+  const lyricInputRefs = useRef>(new Map());
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const dragAnchorRef = useRef<CellAddress | null>(null);
@@ -1039,7 +1038,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
     [explicitSelection]
   );
 
-  // Offset sel kumulatif per gatra untuk seleksi lintas gatra berketukan variabel
+  // Offset sel kumulatif per satuan untuk seleksi lintas satuan berketukan variabel
   const getLinearCellIndex = (ins: InstrumentTrack, gatraIdx: number, selIdx: number): number => {
     let offset = 0;
     for (let i = 0; i < gatraIdx && i < ins.gatra.length; i += 1) {
@@ -1086,13 +1085,6 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   const perBaris = Math.max(1, score.gatraPerBaris || 4);
   const layersToDisplay: LayerNumber[] =
     layerFilter === 'all' ? [1, 2, 3, 4] : [layerFilter];
-
-  const sheetWidthClass =
-    viewMode === 'panorama'
-      ? 'min-w-max max-w-none'
-      : score.orientasi === 'landscape'
-      ? 'max-w-[1120px] w-full'
-      : 'max-w-[840px] w-full';
 
   const scoreCtx = resolveNotationContext(score, 0);
   const scoreTimeSig = resolveEffectiveSectionTimeSignature(score);
@@ -1208,986 +1200,990 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                 </div>
               );
             })}
-        {/* Header Partitur (Tata Letak Bersih ala Sibelius: Judul Tengah, Lirik/Tempo/Nada Dasar Kiri, Komposer/Arranger Kanan) */}
-        {score.tampilkanHeaderCetak !== false && (
-          <header className="border-b border-[#E2E6EE] dark:border-[#322D27] pb-4 mb-6 space-y-3">
-            {/* Baris 1: Penulis Lirik (Kiri), Judul (Tengah), Komposer & Arranger (Kanan) */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2">
-              <div className="text-xs text-[#526075] dark:text-[#B5AB9C] min-w-0">
-                {score.penulisLirik && (
-                  <div className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
-                    {scoreCtx.terms.lyricistLabel === 'Penulis Cakepan' ? 'Cakepan' : 'Lirik'}:{' '}
-                    {score.penulisLirik}
-                  </div>
-                )}
-                {score.sumber && <div className="text-[11px]">Sumber: {score.sumber}</div>}
+
+          {/* Header Partitur */}
+          {score.tampilkanHeaderCetak !== false && (
+            <header className="border-b border-[#E2E6EE] dark:border-[#322D27] pb-4 mb-6 space-y-3">
+              {/* Baris 1: Penulis Lirik (Kiri), Judul (Tengah), Komposer & Arranger (Kanan) */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2">
+                <div className="text-xs text-[#526075] dark:text-[#B5AB9C] min-w-0">
+                  {score.penulisLirik && (
+                    <div className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
+                      {scoreCtx.terms.lyricistLabel === 'Penulis Cakepan' ? 'Cakepan' : 'Lirik'}:{' '}
+                      {score.penulisLirik}
+                    </div>
+                  )}
+                  {score.sumber && <div className="text-[11px]">Sumber: {score.sumber}</div>}
+                </div>
+
+                <div className="text-center min-w-0">
+                  <button
+                    type="button"
+                    onClick={onOpenHeaderModal}
+                    disabled={readOnly}
+                    className="group focus:outline-none text-center"
+                    title="Klik untuk menyunting judul & info karya"
+                  >
+                    <h1
+                      className={`${
+                        score.aturanUkiran?.fontJudul === 'sans'
+                          ? 'font-sans'
+                          : 'font-display'
+                      } text-2xl md:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F3EFE8] group-hover:text-[#18181B] dark:group-hover:text-[#E2A875] transition-colors`}
+                    >
+                      {score.judul ||
+                        (score.notasi === 'kepatihan'
+                          ? 'Gending Tanpa Judul'
+                          : 'Partitur Tanpa Judul')}
+                    </h1>
+                  </button>
+                  {score.subjudul && (
+                    <p className="text-sm text-[#526075] dark:text-[#B5AB9C] mt-0.5">
+                      {score.subjudul}
+                    </p>
+                  )}
+                </div>
+
+                <div className="text-right text-xs text-[#526075] dark:text-[#B5AB9C] min-w-0">
+                  {score.pengarang && (
+                    <div className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
+                      {score.pengarang}
+                    </div>
+                  )}
+                  {score.arranger && <div className="italic">Arr. {score.arranger}</div>}
+                </div>
               </div>
 
-              <div className="text-center min-w-0">
+              {/* Baris 2: Metadata Notasi & Kontrol Cepat Sesuai Mode (Kepatihan / Angka / Blend) */}
+              <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
                 <button
                   type="button"
                   onClick={onOpenHeaderModal}
                   disabled={readOnly}
-                  className="group focus:outline-none text-center"
-                  title="Klik untuk menyunting judul & info karya"
+                  className="text-left group focus:outline-none"
+                  title="Klik untuk menyunting tempo, nada dasar, dan metadata"
                 >
-                  <h1
-                    className={`${
-                      score.aturanUkiran?.fontJudul === 'sans'
-                        ? 'font-sans'
-                        : 'font-display'
-                    } text-2xl md:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F3EFE8] group-hover:text-[#18181B] dark:group-hover:text-[#E2A875] transition-colors`}
-                  >
-                    {score.judul ||
-                      (score.notasi === 'kepatihan'
-                        ? 'Gending Tanpa Judul'
-                        : 'Partitur Tanpa Judul')}
-                  </h1>
-                </button>
-                {score.subjudul && (
-                  <p className="text-sm text-[#526075] dark:text-[#B5AB9C] mt-0.5">
-                    {score.subjudul}
-                  </p>
-                )}
-              </div>
-
-              <div className="text-right text-xs text-[#526075] dark:text-[#B5AB9C] min-w-0">
-                {score.pengarang && (
-                  <div className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
-                    {score.pengarang}
+                  <div className="font-mono-tabular text-xs font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+                    {scoreCtx.scoreMode === 'angka'
+                      ? `♩ = ${score.tempo} BPM`
+                      : formatTempoDisplay(score.tempo, score.tempoIstilah)}
                   </div>
-                )}
-                {score.arranger && <div className="italic">Arr. {score.arranger}</div>}
-              </div>
-            </div>
-
-            {/* Baris 2: Metadata Notasi & Kontrol Cepat Sesuai Mode (Kepatihan / Angka / Blend) */}
-            <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
-              <button
-                type="button"
-                onClick={onOpenHeaderModal}
-                disabled={readOnly}
-                className="text-left group focus:outline-none"
-                title="Klik untuk menyunting tempo, nada dasar, dan metadata"
-              >
-                <div className="font-mono-tabular text-xs font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
-                  {scoreCtx.scoreMode === 'angka'
-                    ? `♩ = ${score.tempo} BPM`
-                    : formatTempoDisplay(score.tempo, score.tempoIstilah)}
-                </div>
-                <div className="font-mono-tabular text-xs text-[#526075] dark:text-[#B5AB9C] mt-0.5">
-                  {scoreCtx.scoreMode === 'kepatihan' ? (
-                    <>
-                      <span>{score.tandaKunciKepatihan || 'Notasi Kepatihan'}</span>
-                      {showPathetHeader && (score.pathet || score.larasCampuran?.length || score.laras) && (
-                        <span> · {formatScoreLarasPathetLabel(score)}</span>
-                      )}
-                    </>
-                  ) : scoreCtx.scoreMode === 'angka' ? (
-                    <span>
-                      {formatKeySignatureLabel(score)} | {formatTimeSignatureLabel(scoreTimeSig)} ·{' '}
-                      {sistemAngkaLabel}
-                    </span>
-                  ) : (
-                    <>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
-                        Mode Campuran (Blend)
-                      </span>
-                      {' · '}
-                      {score.tandaKunciKepatihan ? `${score.tandaKunciKepatihan} · ` : ''}
-                      {formatKeySignatureLabel(score)} | {formatTimeSignatureLabel(scoreTimeSig)}
-                      {showPathetHeader && (score.pathet || score.larasCampuran?.length || score.laras) && (
-                        <span> · {formatScoreLarasPathetLabel(score)}</span>
-                      )}
-                    </>
-                  )}
-                </div>
-              </button>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {scoreCtx.scoreMode !== 'angka' &&
-                  scoreSistem !== 'diatonis_umum' &&
-                  score.bentukGendhing?.nama && (
-                    <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
-                      {score.bentukGendhing.nama}
-                      {score.irama ? ` · Irama ${score.irama}` : ''}
-                    </span>
-                  )}
-                {scoreCtx.scoreMode !== 'kepatihan' && onOpenBiramaModal && !readOnly && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenBiramaModal('score')}
-                    title="Atur tanda birama & pengelompokan ketukan"
-                    className="no-print px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-center transition-colors"
-                  >
-                    <span className="font-mono-tabular font-bold text-xs text-[#0F172A] dark:text-[#F3EFE8]">
-                      Birama {formatTimeSignatureLabel(scoreTimeSig)}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </header>
-        )}
-
-        {/* Daftar Bagian */}
-        <div
-          className="space-y-8"
-          style={{
-            rowGap: `${score.aturanUkiran?.jarakAntarSistemPx ?? 24}px`,
-          }}
-        >
-          {score.bagian.map((bag, bi) => {
-            const bagTimeSig = resolveEffectiveSectionTimeSignature(score, bag);
-            const bagSistem = getEffectiveSistemNada(score, bag);
-            const bagNotasi = resolveSectionNotation(score, bag);
-            const bagCtx = resolveNotationContext(score, bi);
-            const bagShowPathet = showPathetHeader && bagNotasi !== 'angka';
-
-            const orderedEntries = bag.instrumen
-              .map((ins, ii) => ({ ins, ii }))
-              .filter(({ ins }) => {
-                if (
-                  viewMode === 'parts' &&
-                  extractInstrumentFilter !== 'all' &&
-                  ins.jenis !== extractInstrumentFilter
-                ) {
-                  return false;
-                }
-                if (hideEmptyTracks && isTrackCompletelyEmpty(ins)) {
-                  return false;
-                }
-                return true;
-              });
-
-            if (viewMode === 'parts' && extractInstrumentFilter === 'all') {
-              orderedEntries.sort((a, b) => {
-                const ia = customPartOrder.indexOf(a.ins.jenis);
-                const ib = customPartOrder.indexOf(b.ins.jenis);
-                return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-              });
-            }
-
-            return (
-              <section
-                key={bag.id}
-                className={`avoid-break ${
-                  viewMode === 'parts' && bi > 0 ? 'print-page-break' : ''
-                }`}
-              >
-                {/* Header Bagian (Rehearsal Mark) */}
-                <div className="flex items-center justify-between gap-2 mb-3 pb-1 border-b border-[#EEF1F6] dark:border-[#27221C]">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {readOnly ? (
-                      <span className="px-2 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#18181B] dark:text-[#E2A875]">
-                        {bag.label}
+                  <div className="font-mono-tabular text-xs text-[#526075] dark:text-[#B5AB9C] mt-0.5">
+                    {scoreCtx.scoreMode === 'kepatihan' ? (
+                      <>
+                        <span>{score.tandaKunciKepatihan || 'Notasi Kepatihan'}</span>
+                        {showPathetHeader && (score.pathet || score.larasCampuran?.length || score.laras) && (
+                          <span> · {formatScoreLarasPathetLabel(score)}</span>
+                        )}
+                      </>
+                    ) : scoreCtx.scoreMode === 'angka' ? (
+                      <span>
+                        {formatKeySignatureLabel(score)} | {formatTimeSignatureLabel(scoreTimeSig)} ·{' '}
+                        {sistemAngkaLabel}
                       </span>
                     ) : (
-                      <input
-                        type="text"
-                        value={bag.label}
-                        onChange={(e) => onUpdateSectionLabel(bi, e.target.value)}
-                        aria-label={`Nama bagian ${bi + 1}`}
-                        className="px-2 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#18181B] dark:text-[#E2A875] border border-transparent focus:border-[#18181B] focus:outline-none w-36"
-                      />
-                    )}
-                    {scoreCtx.isBlendScore && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875]">
-                        {bagNotasi === 'kepatihan'
-                          ? 'Kepatihan'
-                          : bagNotasi === 'angka'
-                          ? 'Not Angka'
-                          : 'Ganda'}
-                      </span>
-                    )}
-                    {bag.biramaOverride && bagNotasi !== 'kepatihan' && (
-                      <button
-                        type="button"
-                        onClick={() => !readOnly && onOpenBiramaModal?.('section', bi)}
-                        className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[11px] font-mono-tabular font-semibold text-[#18181B] dark:text-[#E2A875]"
-                        title="Override birama bagian"
-                      >
-                        Birama {formatTimeSignatureLabel(bagTimeSig)}
-                      </button>
-                    )}
-                    {bag.tempo && (
-                      <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
-                        ♩ = {bag.tempo}
-                      </span>
-                    )}
-                    {bag.irama && bagNotasi !== 'angka' && (
-                      <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
-                        Irama {bag.irama}
-                      </span>
-                    )}
-                    {bagNotasi === 'angka' && scoreCtx.isBlendScore && (
-                      <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
-                        ({(bag.sistemNada && SISTEM_NADA_ANGKA_LABELS[bag.sistemNada]) || 'Diatonik Mayor'})
-                      </span>
-                    )}
-                    {bagShowPathet && (bag.laras || bag.pathet || bag.sistemNada) && (
-                      <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
-                        ({bagSistem === 'diatonis_umum' ? 'Diatonis' : `${bag.laras ?? score.laras} ${bag.pathet ?? score.pathet}`})
-                      </span>
+                      <>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+                          Mode Campuran (Blend)
+                        </span>
+                        {' · '}
+                        {score.tandaKunciKepatihan ? `${score.tandaKunciKepatihan} · ` : ''}
+                        {formatKeySignatureLabel(score)} | {formatTimeSignatureLabel(scoreTimeSig)}
+                        {showPathetHeader && (score.pathet || score.larasCampuran?.length || score.laras) && (
+                          <span> · {formatScoreLarasPathetLabel(score)}</span>
+                        )}
+                      </>
                     )}
                   </div>
-                  <div className="no-print flex items-center gap-1">
-                    {!readOnly && onOpenBiramaModal && bagNotasi !== 'kepatihan' && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenBiramaModal('section', bi)}
-                        className="px-1.5 py-0.5 rounded text-[10px] text-[#526075] dark:text-[#B5AB9C] hover:text-[#18181B] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
-                        title="Atur birama khusus untuk bagian ini"
-                      >
-                        Birama Bagian
-                      </button>
+                </button>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {scoreCtx.scoreMode !== 'angka' &&
+                    scoreSistem !== 'diatonis_umum' &&
+                    score.bentukGendhing?.nama && (
+                      <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+                        {score.bentukGendhing.nama}
+                        {score.irama ? ` · Irama ${score.irama}` : ''}
+                      </span>
                     )}
-                    {!readOnly && score.bagian.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => onRemoveSection(bi)}
-                        aria-label={`Hapus bagian ${bag.label}`}
-                        className="p-1 rounded text-[#526075] hover:text-[#DC2626] hover:bg-[#DC2626]/10"
-                        title="Hapus bagian ini"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
+                  {scoreCtx.scoreMode !== 'kepatihan' && onOpenBiramaModal && !readOnly && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenBiramaModal('score')}
+                      title="Atur tanda birama & pengelompokan ketukan"
+                      className="no-print px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] text-center transition-colors"
+                    >
+                      <span className="font-mono-tabular font-bold text-xs text-[#0F172A] dark:text-[#F3EFE8]">
+                        Birama {formatTimeSignatureLabel(scoreTimeSig)}
+                      </span>
+                    </button>
+                  )}
                 </div>
+              </div>
+            </header>
+          )}
 
-                {/* Baris Instrumen */}
-                <div className="space-y-5">
-                  {orderedEntries.map(({ ins, ii }) => {
-                    const effectiveNotasi = ins.notasiTampil ?? bagNotasi;
-                    const catEntry = ins.catalogInstrumentId
-                      ? CATALOG_BY_ID[ins.catalogInstrumentId]
-                      : undefined;
-                    const twoRow = catEntry
-                      ? isCatalogTwoHands(catEntry)
-                      : isTwoRowInstrument(ins.jenis);
-                    const trackVocal = isVocalInstrument(ins.jenis);
-                    const trackRebab = isRebabInstrument(ins.jenis);
+          {/* Daftar Bagian */}
+          <div
+            className="space-y-8"
+            style={{
+              rowGap: `${score.aturanUkiran?.jarakAntarSistemPx ?? 24}px`,
+            }}
+          >
+            {score.bagian.map((bag, bi) => {
+              const bagTimeSig = resolveEffectiveSectionTimeSignature(score, bag);
+              const bagSistem = getEffectiveSistemNada(score, bag);
+              const bagNotasi = resolveSectionNotation(score, bag);
+              const bagCtx = resolveNotationContext(score, bi);
+              const bagShowPathet = showPathetHeader && bagNotasi !== 'angka';
 
-                    // Kelompokkan gatra menjadi baris (atau 1 baris panjang di panorama)
-                    const rows: Array<Array<{ gtr: Gatra; gi: number }>> = [];
-                    if (viewMode === 'panorama') {
-                      rows.push(ins.gatra.map((gtr, gi) => ({ gtr, gi })));
-                    } else {
-                      let currentRow: Array<{ gtr: Gatra; gi: number }> = [];
-                      ins.gatra.forEach((gtr, gi) => {
-                        currentRow.push({ gtr, gi });
-                        const reachCount = currentRow.length >= perBaris;
-                        if (reachCount || gtr.systemBreak || gtr.pageBreak) {
-                          rows.push(currentRow);
-                          currentRow = [];
-                        }
-                      });
-                      if (currentRow.length > 0) rows.push(currentRow);
-                    }
+              const orderedEntries = bag.instrumen
+                .map((ins, ii) => ({ ins, ii }))
+                .filter(({ ins }) => {
+                  if (
+                    viewMode === 'parts' &&
+                    extractInstrumentFilter !== 'all' &&
+                    ins.jenis !== extractInstrumentFilter
+                  ) {
+                    return false;
+                  }
+                  if (hideEmptyTracks && isTrackCompletelyEmpty(ins)) {
+                    return false;
+                  }
+                  return true;
+                });
 
-                    return (
-                      <div
-                        key={ins.id}
-                        className={`${
-                          viewMode === 'parts' && ii > 0 ? 'print-page-break pt-4' : ''
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <div className="flex items-center gap-2">
-                            {readOnly ? (
-                              <span className="text-xs font-semibold text-[#526075] dark:text-[#B5AB9C]">
-                                {ins.label}
-                              </span>
-                            ) : (
-                              <input
-                                type="text"
-                                value={ins.label}
-                                onChange={(e) =>
-                                  onUpdateInstrumentLabel(bi, ii, e.target.value)
-                                }
-                                aria-label={`Label instrumen ${ins.label}`}
-                                className="text-xs font-semibold text-[#526075] dark:text-[#B5AB9C] bg-transparent border-b border-transparent focus:border-[#18181B] focus:outline-none w-44"
-                              />
-                            )}
-                            {pengingatLarasBaris && (bagShowPathet || bagNotasi === 'angka') && (
-                              <span className="text-[10px] text-[#B45309] dark:text-[#E8C170]">
-                                [
-                                {bagNotasi === 'angka' || bagSistem === 'diatonis_umum'
-                                  ? `1=${score.nadaDasar}`
-                                  : `${bag.laras ?? score.laras} ${bag.pathet ?? score.pathet}`}
-                                ]
-                              </span>
-                            )}
-                          </div>
-                          {!readOnly && (
-                            <div className="no-print flex items-center gap-1">
-                              {onOpenInstrumentPickerForTrack && (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenInstrumentPickerForTrack(bi, ii)}
-                                  title="Ganti instrumen track ini"
-                                  className="px-2 py-0.5 text-[11px] rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] dark:hover:border-[#E2A875] inline-flex items-center gap-1 text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]"
-                                >
-                                  <ArrowLeftRight className="w-3 h-3" />
-                                  <span>Ganti</span>
-                                </button>
+              if (viewMode === 'parts' && extractInstrumentFilter === 'all') {
+                orderedEntries.sort((a, b) => {
+                  const ia = customPartOrder.indexOf(a.ins.jenis);
+                  const ib = customPartOrder.indexOf(b.ins.jenis);
+                  return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+                });
+              }
+
+              return (
+                <section
+                  key={bag.id}
+                  className={`avoid-break ${
+                    viewMode === 'parts' && bi > 0 ? 'print-page-break' : ''
+                  }`}
+                >
+                  {/* Header Bagian (Rehearsal Mark) */}
+                  <div className="flex items-center justify-between gap-2 mb-3 pb-1 border-b border-[#EEF1F6] dark:border-[#27221C]">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {readOnly ? (
+                        <span className="px-2 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#18181B] dark:text-[#E2A875]">
+                          {bag.label}
+                        </span>
+                      ) : (
+                        <input
+                          type="text"
+                          value={bag.label}
+                          onChange={(e) => onUpdateSectionLabel(bi, e.target.value)}
+                          aria-label={`Nama bagian ${bi + 1}`}
+                          className="px-2 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#27221C] text-xs font-bold uppercase tracking-wider text-[#18181B] dark:text-[#E2A875] border border-transparent focus:border-[#18181B] focus:outline-none w-36"
+                        />
+                      )}
+                      {scoreCtx.isBlendScore && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875]">
+                          {bagNotasi === 'kepatihan'
+                            ? 'Kepatihan'
+                            : bagNotasi === 'angka'
+                            ? 'Not Angka'
+                            : 'Ganda'}
+                        </span>
+                      )}
+                      {bag.biramaOverride && bagNotasi !== 'kepatihan' && (
+                        <button
+                          type="button"
+                          onClick={() => !readOnly && onOpenBiramaModal?.('section', bi)}
+                          className="px-1.5 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[11px] font-mono-tabular font-semibold text-[#18181B] dark:text-[#E2A875]"
+                          title="Override birama bagian"
+                        >
+                          Birama {formatTimeSignatureLabel(bagTimeSig)}
+                        </button>
+                      )}
+                      {bag.tempo && (
+                        <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
+                          ♩ = {bag.tempo}
+                        </span>
+                      )}
+                      {bag.irama && bagNotasi !== 'angka' && (
+                        <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
+                          Irama {bag.irama}
+                        </span>
+                      )}
+                      {bagNotasi === 'angka' && scoreCtx.isBlendScore && (
+                        <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+                          ({(bag.sistemNada && SISTEM_NADA_ANGKA_LABELS[bag.sistemNada]) || 'Diatonik Mayor'})
+                        </span>
+                      )}
+                      {bagShowPathet && (bag.laras || bag.pathet || bag.sistemNada) && (
+                        <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+                          ({bagSistem === 'diatonis_umum' ? 'Diatonis' : `${bag.laras ?? score.laras} ${bag.pathet ?? score.pathet}`})
+                        </span>
+                      )}
+                    </div>
+                    <div className="no-print flex items-center gap-1">
+                      {!readOnly && onOpenBiramaModal && bagNotasi !== 'kepatihan' && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenBiramaModal('section', bi)}
+                          className="px-1.5 py-0.5 rounded text-[10px] text-[#526075] dark:text-[#B5AB9C] hover:text-[#18181B] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
+                          title="Atur birama khusus untuk bagian ini"
+                        >
+                          Birama Bagian
+                        </button>
+                      )}
+                      {!readOnly && score.bagian.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveSection(bi)}
+                          aria-label={`Hapus bagian ${bag.label}`}
+                          className="p-1 rounded text-[#526075] hover:text-[#DC2626] hover:bg-[#DC2626]/10"
+                          title="Hapus bagian ini"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Baris Instrumen */}
+                  <div className="space-y-5">
+                    {orderedEntries.map(({ ins, ii }) => {
+                      const effectiveNotasi = ins.notasiTampil ?? bagNotasi;
+                      const catEntry = ins.catalogInstrumentId
+                        ? CATALOG_BY_ID[ins.catalogInstrumentId]
+                        : undefined;
+                      const twoRow = catEntry
+                        ? isCatalogTwoHands(catEntry)
+                        : isTwoRowInstrument(ins.jenis);
+                      const trackVocal = isVocalInstrument(ins.jenis);
+                      const trackRebab = isRebabInstrument(ins.jenis);
+
+                      // Kelompokkan gatra/birama menjadi baris (atau 1 baris panjang di panorama)
+                      const rows: Array<Array<{ gtr: Gatra; gi: number }>> = [];
+                      if (viewMode === 'panorama') {
+                        rows.push(ins.gatra.map((gtr, gi) => ({ gtr, gi })));
+                      } else {
+                        let currentRow: Array<{ gtr: Gatra; gi: number }> = [];
+                        ins.gatra.forEach((gtr, gi) => {
+                          currentRow.push({ gtr, gi });
+                          const reachCount = currentRow.length >= perBaris;
+                          if (reachCount || gtr.systemBreak || gtr.pageBreak) {
+                            rows.push(currentRow);
+                            currentRow = [];
+                          }
+                        });
+                        if (currentRow.length > 0) rows.push(currentRow);
+                      }
+
+                      return (
+                        <div
+                          key={ins.id}
+                          className={`${
+                            viewMode === 'parts' && ii > 0 ? 'print-page-break pt-4' : ''
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-2">
+                              {readOnly ? (
+                                <span className="text-xs font-semibold text-[#526075] dark:text-[#B5AB9C]">
+                                  {ins.label}
+                                </span>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={ins.label}
+                                  onChange={(e) =>
+                                    onUpdateInstrumentLabel(bi, ii, e.target.value)
+                                  }
+                                  aria-label={`Label instrumen ${ins.label}`}
+                                  className="text-xs font-semibold text-[#526075] dark:text-[#B5AB9C] bg-transparent border-b border-transparent focus:border-[#18181B] focus:outline-none w-44"
+                                />
                               )}
-                              <button
-                                type="button"
-                                onClick={() => onAddGatra(bi, ii)}
-                                className="px-2 py-0.5 text-[11px] rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] inline-flex items-center gap-1"
-                              >
-                                <Plus className="w-3 h-3" />
-                                <span>{bagCtx.terms.unitSingular}</span>
-                              </button>
-                              {bag.instrumen.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => onRemoveInstrument(bi, ii)}
-                                  aria-label={`Hapus instrumen ${ins.label}`}
-                                  className="p-1 rounded text-[#526075] hover:text-[#DC2626]"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
+                              {pengingatLarasBaris && (bagShowPathet || bagNotasi === 'angka') && (
+                                <span className="text-[10px] text-[#B45309] dark:text-[#E8C170]">
+                                  [
+                                  {bagNotasi === 'angka' || bagSistem === 'diatonis_umum'
+                                    ? `1=${score.nadaDasar}`
+                                    : `${bag.laras ?? score.laras} ${bag.pathet ?? score.pathet}`}
+                                  ]
+                                </span>
                               )}
                             </div>
-                          )}
-                        </div>
-
-                        {/* Baris-baris gatra */}
-                        <div className="space-y-3">
-                          {rows.map((rowItems, rowIdx) => {
-                            // Hitung kompresi istirahat panjang (Multi-bar rest F07.5)
-                            const renderUnits: Array<
-                              | { kind: 'gatra'; gtr: Gatra; gi: number }
-                              | { kind: 'multirest'; count: number; startGi: number }
-                            > = [];
-                            if (istirahatPanjangOtomatis && rowItems.length >= 2) {
-                              let idx = 0;
-                              while (idx < rowItems.length) {
-                                const cur = rowItems[idx];
-                                const curSelected = cur.gtr.sel.some((_, si) =>
-                                  isCellActive({
-                                    bagianIdx: bi,
-                                    instrumenIdx: ii,
-                                    gatraIdx: cur.gi,
-                                    selIdx: si,
-                                    barisTangan: 'kanan',
-                                  })
-                                );
-                                if (!curSelected && isGatraEmptyOrRest(cur.gtr)) {
-                                  let run = 1;
-                                  while (
-                                    idx + run < rowItems.length &&
-                                    isGatraEmptyOrRest(rowItems[idx + run].gtr) &&
-                                    !rowItems[idx + run].gtr.sel.some((_, si) =>
-                                      isCellActive({
-                                        bagianIdx: bi,
-                                        instrumenIdx: ii,
-                                        gatraIdx: rowItems[idx + run].gi,
-                                        selIdx: si,
-                                        barisTangan: 'kanan',
-                                      })
-                                    )
-                                  ) {
-                                    run += 1;
-                                  }
-                                  if (run >= 2) {
-                                    renderUnits.push({
-                                      kind: 'multirest',
-                                      count: run,
-                                      startGi: cur.gi,
-                                    });
-                                    idx += run;
-                                    continue;
-                                  }
-                                }
-                                renderUnits.push({ kind: 'gatra', gtr: cur.gtr, gi: cur.gi });
-                                idx += 1;
-                              }
-                            } else {
-                              rowItems.forEach((it) =>
-                                renderUnits.push({ kind: 'gatra', gtr: it.gtr, gi: it.gi })
-                              );
-                            }
-
-                            const firstNum = rowItems[0]?.gtr.nomor ?? 1;
-                            const lastHasPageBreak = rowItems[rowItems.length - 1]?.gtr.pageBreak;
-
-                            return (
-                              <div
-                                key={rowIdx}
-                                className={`flex items-stretch gap-2 ${
-                                  lastHasPageBreak ? 'print-page-break' : ''
-                                }`}
-                              >
-                                {score.aturanUkiran?.tampilkanNomorGatra !== false && (
-                                  <div className="w-6 shrink-0 pt-2 text-[10px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] text-right select-none">
-                                    {firstNum}
-                                  </div>
+                            {!readOnly && (
+                              <div className="no-print flex items-center gap-1">
+                                {onOpenInstrumentPickerForTrack && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenInstrumentPickerForTrack(bi, ii)}
+                                    title="Ganti instrumen track ini"
+                                    className="px-2 py-0.5 text-[11px] rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] dark:hover:border-[#E2A875] inline-flex items-center gap-1 text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]"
+                                  >
+                                    <ArrowLeftRight className="w-3 h-3" />
+                                    <span>Ganti</span>
+                                  </button>
                                 )}
+                                <button
+                                  type="button"
+                                  onClick={() => onAddGatra(bi, ii)}
+                                  className="px-2 py-0.5 text-[11px] rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] inline-flex items-center gap-1"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>{bagCtx.terms.unitSingular}</span>
+                                </button>
+                                {bag.instrumen.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onRemoveInstrument(bi, ii)}
+                                    aria-label={`Hapus instrumen ${ins.label}`}
+                                    className="p-1 rounded text-[#526075] hover:text-[#DC2626]"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
 
-                                <div className="flex-1 flex flex-wrap items-stretch gap-2">
-                                  {renderUnits.map((unit, uIdx) => {
-                                    if (unit.kind === 'multirest') {
-                                      return (
-                                        <button
-                                          key={`mr_${uIdx}`}
-                                          type="button"
-                                          onClick={() =>
-                                            onSelectCell({
-                                              bagianIdx: bi,
-                                              instrumenIdx: ii,
-                                              gatraIdx: unit.startGi,
-                                              selIdx: 0,
-                                              barisTangan: 'kanan',
-                                            })
-                                          }
-                                          className="min-w-[140px] px-4 py-2 rounded border border-dashed border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-center gap-2 text-xs text-[#526075] dark:text-[#B5AB9C] hover:border-[#18181B]"
-                                          title="Istirahat panjang terkompresi — klik untuk menyunting"
-                                        >
-                                          <span className="h-[3px] w-8 bg-current rounded-full" />
-                                          <span className="font-mono-tabular font-semibold">
-                                            {unit.count} {bagCtx.terms.unitPluralLower}
-                                          </span>
-                                          <span className="h-[3px] w-8 bg-current rounded-full" />
-                                        </button>
-                                      );
+                          {/* Baris-baris gatra / birama */}
+                          <div className="space-y-3">
+                            {rows.map((rowItems, rowIdx) => {
+                              // Hitung kompresi istirahat panjang
+                              const renderUnits: Array<
+                                | { kind: 'gatra'; gtr: Gatra; gi: number }
+                                | { kind: 'multirest'; count: number; startGi: number }
+                              > = [];
+                              if (istirahatPanjangOtomatis && rowItems.length >= 2) {
+                                let idx = 0;
+                                while (idx < rowItems.length) {
+                                  const cur = rowItems[idx];
+                                  const curSelected = cur.gtr.sel.some((_, si) =>
+                                    isCellActive({
+                                      bagianIdx: bi,
+                                      instrumenIdx: ii,
+                                      gatraIdx: cur.gi,
+                                      selIdx: si,
+                                      barisTangan: 'kanan',
+                                    })
+                                  );
+                                  if (!curSelected && isGatraEmptyOrRest(cur.gtr)) {
+                                    let run = 1;
+                                    while (
+                                      idx + run < rowItems.length &&
+                                      isGatraEmptyOrRest(rowItems[idx + run].gtr) &&
+                                      !rowItems[idx + run].gtr.sel.some((_, si) =>
+                                        isCellActive({
+                                          bagianIdx: bi,
+                                          instrumenIdx: ii,
+                                          gatraIdx: rowItems[idx + run].gi,
+                                          selIdx: si,
+                                          barisTangan: 'kanan',
+                                        })
+                                      )
+                                    ) {
+                                      run += 1;
                                     }
+                                    if (run >= 2) {
+                                      renderUnits.push({
+                                        kind: 'multirest',
+                                        count: run,
+                                        startGi: cur.gi,
+                                      });
+                                      idx += run;
+                                      continue;
+                                    }
+                                  }
+                                  renderUnits.push({ kind: 'gatra', gtr: cur.gtr, gi: cur.gi });
+                                  idx += 1;
+                                }
+                              } else {
+                                rowItems.forEach((it) =>
+                                  renderUnits.push({ kind: 'gatra', gtr: it.gtr, gi: it.gi })
+                                );
+                              }
 
-                                    const { gtr, gi } = unit;
-                                    const effTimeSig = resolveEffectiveSectionTimeSignature(score, bag, gtr);
-                                    const expectedBeats = getExpectedCellCount(effTimeSig);
-                                    const beats = countGatraBeats(gtr, 1, effTimeSig);
-                                    const badBeat =
-                                      effTimeSig.mode !== 'bebas' &&
-                                      gtr.sel.some((c) => Boolean(c.lapisan?.[1])) &&
-                                      Math.abs(beats - expectedBeats) > 0.01;
+                              const firstNum = rowItems[0]?.gtr.nomor ?? 1;
+                              const lastHasPageBreak = rowItems[rowItems.length - 1]?.gtr.pageBreak;
 
-                                    const showBeamOverlay =
-                                      effectiveNotasi === 'angka' || effectiveNotasi === 'ganda';
-                                    const showChordLane =
-                                      effectiveNotasi !== 'kepatihan' ||
-                                      gtr.sel.some((c) => Boolean(c.simbolAkor));
+                              return (
+                                <div
+                                  key={rowIdx}
+                                  className={`flex items-stretch gap-2 ${
+                                    lastHasPageBreak ? 'print-page-break' : ''
+                                  }`}
+                                >
+                                  {score.aturanUkiran?.tampilkanNomorGatra !== false && (
+                                    <div className="w-6 shrink-0 pt-2 text-[10px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] text-right select-none">
+                                      {firstNum}
+                                    </div>
+                                  )}
 
-                                    const renderCellRow = (
-                                      cells: Cell[],
-                                      barisTangan: 'kanan' | 'kiri'
-                                    ) => (
-                                      <div className="space-y-0.5">
-                                        {showBeamOverlay &&
-                                          posisiGarisDurasi === 'atas' &&
-                                          barisTangan === 'kanan' && (
-                                            <AngkaContinuousBeamBar
-                                              cells={cells}
-                                              timeSpec={effTimeSig}
-                                              layer={1}
-                                              position="atas"
-                                            />
-                                          )}
-                                        <div
-                                          className="grid gap-1"
-                                          style={{
-                                            gridTemplateColumns: `repeat(${Math.max(1, cells.length)}, minmax(0, 1fr))`,
-                                          }}
-                                        >
-                                          {cells.map((cell, si) => {
-                                            const addr: CellAddress = {
-                                              bagianIdx: bi,
-                                              instrumenIdx: ii,
-                                              gatraIdx: gi,
-                                              selIdx: si,
-                                              barisTangan,
-                                            };
-                                            const active = isCellActive(addr);
-                                            const selected = isCellSelected(ins, addr);
-                                            const playing = isCellPlaying(addr);
-                                            const lyricKey = `${bi}:${ii}:${gi}:${si}`;
+                                  <div className="flex-1 flex flex-wrap items-stretch gap-2">
+                                    {renderUnits.map((unit, uIdx) => {
+                                      if (unit.kind === 'multirest') {
+                                        return (
+                                          <button
+                                            key={`mr_${uIdx}`}
+                                            type="button"
+                                            onClick={() =>
+                                              onSelectCell({
+                                                bagianIdx: bi,
+                                                instrumenIdx: ii,
+                                                gatraIdx: unit.startGi,
+                                                selIdx: 0,
+                                                barisTangan: 'kanan',
+                                              })
+                                            }
+                                            className="min-w-[140px] px-4 py-2 rounded border border-dashed border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-center gap-2 text-xs text-[#526075] dark:text-[#B5AB9C] hover:border-[#18181B]"
+                                            title="Istirahat panjang terkompresi — klik untuk menyunting"
+                                          >
+                                            <span className="h-[3px] w-8 bg-current rounded-full" />
+                                            <span className="font-mono-tabular font-semibold">
+                                              {unit.count} {bagCtx.terms.unitPluralLower}
+                                            </span>
+                                            <span className="h-[3px] w-8 bg-current rounded-full" />
+                                          </button>
+                                        );
+                                      }
 
-                                            return (
-                                              <div key={cell.id} className="flex flex-col items-center">
-                                                {/* Baris Akor inline (C, Dm7, G7...) */}
-                                                {showChordLane &&
-                                                  barisTangan === 'kanan' &&
-                                                  onUpdateCellAkor &&
-                                                  (!readOnly || cell.simbolAkor) && (
-                                                    <input
-                                                      type="text"
-                                                      value={cell.simbolAkor ?? ''}
-                                                      disabled={readOnly}
-                                                      placeholder={active ? 'Akor' : ''}
-                                                      onChange={(e) =>
-                                                        onUpdateCellAkor(addr, e.target.value)
+                                      const { gtr, gi } = unit;
+                                      const effTimeSig = resolveEffectiveSectionTimeSignature(score, bag, gtr);
+                                      const expectedBeats = getExpectedCellCount(effTimeSig);
+                                      const beats = countGatraBeats(gtr, 1, effTimeSig);
+                                      const badBeat =
+                                        effTimeSig.mode !== 'bebas' &&
+                                        gtr.sel.some((c) => Boolean(c.lapisan?.[1])) &&
+                                        Math.abs(beats - expectedBeats) > 0.01;
+
+                                      const showBeamOverlay =
+                                        effectiveNotasi === 'angka' || effectiveNotasi === 'ganda';
+                                      const showChordLane =
+                                        effectiveNotasi !== 'kepatihan' ||
+                                        gtr.sel.some((c) => Boolean(c.simbolAkor));
+
+                                      const renderCellRow = (
+                                        cells: Cell[],
+                                        barisTangan: 'kanan' | 'kiri'
+                                      ) => (
+                                        <div className="space-y-0.5 select-none">
+                                          {showBeamOverlay &&
+                                            posisiGarisDurasi === 'atas' &&
+                                            barisTangan === 'kanan' && (
+                                              <AngkaContinuousBeamBar
+                                                cells={cells}
+                                                timeSpec={effTimeSig}
+                                                layer={1}
+                                                position="atas"
+                                              />
+                                            )}
+                                          <div
+                                            className="grid gap-1.5 items-end"
+                                            style={{
+                                              gridTemplateColumns: `repeat(${Math.max(1, cells.length)}, 46px)`,
+                                            }}
+                                          >
+                                            {cells.map((cell, si) => {
+                                              const addr: CellAddress = {
+                                                bagianIdx: bi,
+                                                instrumenIdx: ii,
+                                                gatraIdx: gi,
+                                                selIdx: si,
+                                                barisTangan,
+                                              };
+                                              const active = isCellActive(addr);
+                                              const selected = isCellSelected(ins, addr);
+                                              const playing = isCellPlaying(addr);
+                                              const lyricKey = `${bi}:${ii}:${gi}:${si}`;
+
+                                              return (
+                                                <div
+                                                  key={cell.id}
+                                                  className="w-[46px] min-w-[46px] shrink-0 flex flex-col items-center"
+                                                >
+                                                  {/* Baris Akor inline (C, Dm7, G7...) */}
+                                                  {showChordLane &&
+                                                    barisTangan === 'kanan' &&
+                                                    onUpdateCellAkor &&
+                                                    (!readOnly || cell.simbolAkor) && (
+                                                      <input
+                                                        type="text"
+                                                        value={cell.simbolAkor ?? ''}
+                                                        disabled={readOnly}
+                                                        placeholder={active ? 'Akor' : ''}
+                                                        onChange={(e) =>
+                                                          onUpdateCellAkor(addr, e.target.value)
+                                                        }
+                                                        aria-label={`Simbol akor ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
+                                                        className="w-[44px] text-center text-[10px] font-bold tracking-tight text-[#18181B] dark:text-[#E2A875] bg-transparent border-b border-transparent hover:border-[#E2E6EE] focus:border-[#18181B] focus:outline-none placeholder:text-[#94A3B8]/60"
+                                                      />
+                                                    )}
+
+                                                  {/* Teks sistem / staf di atas */}
+                                                  {(cell.teksSistem || cell.teksStaf) && (
+                                                    <div className="text-[10px] font-semibold text-[#18181B] dark:text-[#E2A875] mb-0.5 truncate max-w-[46px] text-center">
+                                                      {cell.teksSistem || cell.teksStaf}
+                                                    </div>
+                                                  )}
+
+                                                  <button
+                                                    type="button"
+                                                    data-playing-cell={playing ? 'true' : undefined}
+                                                    onTouchStart={(e) => handleCellTouchStart(addr, e)}
+                                                    onTouchMove={handleCellTouchMove}
+                                                    onTouchEnd={handleCellTouchEnd}
+                                                    onTouchCancel={clearLongPress}
+                                                    onContextMenu={(e) => handleCellContextMenu(addr, e)}
+                                                    onMouseDown={(e) => {
+                                                      if (e.button !== 0 || e.shiftKey) return;
+                                                      dragAnchorRef.current = addr;
+                                                      isDraggingRangeRef.current = true;
+                                                    }}
+                                                    onMouseEnter={() => {
+                                                      if (
+                                                        isDraggingRangeRef.current &&
+                                                        dragAnchorRef.current &&
+                                                        onSelectRange &&
+                                                        dragAnchorRef.current.bagianIdx === addr.bagianIdx &&
+                                                        dragAnchorRef.current.instrumenIdx === addr.instrumenIdx
+                                                      ) {
+                                                        onSelectRange(dragAnchorRef.current, addr);
                                                       }
-                                                      aria-label={`Simbol akor ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
-                                                      className="w-10 text-center text-[10px] font-bold tracking-tight text-[#18181B] dark:text-[#E2A875] bg-transparent border-b border-transparent hover:border-[#E2E6EE] focus:border-[#18181B] focus:outline-none placeholder:text-[#94A3B8]/60"
+                                                    }}
+                                                    onClick={(e) => {
+                                                      if (longPressFiredRef.current) {
+                                                        longPressFiredRef.current = false;
+                                                        return;
+                                                      }
+                                                      onSelectCell(addr, e.shiftKey);
+                                                    }}
+                                                    className={`relative w-[46px] h-[46px] shrink-0 box-border rounded flex flex-col items-center justify-center transition-colors focus:outline-none ${
+                                                      playing
+                                                        ? 'bg-[#B45309]/25 ring-2 ring-[#B45309]'
+                                                        : active
+                                                        ? 'bg-[#18181B]/15 ring-2 ring-[#18181B] dark:ring-[#E2A875]'
+                                                        : selected
+                                                        ? 'bg-[#18181B]/10 ring-1 ring-[#18181B]/50'
+                                                        : 'hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]'
+                                                    }`}
+                                                    aria-label={`${ins.label} ${bagCtx.terms.unitSingular} ${gtr.nomor} ${bagCtx.terms.beatLabel} ${si + 1}`}
+                                                  >
+                                                    {effectiveNotasi === 'ganda' ? (
+                                                      <div className="flex flex-col items-center justify-center gap-0.5 leading-none">
+                                                        <TokenRender
+                                                          token={cell.lapisan?.[1]}
+                                                          mode="angka"
+                                                          score={score}
+                                                          customPacks={customPacks}
+                                                          useNativeFont={useNativeFont}
+                                                          enableSs01={enableSs01}
+                                                          gayaOktaf={gayaOktaf}
+                                                          ukuranHurufNotasi={ukuranHurufNotasi}
+                                                          supressIndividualUnderline
+                                                        />
+                                                        <TokenRender
+                                                          token={cell.lapisan?.[1]}
+                                                          mode="kepatihan"
+                                                          score={score}
+                                                          customPacks={customPacks}
+                                                          useNativeFont={useNativeFont}
+                                                          enableSs01={enableSs01}
+                                                          gayaOktaf={gayaOktaf}
+                                                          ukuranHurufNotasi={ukuranHurufNotasi}
+                                                        />
+                                                      </div>
+                                                    ) : (
+                                                      layersToDisplay.map((ly) => {
+                                                        const tok = cell.lapisan?.[ly];
+                                                        if (!tok && ly > 1) return null;
+                                                        const isActiveLayer = ly === activeLayer;
+                                                        return (
+                                                          <div
+                                                            key={ly}
+                                                            className={`flex items-center justify-center leading-none ${
+                                                              ly > 1
+                                                                ? `text-xs opacity-75 ${
+                                                                    isActiveLayer ? 'font-bold' : ''
+                                                                  }`
+                                                                : ''
+                                                            }`}
+                                                          >
+                                                            <TokenRender
+                                                              token={tok}
+                                                              mode={effectiveNotasi}
+                                                              score={score}
+                                                              customPacks={customPacks}
+                                                              useNativeFont={useNativeFont}
+                                                              enableSs01={enableSs01}
+                                                              gayaOktaf={gayaOktaf}
+                                                              ukuranHurufNotasi={ukuranHurufNotasi}
+                                                              supressIndividualUnderline={
+                                                                showBeamOverlay && ly === 1
+                                                              }
+                                                            />
+                                                          </div>
+                                                        );
+                                                      })
+                                                    )}
+                                                  </button>
+
+                                                  {/* Baris Cakepan / Lirik Vokal Cerdas (- lompat, Spasi extender _) */}
+                                                  {trackVocal && barisTangan === 'kanan' && (
+                                                    <input
+                                                      ref={(el) => {
+                                                        if (el) lyricInputRefs.current.set(lyricKey, el);
+                                                        else lyricInputRefs.current.delete(lyricKey);
+                                                      }}
+                                                      type="text"
+                                                      value={cell.lirik ?? ''}
+                                                      disabled={readOnly}
+                                                      placeholder="—"
+                                                      onChange={(e) => onUpdateLirik(addr, e.target.value)}
+                                                      onKeyDown={(e) => {
+                                                        if (readOnly) return;
+                                                        if (e.key === '-') {
+                                                          e.preventDefault();
+                                                          const curVal = (cell.lirik ?? '').trimEnd();
+                                                          onUpdateLirik(
+                                                            addr,
+                                                            curVal.endsWith('-') ? curVal : curVal ? `${curVal}-` : '-'
+                                                          );
+                                                          focusNextLyricCell(bi, ii, gi, si, ins);
+                                                        } else if (e.key === ' ') {
+                                                          e.preventDefault();
+                                                          if (!(cell.lirik ?? '').trim()) {
+                                                            onUpdateLirik(addr, '_');
+                                                          }
+                                                          focusNextLyricCell(bi, ii, gi, si, ins);
+                                                        }
+                                                      }}
+                                                      aria-label={`${bagCtx.terms.vocalText} ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
+                                                      className="mt-0.5 w-[44px] text-center text-[11px] leading-tight text-[#0F172A] dark:text-[#F3EFE8] bg-transparent border-b border-transparent focus:border-[#18181B] focus:outline-none"
                                                     />
                                                   )}
 
-                                                {/* Teks sistem / staf di atas */}
-                                                {(cell.teksSistem || cell.teksStaf) && (
-                                                  <div className="text-[10px] font-semibold text-[#18181B] dark:text-[#E2A875] mb-0.5 truncate max-w-[64px]">
-                                                    {cell.teksSistem || cell.teksStaf}
-                                                  </div>
-                                                )}
+                                                  {/* Baris Jari Rebab (a/b/c/d) */}
+                                                  {trackRebab && effectiveNotasi !== 'angka' && barisTangan === 'kanan' && (
+                                                    <select
+                                                      value={cell.jariRebab ?? ''}
+                                                      disabled={readOnly}
+                                                      onChange={(e) =>
+                                                        onUpdateJariRebab(
+                                                          addr,
+                                                          e.target.value as '' | 'a' | 'b' | 'c' | 'd'
+                                                        )
+                                                      }
+                                                      aria-label={`Posisi jari rebab ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
+                                                      className="no-print mt-0.5 w-[44px] text-center text-[10px] bg-transparent text-[#526075] dark:text-[#B5AB9C] focus:outline-none"
+                                                    >
+                                                      <option value="">-</option>
+                                                      <option value="a">a</option>
+                                                      <option value="b">b</option>
+                                                      <option value="c">c</option>
+                                                      <option value="d">d</option>
+                                                    </select>
+                                                  )}
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
+                                          {showBeamOverlay &&
+                                            posisiGarisDurasi === 'bawah' &&
+                                            barisTangan === 'kanan' && (
+                                              <AngkaContinuousBeamBar
+                                                cells={cells}
+                                                timeSpec={effTimeSig}
+                                                layer={1}
+                                                position="bawah"
+                                              />
+                                            )}
+                                        </div>
+                                      );
 
+                                      const barlineCls =
+                                        gtr.garisBirama === 'ganda'
+                                          ? 'border-r-[4px] border-r-[#0F172A] dark:border-r-[#F3EFE8] border-double'
+                                          : gtr.garisBirama === 'ulang_buka'
+                                          ? 'border-l-[3px] border-l-[#0F172A] dark:border-l-[#F3EFE8]'
+                                          : gtr.garisBirama === 'ulang_tutup'
+                                          ? 'border-r-[3px] border-r-[#0F172A] dark:border-r-[#F3EFE8]'
+                                          : effectiveNotasi === 'angka'
+                                          ? 'border-r-[1.5px] border-r-[#0F172A]/45 dark:border-r-[#F3EFE8]/40'
+                                          : '';
+
+                                      return (
+                                        <div
+                                          key={gtr.id}
+                                          className={`group relative rounded px-2 py-1.5 border ${
+                                            badBeat
+                                              ? 'border-[#B45309]/60 bg-[#B45309]/5'
+                                              : 'border-[#EEF1F6] dark:border-[#3A342C]'
+                                          } ${barlineCls}`}
+                                        >
+                                          {gtr.garisBirama === 'ulang_buka' && (
+                                            <span className="absolute -left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#0F172A] dark:text-[#F3EFE8] bg-white dark:bg-[#1A1815] px-0.5 select-none">
+                                              |:
+                                            </span>
+                                          )}
+                                          {gtr.garisBirama === 'ulang_tutup' && (
+                                            <span className="absolute -right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#0F172A] dark:text-[#F3EFE8] bg-white dark:bg-[#1A1815] px-0.5 select-none">
+                                              :|
+                                            </span>
+                                          )}
+                                          {(!readOnly ||
+                                            showHandles ||
+                                            gtr.biramaOverride ||
+                                            gtr.tempoOverride ||
+                                            gtr.larasOverride ||
+                                            (bagShowPathet && gtr.pathetOverride) ||
+                                            effTimeSig.mode === 'bebas') && (
+                                            <div className="no-print flex items-center justify-between gap-1 text-[9px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] mb-1">
+                                              <div className="flex items-center gap-1 flex-wrap">
                                                 <button
                                                   type="button"
-                                                  data-playing-cell={playing ? 'true' : undefined}
-                                                  onTouchStart={(e) => handleCellTouchStart(addr, e)}
+                                                  onClick={() =>
+                                                    onSelectGatra
+                                                      ? onSelectGatra(bi, ii, gi)
+                                                      : onSelectCell({
+                                                          bagianIdx: bi,
+                                                          instrumenIdx: ii,
+                                                          gatraIdx: gi,
+                                                          selIdx: 0,
+                                                          barisTangan: 'kanan',
+                                                        })
+                                                  }
+                                                  title={`Klik untuk menyeleksi 1 ${bagCtx.terms.unitPluralLower} penuh`}
+                                                  className="px-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] font-semibold"
+                                                >
+                                                  #{gtr.nomor}
+                                                </button>
+                                                {gtr.tempoOverride && (
+                                                  <span className="px-1 rounded bg-[#B45309]/15 text-[#B45309] dark:text-[#E8C170] font-bold">
+                                                    ♩={gtr.tempoOverride}
+                                                  </span>
+                                                )}
+                                                {gtr.larasOverride && bagNotasi !== 'angka' && (
+                                                  <span className="px-1 rounded bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875] font-semibold">
+                                                    {LARAS_LABELS[gtr.larasOverride] ?? gtr.larasOverride}
+                                                  </span>
+                                                )}
+                                                {bagShowPathet && gtr.pathetOverride && (
+                                                  <span className="px-1 rounded bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875] font-semibold">
+                                                    {PATHET_LABELS[gtr.pathetOverride] ?? gtr.pathetOverride}
+                                                  </span>
+                                                )}
+                                                {gtr.biramaOverride && bagNotasi !== 'kepatihan' && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      !readOnly && onOpenBiramaModal?.('gatra', bi, gi)
+                                                    }
+                                                    className="px-1 rounded bg-[#18181B]/15 text-[#18181B] dark:text-[#E2A875] font-bold"
+                                                    title={`Override birama ${bagCtx.terms.unitPluralLower} ini`}
+                                                  >
+                                                    {formatTimeSignatureLabel(effTimeSig)}
+                                                  </button>
+                                                )}
+                                              </div>
+                                              {!readOnly && (
+                                                <div className="flex items-center gap-1">
+                                                  {(effTimeSig.mode === 'bebas' || showHandles) &&
+                                                    onAddCellInGatra &&
+                                                    onRemoveCellInGatra && (
+                                                      <>
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => onRemoveCellInGatra(bi, ii, gi)}
+                                                          disabled={gtr.sel.length <= 1}
+                                                          title={`Kurangi 1 ${bagCtx.terms.beatPluralLower} pada ${bagCtx.terms.unitPluralLower}`}
+                                                          className="px-1 rounded hover:bg-[#EEF1F6] disabled:opacity-30"
+                                                        >
+                                                          <Minus className="w-2.5 h-2.5" />
+                                                        </button>
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => onAddCellInGatra(bi, ii, gi)}
+                                                          disabled={gtr.sel.length >= 16}
+                                                          title={`Tambah 1 ${bagCtx.terms.beatPluralLower} pada ${bagCtx.terms.unitPluralLower}`}
+                                                          className="px-1 rounded hover:bg-[#EEF1F6] disabled:opacity-30"
+                                                        >
+                                                          <Plus className="w-2.5 h-2.5" />
+                                                        </button>
+                                                      </>
+                                                    )}
+                                                  {showHandles && (
+                                                    <>
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => onToggleBreak(bi, ii, gi, 'system')}
+                                                        title="Pemisah baris"
+                                                        className={`px-1 rounded ${
+                                                          gtr.systemBreak
+                                                            ? 'bg-[#18181B] text-white'
+                                                            : 'hover:bg-[#EEF1F6]'
+                                                        }`}
+                                                      >
+                                                        <CornerDownLeft className="w-2.5 h-2.5" />
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => onToggleBreak(bi, ii, gi, 'page')}
+                                                        title="Pemisah halaman"
+                                                        className={`px-1 rounded ${
+                                                          gtr.pageBreak
+                                                            ? 'bg-[#18181B] text-white'
+                                                            : 'hover:bg-[#EEF1F6]'
+                                                        }`}
+                                                      >
+                                                        <Scissors className="w-2.5 h-2.5" />
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => onDuplicateGatra(bi, ii, gi)}
+                                                        title={`Duplikat ${bagCtx.terms.unitPluralLower}`}
+                                                        className="px-1 rounded hover:bg-[#EEF1F6]"
+                                                      >
+                                                        <Copy className="w-2.5 h-2.5" />
+                                                      </button>
+                                                      {ins.gatra.length > 1 && (
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => onRemoveGatra(bi, ii, gi)}
+                                                          title={`Hapus ${bagCtx.terms.unitPluralLower}`}
+                                                          className="px-1 rounded hover:text-[#DC2626]"
+                                                        >
+                                                          <Trash2 className="w-2.5 h-2.5" />
+                                                        </button>
+                                                      )}
+                                                    </>
+                                                  )}
+                                                </div>
+                                              )}
+                                            </div>
+                                          )}
+
+                                          {gtr.istirahatPenuh ? (
+                                            (() => {
+                                              const restAddr: CellAddress = {
+                                                bagianIdx: bi,
+                                                instrumenIdx: ii,
+                                                gatraIdx: gi,
+                                                selIdx: 0,
+                                                barisTangan: 'kanan',
+                                              };
+                                              return (
+                                                <button
+                                                  type="button"
+                                                  onTouchStart={(e) => handleCellTouchStart(restAddr, e)}
                                                   onTouchMove={handleCellTouchMove}
                                                   onTouchEnd={handleCellTouchEnd}
                                                   onTouchCancel={clearLongPress}
-                                                  onContextMenu={(e) => handleCellContextMenu(addr, e)}
-                                                  onMouseDown={(e) => {
-                                                    if (e.button !== 0 || e.shiftKey) return;
-                                                    dragAnchorRef.current = addr;
-                                                    isDraggingRangeRef.current = true;
-                                                  }}
-                                                  onMouseEnter={() => {
-                                                    if (
-                                                      isDraggingRangeRef.current &&
-                                                      dragAnchorRef.current &&
-                                                      onSelectRange &&
-                                                      dragAnchorRef.current.bagianIdx === addr.bagianIdx &&
-                                                      dragAnchorRef.current.instrumenIdx === addr.instrumenIdx
-                                                    ) {
-                                                      onSelectRange(dragAnchorRef.current, addr);
-                                                    }
-                                                  }}
-                                                  onClick={(e) => {
+                                                  onContextMenu={(e) => handleCellContextMenu(restAddr, e)}
+                                                  onClick={() => {
                                                     if (longPressFiredRef.current) {
                                                       longPressFiredRef.current = false;
                                                       return;
                                                     }
-                                                    onSelectCell(addr, e.shiftKey);
+                                                    onSelectCell(restAddr);
                                                   }}
-                                                  className={`relative min-w-[42px] sm:w-10 min-h-[44px] sm:min-h-[38px] rounded flex flex-col items-center justify-center transition-colors focus:outline-none ${
-                                                    playing
-                                                      ? 'bg-[#B45309]/25 ring-2 ring-[#B45309]'
-                                                      : active
-                                                      ? 'bg-[#18181B]/15 ring-2 ring-[#18181B] dark:ring-[#E2A875]'
-                                                      : selected
-                                                      ? 'bg-[#18181B]/10 ring-1 ring-[#18181B]/50'
-                                                      : 'hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]'
-                                                  }`}
-                                                  aria-label={`${ins.label} ${bagCtx.terms.unitSingular} ${gtr.nomor} ${bagCtx.terms.beatLabel} ${si + 1}`}
+                                                  className="w-full min-h-[42px] flex items-center justify-center font-serif text-xl font-bold tracking-widest text-[#0F172A] dark:text-[#F3EFE8] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] rounded"
+                                                  title={`Istirahat satu ${bagCtx.terms.unitPluralLower} penuh — klik untuk menyunting`}
                                                 >
-                                                  {effectiveNotasi === 'ganda' ? (
-                                                    <div className="flex flex-col items-center gap-0.5">
-                                                      <TokenRender
-                                                        token={cell.lapisan?.[1]}
-                                                        mode="angka"
-                                                        score={score}
-                                                        customPacks={customPacks}
-                                                        useNativeFont={useNativeFont}
-                                                        enableSs01={enableSs01}
-                                                        gayaOktaf={gayaOktaf}
-                                                        ukuranHurufNotasi={ukuranHurufNotasi}
-                                                        supressIndividualUnderline
-                                                      />
-                                                      <TokenRender
-                                                        token={cell.lapisan?.[1]}
-                                                        mode="kepatihan"
-                                                        score={score}
-                                                        customPacks={customPacks}
-                                                        useNativeFont={useNativeFont}
-                                                        enableSs01={enableSs01}
-                                                        gayaOktaf={gayaOktaf}
-                                                        ukuranHurufNotasi={ukuranHurufNotasi}
-                                                      />
-                                                    </div>
-                                                  ) : (
-                                                    layersToDisplay.map((ly) => {
-                                                      const tok = cell.lapisan?.[ly];
-                                                      if (!tok && ly > 1) return null;
-                                                      const isActiveLayer = ly === activeLayer;
-                                                      return (
-                                                        <div
-                                                          key={ly}
-                                                          className={
-                                                            ly > 1
-                                                              ? `text-xs opacity-75 ${
-                                                                  isActiveLayer ? 'font-bold' : ''
-                                                                }`
-                                                              : ''
-                                                          }
-                                                        >
-                                                          <TokenRender
-                                                            token={tok}
-                                                            mode={effectiveNotasi}
-                                                            score={score}
-                                                            customPacks={customPacks}
-                                                            useNativeFont={useNativeFont}
-                                                            enableSs01={enableSs01}
-                                                            gayaOktaf={gayaOktaf}
-                                                            ukuranHurufNotasi={ukuranHurufNotasi}
-                                                            supressIndividualUnderline={
-                                                              showBeamOverlay && ly === 1
-                                                            }
-                                                          />
-                                                        </div>
-                                                      );
-                                                    })
-                                                  )}
+                                                  ) 0 (
                                                 </button>
-
-                                                {/* Baris Cakepan / Lirik Vokal Cerdas (- lompat, Spasi extender _) */}
-                                                {trackVocal && barisTangan === 'kanan' && (
-                                                  <input
-                                                    ref={(el) => {
-                                                      if (el) lyricInputRefs.current.set(lyricKey, el);
-                                                      else lyricInputRefs.current.delete(lyricKey);
-                                                    }}
-                                                    type="text"
-                                                    value={cell.lirik ?? ''}
-                                                    disabled={readOnly}
-                                                    placeholder="—"
-                                                    onChange={(e) => onUpdateLirik(addr, e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                      if (readOnly) return;
-                                                      if (e.key === '-') {
-                                                        e.preventDefault();
-                                                        const curVal = (cell.lirik ?? '').trimEnd();
-                                                        onUpdateLirik(
-                                                          addr,
-                                                          curVal.endsWith('-') ? curVal : curVal ? `${curVal}-` : '-'
-                                                        );
-                                                        focusNextLyricCell(bi, ii, gi, si, ins);
-                                                      } else if (e.key === ' ') {
-                                                        e.preventDefault();
-                                                        if (!(cell.lirik ?? '').trim()) {
-                                                          onUpdateLirik(addr, '_');
-                                                        }
-                                                        focusNextLyricCell(bi, ii, gi, si, ins);
-                                                      }
-                                                    }}
-                                                    aria-label={`${bagCtx.terms.vocalText} ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
-                                                    className="mt-0.5 w-11 text-center text-[11px] text-[#0F172A] dark:text-[#F3EFE8] bg-transparent border-b border-transparent focus:border-[#18181B] focus:outline-none"
-                                                  />
-                                                )}
-
-                                                {/* Baris Jari Rebab (a/b/c/d) */}
-                                                {trackRebab && effectiveNotasi !== 'angka' && barisTangan === 'kanan' && (
-                                                  <select
-                                                    value={cell.jariRebab ?? ''}
-                                                    disabled={readOnly}
-                                                    onChange={(e) =>
-                                                      onUpdateJariRebab(
-                                                        addr,
-                                                        e.target.value as '' | 'a' | 'b' | 'c' | 'd'
-                                                      )
-                                                    }
-                                                    aria-label={`Posisi jari rebab ${bagCtx.terms.unitPluralLower} ${gtr.nomor} ${bagCtx.terms.beatPluralLower} ${si + 1}`}
-                                                    className="no-print mt-0.5 text-[10px] bg-transparent text-[#526075] dark:text-[#B5AB9C] focus:outline-none"
-                                                  >
-                                                    <option value="">Tidak memilih</option>
-                                                    <option value="a">a</option>
-                                                    <option value="b">b</option>
-                                                    <option value="c">c</option>
-                                                    <option value="d">d</option>
-                                                  </select>
-                                                )}
-                                              </div>
-                                            );
-                                          })}
-                                        </div>
-                                        {showBeamOverlay &&
-                                          posisiGarisDurasi === 'bawah' &&
-                                          barisTangan === 'kanan' && (
-                                            <AngkaContinuousBeamBar
-                                              cells={cells}
-                                              timeSpec={effTimeSig}
-                                              layer={1}
-                                              position="bawah"
-                                            />
+                                              );
+                                            })()
+                                          ) : (
+                                            renderCellRow(gtr.sel, 'kanan')
                                           )}
-                                      </div>
-                                    );
 
-                                    const barlineCls =
-                                      gtr.garisBirama === 'ganda'
-                                        ? 'border-r-[4px] border-r-[#0F172A] dark:border-r-[#F3EFE8] border-double'
-                                        : gtr.garisBirama === 'ulang_buka'
-                                        ? 'border-l-[3px] border-l-[#0F172A] dark:border-l-[#F3EFE8]'
-                                        : gtr.garisBirama === 'ulang_tutup'
-                                        ? 'border-r-[3px] border-r-[#0F172A] dark:border-r-[#F3EFE8]'
-                                        : effectiveNotasi === 'angka'
-                                        ? 'border-r-[1.5px] border-r-[#0F172A]/45 dark:border-r-[#F3EFE8]/40'
-                                        : '';
-
-                                    return (
-                                      <div
-                                        key={gtr.id}
-                                        className={`group relative rounded px-2 py-1.5 border ${
-                                          badBeat
-                                            ? 'border-[#B45309]/60 bg-[#B45309]/5'
-                                            : 'border-[#EEF1F6] dark:border-[#3A342C]'
-                                        } ${barlineCls}`}
-                                      >
-                                        {gtr.garisBirama === 'ulang_buka' && (
-                                          <span className="absolute -left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#0F172A] dark:text-[#F3EFE8] bg-white dark:bg-[#1A1815] px-0.5 select-none">
-                                            |:
-                                          </span>
-                                        )}
-                                        {gtr.garisBirama === 'ulang_tutup' && (
-                                          <span className="absolute -right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#0F172A] dark:text-[#F3EFE8] bg-white dark:bg-[#1A1815] px-0.5 select-none">
-                                            :|
-                                          </span>
-                                        )}
-                                        {(!readOnly ||
-                                          showHandles ||
-                                          gtr.biramaOverride ||
-                                          gtr.tempoOverride ||
-                                          gtr.larasOverride ||
-                                          (bagShowPathet && gtr.pathetOverride) ||
-                                          effTimeSig.mode === 'bebas') && (
-                                          <div className="no-print flex items-center justify-between gap-1 text-[9px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C] mb-1">
-                                            <div className="flex items-center gap-1 flex-wrap">
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  onSelectGatra
-                                                    ? onSelectGatra(bi, ii, gi)
-                                                    : onSelectCell({
-                                                        bagianIdx: bi,
-                                                        instrumenIdx: ii,
-                                                        gatraIdx: gi,
-                                                        selIdx: 0,
-                                                        barisTangan: 'kanan',
-                                                      })
-                                                }
-                                                title={`Klik untuk menyeleksi 1 ${bagCtx.terms.unitPluralLower} penuh`}
-                                                className="px-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] font-semibold"
-                                              >
-                                                #{gtr.nomor}
-                                              </button>
-                                              {gtr.tempoOverride && (
-                                                <span className="px-1 rounded bg-[#B45309]/15 text-[#B45309] dark:text-[#E8C170] font-bold">
-                                                  ♩={gtr.tempoOverride}
-                                                </span>
-                                              )}
-                                              {gtr.larasOverride && bagNotasi !== 'angka' && (
-                                                <span className="px-1 rounded bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875] font-semibold">
-                                                  {LARAS_LABELS[gtr.larasOverride] ?? gtr.larasOverride}
-                                                </span>
-                                              )}
-                                              {bagShowPathet && gtr.pathetOverride && (
-                                                <span className="px-1 rounded bg-[#18181B]/10 dark:bg-[#E2A875]/15 text-[#18181B] dark:text-[#E2A875] font-semibold">
-                                                  {PATHET_LABELS[gtr.pathetOverride] ?? gtr.pathetOverride}
-                                                </span>
-                                              )}
-                                              {gtr.biramaOverride && bagNotasi !== 'kepatihan' && (
-                                                <button
-                                                  type="button"
-                                                  onClick={() =>
-                                                    !readOnly && onOpenBiramaModal?.('gatra', bi, gi)
+                                          {twoRow && gtr.selKiri && (
+                                            <>
+                                              <div className="my-1 border-t border-[#18181B]/40 dark:border-[#E2A875]/40" />
+                                              {renderCellRow(gtr.selKiri, 'kiri')}
+                                              {!readOnly && (
+                                                <input
+                                                  type="text"
+                                                  value={gtr.namaTabuhan ?? ''}
+                                                  placeholder="nama tabuhan..."
+                                                  onChange={(e) =>
+                                                    onUpdateNamaTabuhan(bi, ii, gi, e.target.value)
                                                   }
-                                                  className="px-1 rounded bg-[#18181B]/15 text-[#18181B] dark:text-[#E2A875] font-bold"
-                                                  title={`Override birama ${bagCtx.terms.unitPluralLower} ini`}
-                                                >
-                                                  {formatTimeSignatureLabel(effTimeSig)}
-                                                </button>
+                                                  className="mt-1 w-full text-[10px] italic text-[#526075] dark:text-[#B5AB9C] bg-transparent focus:outline-none border-t border-transparent focus:border-[#18181B]"
+                                                />
                                               )}
-                                            </div>
-                                            {!readOnly && (
-                                              <div className="flex items-center gap-1">
-                                                {(effTimeSig.mode === 'bebas' || showHandles) &&
-                                                  onAddCellInGatra &&
-                                                  onRemoveCellInGatra && (
-                                                    <>
-                                                      <button
-                                                        type="button"
-                                                        onClick={() => onRemoveCellInGatra(bi, ii, gi)}
-                                                        disabled={gtr.sel.length <= 1}
-                                                        title={`Kurangi 1 ${bagCtx.terms.beatPluralLower} pada ${bagCtx.terms.unitPluralLower}`}
-                                                        className="px-1 rounded hover:bg-[#EEF1F6] disabled:opacity-30"
-                                                      >
-                                                        <Minus className="w-2.5 h-2.5" />
-                                                      </button>
-                                                      <button
-                                                        type="button"
-                                                        onClick={() => onAddCellInGatra(bi, ii, gi)}
-                                                        disabled={gtr.sel.length >= 16}
-                                                        title={`Tambah 1 ${bagCtx.terms.beatPluralLower} pada ${bagCtx.terms.unitPluralLower}`}
-                                                        className="px-1 rounded hover:bg-[#EEF1F6] disabled:opacity-30"
-                                                      >
-                                                        <Plus className="w-2.5 h-2.5" />
-                                                      </button>
-                                                    </>
-                                                  )}
-                                                {showHandles && (
-                                                  <>
-                                                    <button
-                                                      type="button"
-                                                      onClick={() => onToggleBreak(bi, ii, gi, 'system')}
-                                                      title="Pemisah baris"
-                                                      className={`px-1 rounded ${
-                                                        gtr.systemBreak
-                                                          ? 'bg-[#18181B] text-white'
-                                                          : 'hover:bg-[#EEF1F6]'
-                                                      }`}
-                                                    >
-                                                      <CornerDownLeft className="w-2.5 h-2.5" />
-                                                    </button>
-                                                    <button
-                                                      type="button"
-                                                      onClick={() => onToggleBreak(bi, ii, gi, 'page')}
-                                                      title="Pemisah halaman"
-                                                      className={`px-1 rounded ${
-                                                        gtr.pageBreak
-                                                          ? 'bg-[#18181B] text-white'
-                                                          : 'hover:bg-[#EEF1F6]'
-                                                      }`}
-                                                    >
-                                                      <Scissors className="w-2.5 h-2.5" />
-                                                    </button>
-                                                    <button
-                                                      type="button"
-                                                      onClick={() => onDuplicateGatra(bi, ii, gi)}
-                                                      title={`Duplikat ${bagCtx.terms.unitPluralLower}`}
-                                                      className="px-1 rounded hover:bg-[#EEF1F6]"
-                                                    >
-                                                      <Copy className="w-2.5 h-2.5" />
-                                                    </button>
-                                                    {ins.gatra.length > 1 && (
-                                                      <button
-                                                        type="button"
-                                                        onClick={() => onRemoveGatra(bi, ii, gi)}
-                                                        title={`Hapus ${bagCtx.terms.unitPluralLower}`}
-                                                        className="px-1 rounded hover:text-[#DC2626]"
-                                                      >
-                                                        <Trash2 className="w-2.5 h-2.5" />
-                                                      </button>
-                                                    )}
-                                                  </>
-                                                )}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-
-                                        {gtr.istirahatPenuh ? (
-                                          (() => {
-                                            const restAddr: CellAddress = {
-                                              bagianIdx: bi,
-                                              instrumenIdx: ii,
-                                              gatraIdx: gi,
-                                              selIdx: 0,
-                                              barisTangan: 'kanan',
-                                            };
-                                            return (
-                                              <button
-                                                type="button"
-                                                onTouchStart={(e) => handleCellTouchStart(restAddr, e)}
-                                                onTouchMove={handleCellTouchMove}
-                                                onTouchEnd={handleCellTouchEnd}
-                                                onTouchCancel={clearLongPress}
-                                                onContextMenu={(e) => handleCellContextMenu(restAddr, e)}
-                                                onClick={() => {
-                                                  if (longPressFiredRef.current) {
-                                                    longPressFiredRef.current = false;
-                                                    return;
-                                                  }
-                                                  onSelectCell(restAddr);
-                                                }}
-                                                className="w-full min-h-[42px] flex items-center justify-center font-serif text-xl font-bold tracking-widest text-[#0F172A] dark:text-[#F3EFE8] hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] rounded"
-                                                title={`Istirahat satu ${bagCtx.terms.unitPluralLower} penuh — klik untuk menyunting`}
-                                              >
-                                                ) 0 (
-                                              </button>
-                                            );
-                                          })()
-                                        ) : (
-                                          renderCellRow(gtr.sel, 'kanan')
-                                        )}
-
-                                        {twoRow && gtr.selKiri && (
-                                          <>
-                                            <div className="my-1 border-t border-[#18181B]/40 dark:border-[#E2A875]/40" />
-                                            {renderCellRow(gtr.selKiri, 'kiri')}
-                                            {!readOnly && (
-                                              <input
-                                                type="text"
-                                                value={gtr.namaTabuhan ?? ''}
-                                                placeholder="nama tabuhan..."
-                                                onChange={(e) =>
-                                                  onUpdateNamaTabuhan(bi, ii, gi, e.target.value)
-                                                }
-                                                className="mt-1 w-full text-[10px] italic text-[#526075] dark:text-[#B5AB9C] bg-transparent focus:outline-none border-t border-transparent focus:border-[#18181B]"
-                                              />
-                                            )}
-                                          </>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
+                                            </>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
 
-        {/* Tombol Tambah Bagian di bawah lembar */}
-        {!readOnly && (
-          <div className="no-print mt-8 pt-4 border-t border-dashed border-[#E2E6EE] dark:border-[#3A342C] flex flex-wrap items-center justify-center gap-2">
-            {scoreCtx.isBlendScore ? (
-              <>
+          {/* Tombol Tambah Bagian di bawah lembar */}
+          {!readOnly && (
+            <div className="no-print mt-8 pt-4 border-t border-dashed border-[#E2E6EE] dark:border-[#3A342C] flex flex-wrap items-center justify-center gap-2">
+              {scoreCtx.isBlendScore ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onAddSection('kepatihan')}
+                    className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
+                  >
+                    <FilePlus2 className="w-3.5 h-3.5" />
+                    <span>+ Bagian Kepatihan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onAddSection('angka')}
+                    className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
+                  >
+                    <FilePlus2 className="w-3.5 h-3.5" />
+                    <span>+ Bagian Not Angka</span>
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => onAddSection('kepatihan')}
+                  onClick={() => onAddSection()}
                   className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
                 >
                   <FilePlus2 className="w-3.5 h-3.5" />
-                  <span>+ Bagian Kepatihan</span>
+                  <span>Tambah Bagian Baru</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onAddSection('angka')}
-                  className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
-                >
-                  <FilePlus2 className="w-3.5 h-3.5" />
-                  <span>+ Bagian Not Angka</span>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onAddSection()}
-                className="px-3 py-1.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-xs font-medium hover:border-[#18181B] inline-flex items-center gap-1.5"
-              >
-                <FilePlus2 className="w-3.5 h-3.5" />
-                <span>Tambah Bagian Baru</span>
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Hak Cipta di bawah halaman */}
-        {score.hakCipta && (
-          <div className="mt-6 pt-3 border-t border-[#EEF1F6] dark:border-[#27221C] text-center text-[11px] text-[#526075] dark:text-[#B5AB9C]">
-            {score.hakCipta}
-          </div>
-        )}
-
-        {/* Footer Cetak PDF (8pt, tampil saat @media print) */}
-        <footer className="print-footer hidden justify-between items-center gap-4">
-          <span>
-            {score.hakCipta || (showFontCredit ? KRIDHAMARDAWA_CREDIT : 'Disusun di Laras Etam Studio')}
-          </span>
-          {score.tampilkanNomorHalaman !== false && (
-            <span className="shrink-0 font-mono-tabular">Laras Etam</span>
+              )}
+            </div>
           )}
-        </footer>
+
+          {/* Hak Cipta di bawah halaman */}
+          {score.hakCipta && (
+            <div className="mt-6 pt-3 border-t border-[#EEF1F6] dark:border-[#27221C] text-center text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+              {score.hakCipta}
+            </div>
+          )}
+
+          {/* Footer Cetak PDF */}
+          <footer className="print-footer hidden justify-between items-center gap-4">
+            <span>
+              {score.hakCipta || (showFontCredit ? KRIDHAMARDAWA_CREDIT : 'Disusun di Laras Etam Studio')}
+            </span>
+            {score.tampilkanNomorHalaman !== false && (
+              <span className="shrink-0 font-mono-tabular">Laras Etam</span>
+            )}
+          </footer>
         </div>
       </div>
     </div>
