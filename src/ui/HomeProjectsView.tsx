@@ -36,7 +36,6 @@ interface HomeProjectsViewProps {
   onSyncNow?: () => void;
   onConnectDrive?: () => void;
   onChangeDriveSyncMode?: (mode: 'auto' | 'manual') => void;
-  onApplyDriveFolderLink?: (rawUrl: string) => Promise<void> | void;
   onRetryLoad: () => void;
   onOpenScore: (score: Score) => void;
   onDeleteProject: (id: string) => void;

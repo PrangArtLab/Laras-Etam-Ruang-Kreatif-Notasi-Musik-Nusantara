@@ -109,7 +109,7 @@ export function AccountView({
     }
   };
 
-  if (!user && offlineSessionEmail) {
+  if (!user && offlineSessionEmail && !isOnline) {
     return (
       <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-3xl w-full mx-auto space-y-5 text-xs px-safe">
         <div className="rounded-2xl border border-[#B45309]/40 bg-white dark:bg-[#1E1A16] p-6 space-y-3">
@@ -145,7 +145,7 @@ export function AccountView({
     );
   }
 
-  if (!user) {
+  if (!user && !offlineSessionEmail) {
     return (
       <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-3xl w-full mx-auto text-xs px-safe">
         <div className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-6 space-y-2">
@@ -158,6 +158,9 @@ export function AccountView({
     );
   }
 
+  const effectiveDisplayName = user?.displayName || offlineSessionName || 'Pengguna Laras Etam';
+  const effectiveEmail = user?.email || offlineSessionEmail || '';
+  const effectiveEmailVerified = Boolean(user ? user.emailVerified : offlineSessionEmail);
   const syncMode: DriveSyncMode = driveSetup?.syncMode ?? 'auto';
 
   return (
@@ -168,7 +171,7 @@ export function AccountView({
             Profil &amp; Penyimpanan Google Drive
           </h1>
           <p className="text-[#526075] dark:text-[#AEA598]">
-            {user.displayName || 'Pengguna Laras Etam'} · {user.email}
+            {effectiveDisplayName} · {effectiveEmail}
           </p>
         </div>
         <button
@@ -182,7 +185,7 @@ export function AccountView({
       </div>
 
       {/* Status Akun Autentikasi */}
-      {!user.emailVerified ? (
+      {!effectiveEmailVerified && user ? (
         <div className="rounded-xl border border-[#B45309]/50 bg-[#B45309]/10 p-4 space-y-2.5">
           <div className="flex items-center gap-2 font-semibold text-[#B45309] dark:text-[#F0C070]">
             <Mail className="w-4 h-4" />
@@ -482,7 +485,7 @@ export function AccountView({
       </section>
 
       {/* Ubah Kata Sandi (khusus akun email/password) */}
-      {usesPassword && (
+      {user && usesPassword && (
         <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
           <h2 className="font-semibold text-sm flex items-center gap-1.5">
             <KeyRound className="w-4 h-4" />
@@ -562,11 +565,15 @@ export function AccountView({
               void (async () => {
                 setBusy(true);
                 try {
-                  await reauthenticateCurrentUser(user, deletePass || undefined);
+                  if (user) {
+                    await reauthenticateCurrentUser(user, deletePass || undefined);
+                    clearDriveUserSetup(user.uid);
+                    await user.delete();
+                  } else {
+                    await logoutUser();
+                  }
                   clearGuestProjects();
-                  clearDriveUserSetup(user.uid);
                   clearVerifiedSessionCache();
-                  await user.delete();
                   onAccountDeleted();
                 } catch (err) {
                   setStatusMsg({

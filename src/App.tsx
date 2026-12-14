@@ -134,11 +134,9 @@ import {
   listDriveFontFiles,
   listDriveScores,
   loadDriveUserSetup,
-  parseGoogleDriveFolderInput,
   saveDriveUserSetup,
   updateDriveScoreFile,
   uploadDriveFontFile,
-  verifyDriveFolderAccess,
 } from './account/googleDriveStore';
 import { buildPlaybackPlan, LoopMode } from './playback/scheduler';
 import {
@@ -514,8 +512,11 @@ export default function App() {
   } = state;
 
   const isAuthVerified = Boolean(user && user.emailVerified);
+  const isGisVerified = Boolean(
+    !user && cachedSession?.emailVerified && cachedSession?.authMethod === 'google_gis'
+  );
   const isOfflineVerified = Boolean(!user && !isOnline && cachedSession?.emailVerified);
-  const isSessionAuthorized = Boolean(isAuthVerified || isOfflineVerified);
+  const isSessionAuthorized = Boolean(isAuthVerified || isGisVerified || isOfflineVerified);
   const activeSessionUid = user?.uid ?? cachedSession?.uid ?? null;
   const projectsForHome = useMemo(() => dedupeScoresById(guestProjects), [guestProjects]);
 
@@ -1187,91 +1188,6 @@ export default function App() {
     }
   }, [user, syncWorkspaceNow]);
 
-  const handleApplyDriveFolderLink = useCallback(
-    async (rawUrl: string) => {
-      const trimmed = rawUrl.trim();
-      if (trimmed) {
-        const parsed = parseGoogleDriveFolderInput(trimmed);
-        if (!parsed) {
-          throw new Error(
-            'Format tautan folder Google Drive belum sesuai. Pastikan Anda menyalin tautan folder (contoh: https://drive.google.com/drive/folders/...).'
-          );
-        }
-        const token = getCachedDriveAccessToken() ?? (await connectGoogleDrive(user));
-        if (!token) {
-          throw new Error(
-            'Izin Google Drive belum aktif. Silakan izinkan akses Google Drive terlebih dahulu lalu coba tautkan ulang.'
-          );
-        }
-        const verified = await verifyDriveFolderAccess(token, parsed.folderId);
-        const resolvedFolderUrl = verified.webViewLink || parsed.folderUrl;
-        if (activeSessionUid) {
-          clearDriveFolderCache();
-          const next: DriveUserSetup = {
-            ...(driveSetup ?? {
-              uid: activeSessionUid,
-              configuredAt: new Date().toISOString(),
-              folderName: verified.folderName,
-              syncMode: 'auto',
-            }),
-            folderName: verified.folderName,
-            folderId: verified.folderId,
-            folderUrl: resolvedFolderUrl,
-            deferredOffline: false,
-          };
-          saveDriveUserSetup(activeSessionUid, next);
-          setDriveSetup(next);
-        }
-        setDriveConnected(true);
-        setDriveFolderId(verified.folderId);
-        setDriveFolderUrl(resolvedFolderUrl);
-        setWorkspaceError(null);
-        await syncWorkspaceNow(user, {
-          silent: false,
-          folderIdOverride: verified.folderId,
-        });
-        return;
-      }
-
-      const token = getCachedDriveAccessToken() ?? (await connectGoogleDrive(user));
-      if (!token) {
-        throw new Error(
-          'Izin Google Drive belum aktif. Silakan izinkan akses Google Drive terlebih dahulu.'
-        );
-      }
-      clearDriveFolderCache();
-      const ensured = await ensureLarasEtamFolder(token);
-      const ensuredName = ensured.folderName || DRIVE_FOLDER_NAME;
-      const ensuredUrl =
-        ensured.webViewLink || `https://drive.google.com/drive/folders/${ensured.folderId}`;
-      if (activeSessionUid) {
-        const next: DriveUserSetup = {
-          ...(driveSetup ?? {
-            uid: activeSessionUid,
-            configuredAt: new Date().toISOString(),
-            folderName: ensuredName,
-            syncMode: 'auto',
-          }),
-          folderName: ensuredName,
-          folderId: ensured.folderId,
-          folderUrl: ensuredUrl,
-          deferredOffline: false,
-        };
-        saveDriveUserSetup(activeSessionUid, next);
-        setDriveSetup(next);
-      }
-      setDriveConnected(true);
-      setDriveFolderId(ensured.folderId);
-      setDriveFolderUrl(ensuredUrl);
-      setWorkspaceError(null);
-      await syncWorkspaceNow(user, {
-        silent: false,
-        folderIdOverride: ensured.folderId,
-      });
-    },
-    [activeSessionUid, driveSetup, syncWorkspaceNow, user]
-  );
-
   const handleChangeDriveSyncMode = useCallback(
     (mode: DriveSyncMode) => {
       if (!activeSessionUid) return;
@@ -1381,17 +1297,17 @@ export default function App() {
 
   // Sinkronisasi awal ke Google Drive (hanya jika setup selesai, mode = auto, dan token Drive aktif)
   useEffect(() => {
-    if (!user || !driveSetup || driveSetup.syncMode !== 'auto') return;
+    if (!activeSessionUid || !driveSetup || driveSetup.syncMode !== 'auto') return;
     if (!isOnline || !getCachedDriveAccessToken()) return;
-    if (autoSyncedUidRef.current !== user.uid) {
-      autoSyncedUidRef.current = user.uid;
+    if (autoSyncedUidRef.current !== activeSessionUid) {
+      autoSyncedUidRef.current = activeSessionUid;
       void syncWorkspaceNow(user, { silent: true });
     }
-  }, [user, isOnline, driveSetup, syncWorkspaceNow]);
+  }, [activeSessionUid, user, isOnline, driveSetup, syncWorkspaceNow]);
 
   // Sinkronisasi otomatis ke Drive saat kembali online hanya jika mode sinkronisasi = auto
   useEffect(() => {
-    if (!user || !driveSetup || driveSetup.syncMode !== 'auto') return;
+    if (!activeSessionUid || !driveSetup || driveSetup.syncMode !== 'auto') return;
     const handleBackOnline = () => {
       if (getCachedDriveAccessToken()) {
         void syncWorkspaceNow(user, { silent: true });
@@ -1401,7 +1317,7 @@ export default function App() {
     return () => {
       window.removeEventListener('online', handleBackOnline);
     };
-  }, [user, driveSetup, syncWorkspaceNow]);
+  }, [activeSessionUid, user, driveSetup, syncWorkspaceNow]);
 
   // Auto-save LOKAL debounce 800 ms (IndexedDB + localStorage) — sepenuhnya luring tanpa kuota server
   useEffect(() => {
@@ -2985,8 +2901,11 @@ export default function App() {
         onToggleDarkMode={() =>
           handleUpdatePrefs({ tema: prefs.tema === 'dark' ? 'light' : 'dark' })
         }
-        onAuthenticated={async () => {
+        onAuthenticated={async ({ user: nextUser, session }) => {
+          if (nextUser) setUser(nextUser);
+          if (session) setCachedSession(session);
           setDriveConnected(Boolean(getCachedDriveAccessToken()));
+          setCurrentPage('home');
         }}
         onOpenAbout={() => setUnauthView('about')}
       />
@@ -3388,7 +3307,7 @@ export default function App() {
           userDisplayName={
             user?.displayName || user?.email || cachedSession?.displayName || cachedSession?.email || null
           }
-          userVerified={Boolean(user?.emailVerified || isOfflineVerified)}
+          userVerified={Boolean(user?.emailVerified || isGisVerified || isOfflineVerified)}
           hasValidationErrors={hasValidationErrors}
           instrumentPanelOpen={showInstrumentModal}
           activeTrackLabel={
@@ -3527,7 +3446,6 @@ export default function App() {
           onSyncNow={() => void syncWorkspaceNow(user, { silent: false })}
           onConnectDrive={() => void handleConnectDrive()}
           onChangeDriveSyncMode={handleChangeDriveSyncMode}
-          onApplyDriveFolderLink={handleApplyDriveFolderLink}
           onRetryLoad={() => void syncWorkspaceNow(user, { silent: false })}
           onOpenScore={(proj) => {
             stopPlayback();

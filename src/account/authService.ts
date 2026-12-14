@@ -22,7 +22,44 @@ import { getFirebaseAuth } from './firebaseClient';
 import { idbGetKv, idbPutKv } from '../editor/localDb';
 
 export const GOOGLE_DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'] as const;
+const GOOGLE_IDENTITY_SCOPES = [
+  'openid',
+  'email',
+  'profile',
+  'https://www.googleapis.com/auth/drive.file',
+] as const;
 const VERIFIED_SESSION_KEY = 'laras_etam_verified_session_v1';
+const GIS_HOST_PREF_PREFIX = 'laras_etam_prefer_gis_v1:';
+const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
+
+interface GisTokenResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+}
+
+interface GisTokenClient {
+  requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+}
+
+interface GisWindow extends Window {
+  google?: {
+    accounts?: {
+      oauth2?: {
+        initTokenClient: (config: {
+          client_id: string;
+          scope: string;
+          prompt?: string;
+          callback: (resp: GisTokenResponse) => void;
+          error_callback?: (err: { type?: string; message?: string }) => void;
+        }) => GisTokenClient;
+        revoke?: (token: string, done?: () => void) => void;
+      };
+    };
+  };
+}
+
+let gisLoadPromise: Promise<void> | null = null;
 
 export function getFirebaseProjectId(): string {
   return firebaseConfig.projectId;
@@ -61,12 +98,87 @@ export function isPopupBlockedError(error: unknown): boolean {
   );
 }
 
+function shouldFallbackToGis(error: unknown): boolean {
+  const code = extractFirebaseAuthCode(error);
+  return (
+    code === 'auth/unauthorized-domain' ||
+    code === 'auth/operation-not-allowed' ||
+    code === 'auth/internal-error'
+  );
+}
+
+export function shouldPreferGisFallback(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = getCurrentHostname();
+  if (!host) return false;
+  try {
+    return window.sessionStorage.getItem(`${GIS_HOST_PREF_PREFIX}${host}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markHostRequiresGisFallback(): void {
+  if (typeof window === 'undefined') return;
+  const host = getCurrentHostname();
+  if (!host) return;
+  try {
+    window.sessionStorage.setItem(`${GIS_HOST_PREF_PREFIX}${host}`, '1');
+  } catch {
+    // Abaikan jika sessionStorage dibatasi
+  }
+}
+
+export function preloadGoogleIdentityServices(): Promise<void> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.resolve();
+  }
+  const gw = window as GisWindow;
+  if (gw.google?.accounts?.oauth2) {
+    return Promise.resolve();
+  }
+  if (gisLoadPromise) return gisLoadPromise;
+
+  gisLoadPromise = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${GIS_SCRIPT_SRC}"]`
+    );
+    if (existing) {
+      if ((window as GisWindow).google?.accounts?.oauth2) {
+        resolve();
+        return;
+      }
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener(
+        'error',
+        () => reject(new Error('Gagal memuat layanan masuk Google.')),
+        { once: true }
+      );
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = GIS_SCRIPT_SRC;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      gisLoadPromise = null;
+      reject(new Error('Gagal memuat layanan masuk Google.'));
+    };
+    document.head.appendChild(script);
+  });
+
+  return gisLoadPromise;
+}
+
 export interface CachedVerifiedSession {
   uid: string;
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
   emailVerified: true;
+  authMethod?: 'firebase' | 'google_gis';
   cachedAt: string;
 }
 
@@ -81,6 +193,15 @@ export function clearCachedDriveAccessToken(): void {
   cachedDriveAccessToken = null;
 }
 
+function persistVerifiedSessionPayload(payload: CachedVerifiedSession): void {
+  try {
+    window.localStorage.setItem(VERIFIED_SESSION_KEY, JSON.stringify(payload));
+  } catch {
+    // Abaikan jika penyimpanan dibatasi
+  }
+  void idbPutKv(VERIFIED_SESSION_KEY, payload);
+}
+
 export function saveVerifiedSessionCache(user: User): void {
   if (!user.emailVerified) return;
   const payload: CachedVerifiedSession = {
@@ -89,14 +210,10 @@ export function saveVerifiedSessionCache(user: User): void {
     displayName: user.displayName,
     photoURL: user.photoURL,
     emailVerified: true,
+    authMethod: 'firebase',
     cachedAt: new Date().toISOString(),
   };
-  try {
-    window.localStorage.setItem(VERIFIED_SESSION_KEY, JSON.stringify(payload));
-  } catch {
-    // Abaikan jika penyimpanan dibatasi
-  }
-  void idbPutKv(VERIFIED_SESSION_KEY, payload);
+  persistVerifiedSessionPayload(payload);
 }
 
 export function loadVerifiedSessionCache(): CachedVerifiedSession | null {
@@ -156,18 +273,153 @@ export function subscribeAuthState(callback: (user: User | null) => void): () =>
   });
 }
 
-export async function signInWithGoogle(): Promise<User> {
+export interface GoogleSignInOutcome {
+  user: User | null;
+  session: CachedVerifiedSession;
+}
+
+function makeCodedError(code: string, message: string): Error & { code: string } {
+  const err = new Error(message) as Error & { code: string };
+  err.code = code;
+  return err;
+}
+
+async function requestGisAccessToken(
+  scopes: readonly string[],
+  prompt: 'select_account' | '' = 'select_account'
+): Promise<string> {
+  const clientId = (firebaseConfig as { oAuthClientId?: string }).oAuthClientId;
+  if (!clientId) {
+    throw new Error('Konfigurasi Google OAuth belum tersedia.');
+  }
+  await preloadGoogleIdentityServices();
+  const oauth2 = (window as GisWindow).google?.accounts?.oauth2;
+  if (!oauth2) {
+    throw new Error('Layanan masuk Google tidak tersedia di peramban ini.');
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    let settled = false;
+    const tokenClient = oauth2.initTokenClient({
+      client_id: clientId,
+      scope: scopes.join(' '),
+      prompt: prompt || undefined,
+      callback: (resp) => {
+        if (settled) return;
+        settled = true;
+        if (resp.error || !resp.access_token) {
+          if (resp.error === 'access_denied') {
+            reject(
+              makeCodedError(
+                'auth/popup-closed-by-user',
+                'Izin masuk Google dibatalkan sebelum selesai.'
+              )
+            );
+            return;
+          }
+          reject(
+            new Error(resp.error_description || resp.error || 'Gagal mendapatkan izin Google.')
+          );
+          return;
+        }
+        resolve(resp.access_token);
+      },
+      error_callback: (err) => {
+        if (settled) return;
+        settled = true;
+        if (err.type === 'popup_closed') {
+          reject(
+            makeCodedError(
+              'auth/popup-closed-by-user',
+              'Jendela masuk Google ditutup sebelum proses selesai.'
+            )
+          );
+          return;
+        }
+        if (err.type === 'popup_failed_to_open') {
+          reject(
+            makeCodedError(
+              'auth/popup-blocked',
+              'Jendela masuk Google perlu dibuka langsung. Silakan klik tombol Masuk dengan Google sekali lagi.'
+            )
+          );
+          return;
+        }
+        reject(new Error(err.message || 'Gagal membuka jendela masuk Google.'));
+      },
+    });
+
+    tokenClient.requestAccessToken({ prompt });
+  });
+}
+
+async function fetchGoogleUserInfo(accessToken: string): Promise<CachedVerifiedSession> {
+  const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) {
+    throw new Error('Gagal membaca profil akun Google Anda.');
+  }
+  const info = (await res.json()) as {
+    sub?: string;
+    email?: string;
+    name?: string;
+    picture?: string;
+  };
+  const uid = info.sub ? `google_${info.sub}` : `google_${Date.now()}`;
+  const session: CachedVerifiedSession = {
+    uid,
+    email: info.email ?? null,
+    displayName: info.name ?? info.email ?? 'Pengguna Google',
+    photoURL: info.picture ?? null,
+    emailVerified: true,
+    authMethod: 'google_gis',
+    cachedAt: new Date().toISOString(),
+  };
+  persistVerifiedSessionPayload(session);
+  return session;
+}
+
+export async function signInWithGoogleGis(): Promise<GoogleSignInOutcome> {
+  const accessToken = await requestGisAccessToken(GOOGLE_IDENTITY_SCOPES, 'select_account');
+  cachedDriveAccessToken = accessToken;
+  const session = await fetchGoogleUserInfo(accessToken);
+  return { user: null, session };
+}
+
+export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
+  if (shouldPreferGisFallback()) {
+    return signInWithGoogleGis();
+  }
+
   const auth = getFirebaseAuth();
   const provider = buildGoogleDriveProvider();
-  const cred = await signInWithPopup(auth, provider);
-  const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
-  if (oauthCred?.accessToken) {
-    cachedDriveAccessToken = oauthCred.accessToken;
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+    if (oauthCred?.accessToken) {
+      cachedDriveAccessToken = oauthCred.accessToken;
+    }
+    const session: CachedVerifiedSession = {
+      uid: cred.user.uid,
+      email: cred.user.email,
+      displayName: cred.user.displayName,
+      photoURL: cred.user.photoURL,
+      emailVerified: true,
+      authMethod: 'firebase',
+      cachedAt: new Date().toISOString(),
+    };
+    if (cred.user.emailVerified) {
+      saveVerifiedSessionCache(cred.user);
+    }
+    return { user: cred.user, session };
+  } catch (err) {
+    if (shouldFallbackToGis(err)) {
+      markHostRequiresGisFallback();
+      return signInWithGoogleGis();
+    }
+    throw err;
   }
-  if (cred.user.emailVerified) {
-    saveVerifiedSessionCache(cred.user);
-  }
-  return cred.user;
 }
 
 export async function signInWithGoogleRedirect(): Promise<void> {
@@ -191,21 +443,39 @@ export async function completeGoogleRedirectSignIn(): Promise<User | null> {
 }
 
 export async function connectGoogleDrive(user: User | null): Promise<string | null> {
-  const provider = buildGoogleDriveProvider();
-  if (!user) {
-    const signed = await signInWithGoogle();
-    void signed;
+  const cachedSess = loadVerifiedSessionCache();
+  if (shouldPreferGisFallback() || !user || cachedSess?.authMethod === 'google_gis') {
+    const accessToken = await requestGisAccessToken(
+      GOOGLE_IDENTITY_SCOPES,
+      cachedSess?.email ? '' : 'select_account'
+    );
+    cachedDriveAccessToken = accessToken;
+    if (!cachedSess || cachedSess.authMethod === 'google_gis') {
+      await fetchGoogleUserInfo(accessToken).catch(() => null);
+    }
     return cachedDriveAccessToken;
   }
-  const hasGoogle = user.providerData.some((p) => p.providerId === 'google.com');
-  const result = hasGoogle
-    ? await reauthenticateWithPopup(user, provider)
-    : await linkWithPopup(user, provider);
-  const oauthCred = GoogleAuthProvider.credentialFromResult(result);
-  if (oauthCred?.accessToken) {
-    cachedDriveAccessToken = oauthCred.accessToken;
+
+  const provider = buildGoogleDriveProvider();
+  try {
+    const hasGoogle = user.providerData.some((p) => p.providerId === 'google.com');
+    const result = hasGoogle
+      ? await reauthenticateWithPopup(user, provider)
+      : await linkWithPopup(user, provider);
+    const oauthCred = GoogleAuthProvider.credentialFromResult(result);
+    if (oauthCred?.accessToken) {
+      cachedDriveAccessToken = oauthCred.accessToken;
+    }
+    return cachedDriveAccessToken;
+  } catch (err) {
+    if (shouldFallbackToGis(err)) {
+      markHostRequiresGisFallback();
+      const accessToken = await requestGisAccessToken(GOOGLE_IDENTITY_SCOPES, 'select_account');
+      cachedDriveAccessToken = accessToken;
+      return cachedDriveAccessToken;
+    }
+    throw err;
   }
-  return cachedDriveAccessToken;
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {
@@ -290,45 +560,54 @@ export async function reauthenticateCurrentUser(
 }
 
 export async function logoutUser(): Promise<void> {
+  const tokenToRevoke = cachedDriveAccessToken;
   clearCachedDriveAccessToken();
   clearVerifiedSessionCache();
+  if (tokenToRevoke && typeof window !== 'undefined') {
+    const revoke = (window as GisWindow).google?.accounts?.oauth2?.revoke;
+    if (revoke) {
+      try {
+        revoke(tokenToRevoke);
+      } catch {
+        // Abaikan error pencabutan token
+      }
+    }
+  }
   const auth = getFirebaseAuth();
-  await signOut(auth);
+  await signOut(auth).catch(() => {
+    // Abaikan jika sesi aktif berasal dari Google Identity Services
+  });
 }
 
 export function formatFirebaseAuthError(
   error: unknown,
-  fallback = 'Operasi autentikasi gagal.'
+  fallback = 'Operasi masuk Google gagal.'
 ): string {
   const raw = error instanceof Error ? error.message : String(error ?? '');
   const code = extractFirebaseAuthCode(error);
-  const activeHost = getCurrentHostname();
 
   switch (code) {
     case 'auth/operation-not-allowed':
-      return 'Metode masuk Email/Password belum diaktifkan di proyek Firebase ini. Aktifkan di Firebase Console → Authentication → Sign-in method.';
     case 'auth/unauthorized-domain':
-      return activeHost
-        ? `Domain "${activeHost}" belum terdaftar di Firebase Authentication. Tambahkan domain ini di Firebase Console → Authentication → Settings → Authorized domains.`
-        : 'Domain situs ini belum diizinkan di Firebase Authentication. Tambahkan domain Anda di Firebase Console → Authentication → Settings → Authorized domains.';
+      return 'Koneksi masuk Google perlu dibuka ulang. Klik tombol Masuk dengan Google sekali lagi.';
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Email atau kata sandi tidak sesuai.';
+      return 'Kredensial akun tidak sesuai.';
     case 'auth/email-already-in-use':
-      return 'Alamat email ini sudah terdaftar. Silakan masuk atau gunakan Lupa Sandi.';
+      return 'Alamat email ini sudah terdaftar.';
     case 'auth/weak-password':
-      return 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.';
+      return 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter.';
     case 'auth/invalid-email':
       return 'Format alamat email tidak valid.';
     case 'auth/popup-closed-by-user':
       return 'Jendela masuk Google ditutup sebelum proses selesai.';
     case 'auth/popup-blocked':
-      return 'Popup login diblokir peramban. Izinkan popup atau gunakan tombol Masuk Tanpa Popup di bawah.';
+      return 'Jendela masuk Google diblokir peramban. Silakan izinkan popup atau klik tombol Masuk dengan Google sekali lagi.';
     case 'auth/too-many-requests':
       return 'Terlalu banyak percobaan. Tunggu beberapa saat sebelum mencoba lagi.';
     case 'auth/network-request-failed':
-      return 'Koneksi jaringan ke server Firebase gagal. Periksa koneksi internet Anda.';
+      return 'Koneksi jaringan gagal. Periksa koneksi internet Anda lalu coba lagi.';
     default:
       return raw || fallback;
   }

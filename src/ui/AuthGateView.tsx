@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { Info, Moon, RefreshCw, ShieldCheck, Sun } from 'lucide-react';
 import {
+  CachedVerifiedSession,
   completeGoogleRedirectSignIn,
   formatFirebaseAuthError,
   isPopupBlockedError,
+  preloadGoogleIdentityServices,
+  shouldPreferGisFallback,
   signInWithGoogle,
   signInWithGoogleRedirect,
 } from '../account/authService';
@@ -14,7 +17,10 @@ import { PWAInstallButton } from './PWAInstallAndOffline';
 interface AuthGateViewProps {
   darkMode: boolean;
   onToggleDarkMode: () => void;
-  onAuthenticated: (user: User) => Promise<void>;
+  onAuthenticated: (result: {
+    user: User | null;
+    session: CachedVerifiedSession | null;
+  }) => Promise<void>;
   onOpenAbout: () => void;
 }
 
@@ -29,16 +35,22 @@ export function AuthGateView({
   const [popupBlocked, setPopupBlocked] = useState(false);
 
   useEffect(() => {
+    void preloadGoogleIdentityServices().catch(() => {
+      // Abaikan jika offline saat membuka halaman masuk
+    });
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     void completeGoogleRedirectSignIn()
       .then(async (u) => {
         if (!cancelled && u) {
-          await onAuthenticated(u);
+          await onAuthenticated({ user: u, session: null });
         }
       })
       .catch((err) => {
         if (cancelled) return;
-        setPopupBlocked(isPopupBlockedError(err));
+        setPopupBlocked(isPopupBlockedError(err) && !shouldPreferGisFallback());
         setStatusMsg({
           type: 'err',
           text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google.'),
@@ -54,10 +66,10 @@ export function AuthGateView({
     setStatusMsg(null);
     setPopupBlocked(false);
     try {
-      const u = await signInWithGoogle();
-      await onAuthenticated(u);
+      const outcome = await signInWithGoogle();
+      await onAuthenticated(outcome);
     } catch (err) {
-      setPopupBlocked(isPopupBlockedError(err));
+      setPopupBlocked(isPopupBlockedError(err) && !shouldPreferGisFallback());
       setStatusMsg({
         type: 'err',
         text: formatFirebaseAuthError(err, 'Gagal masuk dengan Google. Silakan coba lagi.'),
