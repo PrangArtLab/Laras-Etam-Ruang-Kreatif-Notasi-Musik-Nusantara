@@ -105,5 +105,5 @@ export function createBlankScore(opts: CreateBlankScoreOptions = {}): Score {
   };
 }
 
-// Semua templat bawaan contoh telah dihapus; aplikasi selalu memulai dari partitur kosong.
+// Semua rekomendasi templat contoh (Buah Bolo, Lancaran, Ladrang, Paduan Suara, dll.) dihapus.
 export const BUILTIN_PRESETS: ScorePreset[] = [];
