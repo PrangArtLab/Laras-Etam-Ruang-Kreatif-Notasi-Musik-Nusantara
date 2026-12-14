@@ -144,6 +144,7 @@ import { EngravingHouseStyleModal } from './ui/EngravingHouseStyleModal';
 import { WorksheetModal } from './ui/WorksheetModal';
 import { HomeProjectsView } from './ui/HomeProjectsView';
 import { EventRundownView } from './ui/EventRundownView';
+import { MobileSelectionToolbar } from './ui/MobileSelectionToolbar';
 import { MixerPerangkatModal } from './ui/MixerPerangkatModal';
 import { AccountView } from './ui/AccountView';
 import { SettingsView } from './ui/SettingsView';
@@ -4224,6 +4225,17 @@ export default function App() {
       })()}
 
       <OfflineIndicator />
+
+      {currentPage === 'editor' && (
+        <MobileSelectionToolbar
+          visible={true}
+          onCopy={() => dispatch({ type: 'COPY_SELECTION' })}
+          onCut={() => dispatch({ type: 'CUT_SELECTION' })}
+          onPaste={() => dispatch({ type: 'PASTE_AT_ACTIVE', mode: pasteMode })}
+          onDelete={() => dispatch({ type: 'DELETE_SELECTION' })}
+          onSelectAll={() => dispatch({ type: 'SELECT_ALL_TRACK' })}
+        />
+      )}
 
       {/* Teks verifikasi tersinkronisasi tidak mengganggu layout — referensi ikon untuk tree-shake */}
       <span className="sr-only">
