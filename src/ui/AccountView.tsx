@@ -226,7 +226,7 @@ export function AccountView({
       <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
         <h2 className="font-semibold text-sm">Ekspor Seluruh Data Lokal (UU PDP)</h2>
         <p className="text-[#526075] dark:text-[#AEA598]">
-          Unduh salinan JSON seluruh partitur, pengaturan, font, dan profil perangkat embat yang tersimpan di perangkat Anda.
+          Unduh salinan JSON seluruh partitur, pengaturan, dan profil perangkat embat yang tersimpan di perangkat Anda.
         </p>
         <button
           type="button"
@@ -292,7 +292,7 @@ export function AccountView({
           <span>Hapus Akun &amp; Bersihkan Data Lokal</span>
         </div>
         <p className="text-[#526075] dark:text-[#AEA598]">
-          Tindakan ini menghapus akun autentikasi Anda dan membersihkan data lokal di peramban ini (cadangan di Google Drive pribadi Anda tetap utuh kecuali Anda menghapusnya sendiri). Ketik{' '}
+          Tindakan ini menghapus akun autentikasi Anda dan membersihkan data lokal di peramban ini (pastikan Anda sudah mengunduh arsip JSON jika masih memerlukan salinan partitur Anda). Ketik{' '}
           <strong>HAPUS</strong> untuk mengonfirmasi.
         </p>
         <div className="flex flex-col sm:flex-row gap-2">

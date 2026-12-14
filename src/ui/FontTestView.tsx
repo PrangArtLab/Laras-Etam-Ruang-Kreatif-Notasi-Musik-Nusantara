@@ -73,21 +73,21 @@ export function FontTestView({
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[#B45309] dark:text-[#E2A875]" />
             <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
-              TTF dalam Bentuk Teks &amp; Konverter Langsung
+              Kode Karakter Notasi &amp; Pratinjau Langsung
             </h1>
           </div>
           <span className="text-[11px] text-[#526075] dark:text-[#AEA598]">
-            Format Teks Kridhamardawa (Karaton Ngayogyakarta Hadiningrat)
+            Standar Kridhamardawa (Karaton Ngayogyakarta Hadiningrat)
           </span>
         </div>
 
         <p className="text-[#526075] dark:text-[#AEA598] leading-relaxed">
-          Karakter TTF Kridhamardawa dapat diketik dan disalin secara langsung sebagai string teks biasa. Ketika font Kridhamardawa terpasang, teks di bawah ini akan otomatis merender simbol notasi kepatihan dengan ligatur yang sempurna.
+          Karakter notasi Kridhamardawa dapat diketik dan disalin sebagai teks biasa. Di kanvas editor, mesin vektor bawaan aplikasi langsung merender seluruh simbol Kepatihan dengan rapi tanpa perlu memasang berkas font <code>.ttf</code>.
         </p>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">Ketik Teks Notasi / Kode TTF:</span>
+            <span className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">Ketik Kode Karakter Notasi:</span>
             <button
               type="button"
               onClick={handleCopyText}
@@ -147,10 +147,10 @@ export function FontTestView({
         </div>
       </div>
 
-      {/* Tabel Rujukan Simbol & Karakter TTF */}
+      {/* Tabel Rujukan Simbol & Karakter */}
       <div className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-4">
         <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F3EFE8]">
-          Tabel Rujukan Simbol &amp; Karakter TTF
+          Tabel Rujukan Simbol &amp; Karakter Kepatihan
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -158,8 +158,8 @@ export function FontTestView({
               <tr className="border-b border-[#E2E6EE] dark:border-[#322D27] text-[#526075] dark:text-[#AEA598]">
                 <th className="py-2 px-3">Nama Simbol</th>
                 <th className="py-2 px-3">Kode / Tombol</th>
-                <th className="py-2 px-3">Karakter Font</th>
-                <th className="py-2 px-3">Hasil Render TTF</th>
+                <th className="py-2 px-3">Karakter Kode</th>
+                <th className="py-2 px-3">Pratinjau</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E6EE] dark:divide-[#322D27]">

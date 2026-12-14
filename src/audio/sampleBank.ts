@@ -581,7 +581,7 @@ class InstrumentSampleBank {
   private externalSuccessInsts = new Set<SampleInstrumentKey>();
   private failedReasons = new Map<SampleInstrumentKey, string>();
   private listeners = new Set<StatusListener>();
-  private customBaseUrl = '/samples';
+  private customBaseUrl = '';
 
   public setBaseUrl(url: string): void {
     this.customBaseUrl = url.replace(/\/+$/, '');
@@ -675,7 +675,7 @@ class InstrumentSampleBank {
     velocity: VelocityLayer,
     rrIndex: number
   ): Promise<AudioBuffer | null> {
-    if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
+    if (!this.customBaseUrl || typeof window === 'undefined' || typeof fetch !== 'function') return null;
     const url = `${this.customBaseUrl}/${key}/${velocity}_rr${rrIndex + 1}.wav`;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const tid = controller ? window.setTimeout(() => controller.abort(), 1400) : null;

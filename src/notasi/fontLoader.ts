@@ -251,29 +251,7 @@ const BUNDLED_FONT_CANDIDATES: Array<{ path: string; name: string; weight: '400'
 ];
 
 export async function loadBundledFontsFromPublic(): Promise<{ loaded: boolean; names: string[] }> {
-  if (typeof fetch === 'undefined') return { loaded: false, names: [] };
-  const loadedNames: string[] = [];
-  const loadedWeights = new Set<'400' | '700'>();
-
-  for (const candidate of BUNDLED_FONT_CANDIDATES) {
-    if (loadedWeights.has(candidate.weight)) continue;
-    try {
-      const res = await fetch(candidate.path, { cache: 'force-cache' });
-      if (!res.ok) continue;
-      const contentType = (res.headers.get('content-type') || '').toLowerCase();
-      if (contentType.includes('text/html')) continue;
-      const buffer = await res.arrayBuffer();
-      const valid = validateFontArrayBuffer(candidate.name, buffer);
-      if (!valid.ok) continue;
-      await registerFontBufferInBrowser(buffer.slice(0), candidate.weight);
-      loadedWeights.add(candidate.weight);
-      loadedNames.push(candidate.name);
-    } catch {
-      // Abaikan jika berkas tidak tersedia
-    }
-  }
-
-  return { loaded: loadedNames.length > 0, names: loadedNames };
+  return { loaded: false, names: [] };
 }
 
 

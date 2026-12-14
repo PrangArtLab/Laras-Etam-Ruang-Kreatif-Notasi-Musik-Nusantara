@@ -22,12 +22,7 @@ import { getFirebaseAuth } from './firebaseClient';
 import { idbGetKv, idbPutKv } from '../editor/localDb';
 
 export const GOOGLE_DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'] as const;
-const GOOGLE_IDENTITY_SCOPES = [
-  'openid',
-  'email',
-  'profile',
-  'https://www.googleapis.com/auth/drive.file',
-] as const;
+const GOOGLE_IDENTITY_SCOPES = ['openid', 'email', 'profile'] as const;
 const VERIFIED_SESSION_KEY = 'laras_etam_verified_session_v1';
 const GIS_HOST_PREF_PREFIX = 'laras_etam_prefer_gis_v1:';
 const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
@@ -548,12 +543,9 @@ export async function reauthenticateCurrentUser(
     await reauthenticateWithCredential(user, cred);
     return;
   }
-  const provider = buildGoogleDriveProvider();
-  const cred = await reauthenticateWithPopup(user, provider);
-  const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
-  if (oauthCred?.accessToken) {
-    cachedDriveAccessToken = oauthCred.accessToken;
-  }
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  await reauthenticateWithPopup(user, provider);
 }
 
 export async function logoutUser(): Promise<void> {

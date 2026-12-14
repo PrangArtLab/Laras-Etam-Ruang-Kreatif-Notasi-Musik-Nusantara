@@ -61,7 +61,7 @@ export class FirebaseErrorBoundary extends React.Component<
               </h1>
               <p className="text-xs text-[#526075] dark:text-[#B5AB9C] leading-relaxed">
                 {this.state.isFirestorePermError
-                  ? 'Pastikan akun Google atau email Anda sudah masuk dan terverifikasi sebelum menyinkronkan partitur ke cloud.'
+                  ? 'Pastikan akun Google atau email Anda sudah masuk dan terverifikasi sebelum membuka ruang studio Anda.'
                   : 'Aplikasi mengalami galat tak terduga. Data proyek lokal Anda tetap aman di penyimpanan peramban.'}
               </p>
             </div>

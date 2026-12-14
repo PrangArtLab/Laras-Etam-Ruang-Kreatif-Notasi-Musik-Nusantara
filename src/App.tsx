@@ -102,7 +102,6 @@ import {
 } from './editor/localFileBridge';
 import {
   CachedVerifiedSession,
-  completeGoogleRedirectSignIn,
   hydrateVerifiedSessionCache,
   loadVerifiedSessionCache,
   logoutUser,
@@ -739,10 +738,6 @@ export default function App() {
 
   // Langganan Firebase Auth ONLY (zero Firestore, zero Drive scope errors)
   useEffect(() => {
-    void completeGoogleRedirectSignIn().catch(() => {
-      // Error detail ditangani di AuthGateView saat belum masuk
-    });
-
     const unsub = subscribeAuthState((u) => {
       setUser(u);
       setAuthInitialized(true);

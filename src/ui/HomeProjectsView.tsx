@@ -14,7 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Laras, NotationMode, Score } from '../model/types';
-import { formatScoreSummaryMeta } from '../model/notationContext';
+import { formatScoreSummaryMeta, isBlendNotation } from '../model/notationContext';
 import { KRIDHAMARDAWA_CREDIT } from '../notasi/kridhamardawa';
 import { PWAInstallButton } from './PWAInstallAndOffline';
 
@@ -69,7 +69,13 @@ export function HomeProjectsView({
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = projects.filter((score) => {
-      if (filterNotasi !== 'semua' && score.notasi !== filterNotasi) return false;
+      if (filterNotasi !== 'semua') {
+        if (filterNotasi === 'gabungan') {
+          if (!isBlendNotation(score.notasi)) return false;
+        } else if (score.notasi !== filterNotasi) {
+          return false;
+        }
+      }
       if (filterLaras !== 'semua' && score.laras !== filterLaras) return false;
       if (!q) return true;
       return (
