@@ -1,22 +1,47 @@
 import { Laras, Pathet, SistemNada, TuningMap } from '../model/types';
 
-// Tabel tuning default dalam sen per derajat (dapat disesuaikan lewat Profil Perangkat / Embat)
+/**
+ * REFERENSI FREKUENSI GAMELAN JAWA (ACUAN TUMBUK NEM / OKTAF TENGAH)
+ *
+ * 1. LARAS SLENDRO (Dasar 1 = ~268 Hz):
+ *    1 (Ji)  Panunggul : ~268 Hz (0 sen)
+ *    2 (Ro)  Gulu      : ~307 Hz (+235 sen dari 268 Hz)
+ *    3 (Lu)  Dhadha    : ~352 Hz (+472 sen dari 268 Hz)
+ *    5 (Ma)  Lima      : ~404 Hz (+710 sen dari 268 Hz)
+ *    6 (Nem) Nem       : ~463 Hz (+946 sen dari 268 Hz)
+ *    1'      Panunggul : ~536 Hz (+1200 sen)
+ *
+ * 2. LARAS PELOG (Dasar 1 = ~282 Hz, Tumbuk Nem 6 = ~463 Hz):
+ *    1 (Ji)  Bem       : ~282 Hz (0 sen)
+ *    2 (Ro)  Gulu      : ~304 Hz (+130 sen dari 282 Hz)
+ *    3 (Lu)  Dhadha    : ~332 Hz (+283 sen dari 282 Hz)
+ *    4 (Pat) Pelog     : ~390 Hz (+561 sen dari 282 Hz)
+ *    5 (Ma)  Lima      : ~422 Hz (+698 sen dari 282 Hz)
+ *    6 (Nem) Nem       : ~463 Hz (+858 sen dari 282 Hz — Tumbuk Nem)
+ *    7 (Pi)  Barang    : ~512 Hz (+1032 sen dari 282 Hz)
+ *    1'      Bem Tinggi: ~564 Hz (+1200 sen)
+ */
+export const GAMELAN_BASE_HZ_TUMBUK_NEM: Record<Laras, number> = {
+  slendro: 268.0,
+  pelog: 282.0,
+};
+
 export const DEFAULT_TUNING: TuningMap = {
   slendro: {
     1: 0,
-    2: 240,
-    3: 480,
-    5: 720,
-    6: 960,
+    2: 235,
+    3: 472,
+    5: 710,
+    6: 946,
   },
   pelog: {
     1: 0,
-    2: 145,
-    3: 295,
-    4: 540,
-    5: 705,
-    6: 830,
-    7: 985,
+    2: 130,
+    3: 283,
+    4: 561,
+    5: 698,
+    6: 858,
+    7: 1032,
   },
   kustom: {
     1: 0,
@@ -170,7 +195,18 @@ export function getNoteFrequency(
   tuning: TuningMap = DEFAULT_TUNING,
   extra: FrequencyExtraOptions = {}
 ): number {
-  const baseHz = getNadaDasarFrequency(nadaDasar);
+  const sistem = extra.sistemNada ?? (laras === 'slendro' ? 'slendro' : 'pelog');
+  const trimmedDasar = (nadaDasar || '').trim();
+  const isDefaultGenericDasar =
+    !trimmedDasar || trimmedDasar === 'C4' || trimmedDasar === 'C' || trimmedDasar === '1=C';
+
+  // Gunakan acuan fisik Gamelan Jawa Tumbuk Nem (~268 Hz Sléndro, ~282 Hz Pélog)
+  // apabila sistem nada adalah gamelan dan pengguna tidak memaksa nada dasar Barat lain.
+  const baseHz =
+    (sistem === 'slendro' || sistem === 'pelog') && isDefaultGenericDasar
+      ? GAMELAN_BASE_HZ_TUMBUK_NEM[sistem]
+      : getNadaDasarFrequency(nadaDasar);
+
   const totalCents = getNoteCents(derajat, oktaf, laras, pathet, tuning, extra);
   return baseHz * Math.pow(2, totalCents / 1200);
 }
