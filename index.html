@@ -1,36 +1,275 @@
-<!doctype html>
-<html lang="id" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#11100E" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Laras Etam" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <title>Laras Etam — Ruang Kreatif Notasi Musik Nusantara</title>
-    <meta name="description" content="Ruang kreatif penulisan, pemutaran audio, dan penerbitan partitur notasi musik Nusantara maupun modern di Windows, Mac, tablet, hingga ponsel — dikembangkan oleh PrangArt Lab + Tajau Cultural Archives." />
-    <meta property="og:title" content="Laras Etam — Ruang Kreatif Notasi Musik Nusantara" />
-    <meta property="og:description" content="Ruang kreatif penulisan, pemutaran audio, dan penerbitan partitur notasi musik Nusantara maupun modern." />
-    <meta property="og:url" content="https://prangartlab.github.io/Laras-Etam-Ruang-Kreatif-Notasi-Musik-Nusantara/" />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <script>
-      try {
-        var raw = localStorage.getItem('tamu:laras_etam_prefs_v3');
-        if (raw && JSON.parse(raw).tema === 'light') {
-          document.documentElement.classList.remove('dark');
-        }
-      } catch (e) {}
-    </script>
-  </head>
-  <body class="bg-[#F5F7FA] text-[#0F172A] dark:bg-[#11100E] dark:text-[#F3EFE8] antialiased selection:bg-[#18181B]/12 selection:text-[#18181B] dark:selection:bg-[#E2A875]/20 dark:selection:text-[#E2A875]">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Token desain Laras Etam — identitas Kalimantan Timur & Nusantara.
+ * Chrome aplikasi (ribbon, sidebar, palet, navbar): emas dan cokelat tua.
+ * Area partitur (--paper): krem netral, tetap terbaca dan aman untuk cetak.
+ */
+:root {
+  --bg: #F4EFE4;
+  --surface: #FBF8F1;
+  --surface-2: #EDE5D2;
+  --text: #2A1E12;
+  --text-muted: #6E5A40;
+  --primary: #5C3D1E;
+  --accent: #A8791E;
+  --gold: #B8902E;
+  --cokelat: #3B2A1A;
+  --border: #D8CBB0;
+  --success: #3F7A4E;
+  --warning: #A8791E;
+  --danger: #B3372C;
+
+  /* Area partitur: krem netral, tidak ikut tema chrome */
+  --paper: #FBF6EA;
+  --paper-ink: #1A1410;
+  --paper-line: #CDBF9F;
+
+  /* Permukaan palet mengambang */
+  --float-bg: rgba(251, 248, 241, 0.96);
+  --float-border: #C9B68E;
+  --float-shadow: 0 10px 30px rgba(59, 42, 26, 0.18);
+}
+
+.dark {
+  --bg: #1C1510;
+  --surface: #261C15;
+  --surface-2: #31251B;
+  --text: #F6EEDD;
+  --text-muted: #BBA98A;
+  --primary: #D9A441;
+  --accent: #E8C170;
+  --gold: #C9A03A;
+  --cokelat: #3B2A1A;
+  --border: #4A3A26;
+  --success: #7CC79A;
+  --warning: #F0C070;
+  --danger: #F08A80;
+
+  --paper: #FBF6EA;
+  --paper-ink: #1A1410;
+  --paper-line: #CDBF9F;
+
+  --float-bg: rgba(38, 28, 21, 0.96);
+  --float-border: #5E4A30;
+  --float-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  html.dark body {
+    letter-spacing: 0.01em;
+  }
+
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .px-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .font-display {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    text-wrap: balance;
+  }
+
+  .font-mono-tabular {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-kridhamardawa {
+    font-family: "Kridhamardawa", "Plus Jakarta Sans", sans-serif;
+    font-kerning: none;
+    text-transform: none;
+    line-height: 1.15;
+    --km-liga: 0;
+    --km-ss01: 0;
+    --km-ss02: 0;
+    font-feature-settings:
+      "liga" var(--km-liga),
+      "clig" var(--km-liga),
+      "dlig" var(--km-liga),
+      "ss01" var(--km-ss01),
+      "ss02" var(--km-ss02);
+  }
+
+  .kridhamardawa-liga {
+    font-variant-ligatures: common-ligatures discretionary-ligatures;
+    --km-liga: 1;
+  }
+
+  .kridhamardawa-ss02 {
+    --km-ss02: 1;
+  }
+
+  .kridhamardawa-ss01 {
+    --km-ss01: 1;
+  }
+
+  /* Plèsèdan CSS superskrip (v3 fontVerification & U17) */
+  .plesedan-sup {
+    vertical-align: super;
+    font-size: 0.6em;
+    line-height: 0;
+    margin-left: 1px;
+  }
+}
+
+@layer components {
+  /* Panel chrome: sidebar yang bisa didok dan navbar */
+  .chrome-panel {
+    background-color: var(--surface);
+    border-color: var(--border);
+  }
+
+  /* Tab ribbon: garis emas di bawah tab aktif, gaya Sibelius */
+  .ribbon-tab {
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    transition: color 120ms ease, border-color 120ms ease;
+  }
+
+  .ribbon-tab:hover {
+    color: var(--text);
+  }
+
+  .ribbon-tab[aria-selected="true"] {
+    color: var(--text);
+    border-bottom-color: var(--gold);
+  }
+
+  /* Palet mengambang: kartu krem/cokelat dengan bayangan lembut */
+  .floating-palette {
+    background-color: var(--float-bg);
+    border: 1px solid var(--float-border);
+    box-shadow: var(--float-shadow);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border-radius: 10px;
+  }
+
+  /* Area partitur: selalu krem netral, dengan garis staf yang tegas */
+  .score-paper {
+    background-color: var(--paper);
+    color: var(--paper-ink);
+  }
+
+  .score-paper .score-rule {
+    border-color: var(--paper-line);
+  }
+
+  /* Garis emas tipis sebagai pemisah ornamental */
+  .gold-hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+}
+
+/*
+ * Ornamen khas Kalimantan Timur bergaya sulur pilin (spiral) Kutai.
+ * Hanya untuk permukaan dekoratif (header, halaman Tentang, tampilan kosong),
+ * tidak pada area partitur atau kontrol.
+ * Ini motif rancangan awal; konfirmasikan dengan pakar budaya sebelum rilis.
+ */
+.ornamen-kaltim {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C9A03A' stroke-width='1.2' stroke-opacity='0.6' stroke-linecap='round'%3E%3Cpath d='M32 18 C40 18 46 24 46 32 C46 40 40 46 32 46 C26 46 22 42 22 36 C22 31 26 28 30 30'/%3E%3Cpath transform='rotate(180 32 32)' d='M32 18 C40 18 46 24 46 32 C46 40 40 46 32 46 C26 46 22 42 22 36 C22 31 26 28 30 30'/%3E%3C/g%3E%3Cg fill='%23C9A03A' fill-opacity='0.6'%3E%3Ccircle cx='8' cy='8' r='1.6'/%3E%3Ccircle cx='56' cy='8' r='1.6'/%3E%3Ccircle cx='8' cy='56' r='1.6'/%3E%3Ccircle cx='56' cy='56' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Aturan cetak PDF margin 15mm (F10.1 & F10.6) */
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    transform: none !important;
+  }
+
+  .print-bw,
+  .print-bw * {
+    color: #000000 !important;
+    background-color: transparent !important;
+    border-color: #3f3f46 !important;
+  }
+
+  .print-page-break {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-footer {
+    display: flex !important;
+    border-top: 1px solid #a1a1aa;
+    padding-top: 6px;
+    margin-top: 20px;
+    font-size: 8pt;
+    color: #27272a !important;
+  }
+
+  .avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Palet mengambang tidak ikut tercetak */
+  .floating-palette {
+    display: none !important;
+  }
+}
