@@ -339,7 +339,6 @@ function TokenRender({
     ? resolveCustomGlyph(token.customGlyph, customPacks, score)
     : null;
 
-  // Token murni berjenis kustom (.npack)
   if (token.tipe === 'kustom') {
     return (
       <span
@@ -426,7 +425,6 @@ function TokenRender({
           </span>
         )}
 
-        {/* Ekspresi di atas nada */}
         {token.ekspresi === 'fermata' && (
           <svg viewBox="0 0 24 12" width="20" height="10" className="-mt-1 mb-0.5 pointer-events-none text-current" aria-hidden="true">
             <path d="M 3 10 A 9 7 0 0 1 21 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -499,7 +497,6 @@ function TokenRender({
           </svg>
         )}
 
-        {/* Akor bertumpuk vertikal (nada terendah di bawah) + Arpeggio / Glissando opsional */}
         <span className="relative inline-flex items-center">
           {token.glissando && (
             <svg viewBox="0 0 12 18" width="9" height="15" className="mr-0.5 pointer-events-none text-[#18181B] dark:text-[#E2A875]" aria-hidden="true">
@@ -678,7 +675,6 @@ function TokenRender({
     );
   }
 
-  // Fallback tipografi bersih sebelum berkas .ttf Kridhamardawa diunggah
   const kolMarks = mods.filter((m) => KOLOTOMIK_BADGES[m]);
   const hargaLine = mods.includes('L') ? 3 : mods.includes('K') ? 2 : mods.includes('J') ? 1 : 0;
 
@@ -765,10 +761,6 @@ function TokenRender({
   );
 }
 
-/**
- * Menggambar garis bendera berkesinambungan (Continuous Beaming SVG) untuk Not Angka
- * mengikuti pengelompokan ketukan pada TimeSignatureSpec.
- */
 function AngkaContinuousBeamBar({
   cells,
   timeSpec,
@@ -891,7 +883,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   onOpenBiramaModal,
   onViewportMeasure,
 }) => {
-  const lyricInputRefs = useRef>(new Map());
+  const lyricInputRefs = useRef(new Map<string, HTMLInputElement>());
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const dragAnchorRef = useRef<CellAddress | null>(null);
@@ -1038,7 +1030,6 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
     [explicitSelection]
   );
 
-  // Offset sel kumulatif per satuan untuk seleksi lintas satuan berketukan variabel
   const getLinearCellIndex = (ins: InstrumentTrack, gatraIdx: number, selIdx: number): number => {
     let offset = 0;
     for (let i = 0; i < gatraIdx && i < ins.gatra.length; i += 1) {
@@ -1462,7 +1453,6 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                       const trackVocal = isVocalInstrument(ins.jenis);
                       const trackRebab = isRebabInstrument(ins.jenis);
 
-                      // Kelompokkan gatra/birama menjadi baris (atau 1 baris panjang di panorama)
                       const rows: Array<Array<{ gtr: Gatra; gi: number }>> = [];
                       if (viewMode === 'panorama') {
                         rows.push(ins.gatra.map((gtr, gi) => ({ gtr, gi })));
@@ -1551,7 +1541,6 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                           {/* Baris-baris gatra / birama */}
                           <div className="space-y-3">
                             {rows.map((rowItems, rowIdx) => {
-                              // Hitung kompresi istirahat panjang
                               const renderUnits: Array<
                                 | { kind: 'gatra'; gtr: Gatra; gi: number }
                                 | { kind: 'multirest'; count: number; startGi: number }
