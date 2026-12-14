@@ -27,7 +27,7 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
           <img
             src={`${import.meta.env.BASE_URL}images/prangart-lab-logo.png`}
             alt="Logo PrangArt Lab"
-            className="h-16 sm:h-20 w-auto object-contain dark:invert drop-shadow-[0_2px_6px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
+            className="h-16 sm:h-20 w-auto object-contain drop-shadow-[0_2px_6px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
           />
           <img
             src={`${import.meta.env.BASE_URL}images/tajau-logo.png`}
@@ -79,8 +79,8 @@ export function AboutPrivacyView({ onOpenFontTest }: { onOpenFontTest: () => voi
           </h3>
           <p className="text-[#526075] dark:text-[#AEA598] leading-relaxed">
             Pemutaran audio partitur ekspresif ditenagai oleh mesin sintesis{' '}
-            <strong>Tone.js (Web Audio API)</strong> dengan dukungan 20 profil timbre instrumen
-            dunia dan Nusantara, serta sampel{' '}
+            <strong>Tone.js (Web Audio API)</strong> dengan dukungan beragam profil timbre instrumen
+            orkestra, gamelan Jawa, tradisional Kalimantan Timur, dan instrumen dunia, serta sampel{' '}
             <strong>Salamander Grand Piano</strong> oleh Alexander Holm yang dilisensikan di
             bawah <strong>Creative Commons Attribution 3.0 (CC-BY 3.0)</strong>.
           </p>
