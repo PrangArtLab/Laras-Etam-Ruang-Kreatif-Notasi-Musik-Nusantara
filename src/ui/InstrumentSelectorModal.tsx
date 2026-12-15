@@ -266,30 +266,30 @@ export function InstrumentSelectorModal({
       style={{
         transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
       }}
-      className="no-print fixed top-[56px] sm:top-[62px] right-2 sm:right-5 z-40 w-[calc(100vw-1rem)] sm:w-[680px] max-w-[740px] max-h-[calc(100dvh-5rem)] flex flex-col rounded-2xl border border-[#D4DAE4] dark:border-[#3A342C] bg-white/98 dark:bg-[#1E1A16]/98 backdrop-blur-md shadow-[0_24px_60px_rgba(15,23,42,0.22)] text-xs overflow-hidden"
+      className="no-print fixed top-[56px] sm:top-[62px] right-2 sm:right-5 z-40 w-[calc(100vw-1rem)] sm:w-[680px] max-w-[740px] max-h-[calc(100dvh-5rem)] flex flex-col rounded-2xl border border-[#D4DAE4] dark:border-[#1f355e] bg-white/98 dark:bg-[#091224]/98 backdrop-blur-md shadow-[0_24px_60px_rgba(15,23,42,0.22)] text-xs overflow-hidden"
     >
       {/* Header Floating (Dapat digeser di desktop) */}
       <div
         onPointerDown={handleHeaderPointerDown}
         onPointerMove={handleHeaderPointerMove}
         onPointerUp={handleHeaderPointerUp}
-        className="px-4 py-2.5 bg-[#F5F7FA] dark:bg-[#25211C] border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between gap-2 sm:cursor-grab active:sm:cursor-grabbing select-none"
+        className="px-4 py-2.5 bg-[#F5F7FA] dark:bg-[#25211C] border-b border-[#E2E6EE] dark:border-[#1f355e] flex items-center justify-between gap-2 sm:cursor-grab active:sm:cursor-grabbing select-none"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <GripHorizontal className="hidden sm:block w-4 h-4 text-[#526075] dark:text-[#AEA598] shrink-0" />
-          <Music2 className="w-4 h-4 text-[#18181B] dark:text-[#E2A875] shrink-0" />
+          <GripHorizontal className="hidden sm:block w-4 h-4 text-[#526075] dark:text-[#9eb0ce] shrink-0" />
+          <Music2 className="w-4 h-4 text-[#18181B] dark:text-[#d4af37] shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="font-display text-sm font-bold truncate">
                 Kelola &amp; Pilih Instrumen
               </h2>
               {activeSectionLabel && (
-                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#1E1A16] border border-[#E2E6EE] dark:border-[#3A342C] text-[10px] text-[#526075] dark:text-[#B5AB9C] truncate max-w-[140px]">
+                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#EEF1F6] dark:bg-[#091224] border border-[#E2E6EE] dark:border-[#1f355e] text-[10px] text-[#526075] dark:text-[#9eb0ce] truncate max-w-[140px]">
                   {activeSectionLabel}
                 </span>
               )}
             </div>
-            <p className="text-[10px] text-[#526075] dark:text-[#B5AB9C] truncate">
+            <p className="text-[10px] text-[#526075] dark:text-[#9eb0ce] truncate">
               {effectiveMode === 'replace'
                 ? 'Klik instrumen di bawah untuk mengganti track yang dipilih tanpa menghapus not.'
                 : 'Klik instrumen di bawah untuk menambahkan track baru ke partitur.'}
@@ -300,24 +300,24 @@ export function InstrumentSelectorModal({
           type="button"
           onClick={onClose}
           aria-label="Tutup panel instrumen"
-          className="p-1.5 rounded-lg hover:bg-[#E2E6EE] dark:hover:bg-[#3A342C] shrink-0"
+          className="p-1.5 rounded-lg hover:bg-[#E2E6EE] dark:hover:bg-[#1f355e] shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Switch Mode Avid-style: Ganti Track vs Tambah Instrumen + Pilihan Track Target */}
-      <div className="px-4 py-2.5 bg-[#FAFBFD] dark:bg-[#1A1714] border-b border-[#E2E6EE] dark:border-[#3A342C] space-y-2">
+      <div className="px-4 py-2.5 bg-[#FAFBFD] dark:bg-[#1A1714] border-b border-[#E2E6EE] dark:border-[#1f355e] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#EEF1F6] dark:bg-[#27221C] p-0.5">
+          <div className="inline-flex rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#EEF1F6] dark:bg-[#0f1c36] p-0.5">
             {tracks.length > 0 && (
               <button
                 type="button"
                 onClick={() => handleModeSwitch('replace')}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
                   effectiveMode === 'replace'
-                    ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#15120F]'
-                    : 'text-[#526075] dark:text-[#B5AB9C] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
+                    ? 'bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14]'
+                    : 'text-[#526075] dark:text-[#9eb0ce] hover:text-[#0F172A] dark:hover:text-[#f1f5fb]'
                 }`}
               >
                 <ArrowLeftRight className="w-3 h-3" />
@@ -329,8 +329,8 @@ export function InstrumentSelectorModal({
               onClick={() => handleModeSwitch('add')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
                 effectiveMode === 'add'
-                  ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#15120F]'
-                  : 'text-[#526075] dark:text-[#B5AB9C] hover:text-[#0F172A] dark:hover:text-[#F3EFE8]'
+                  ? 'bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14]'
+                  : 'text-[#526075] dark:text-[#9eb0ce] hover:text-[#0F172A] dark:hover:text-[#f1f5fb]'
               }`}
             >
               <Plus className="w-3 h-3" />
@@ -339,12 +339,12 @@ export function InstrumentSelectorModal({
           </div>
 
           {effectiveMode === 'replace' && hasMultipleSections && (
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#526075] dark:text-[#B5AB9C] cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#526075] dark:text-[#9eb0ce] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={applyToAllSections}
                 onChange={(e) => setApplyToAllSections(e.target.checked)}
-                className="accent-[#18181B] dark:accent-[#E2A875]"
+                className="accent-[#18181B] dark:accent-[#d4af37]"
               />
               <span>Terapkan ke semua bagian (index sama)</span>
             </label>
@@ -354,7 +354,7 @@ export function InstrumentSelectorModal({
         {/* Strip daftar track di bagian aktif saat mode Ganti */}
         {effectiveMode === 'replace' && tracks.length > 0 && (
           <div className="space-y-1">
-            <div className="text-[10px] font-medium text-[#526075] dark:text-[#B5AB9C]">
+            <div className="text-[10px] font-medium text-[#526075] dark:text-[#9eb0ce]">
               Pilih track partitur yang ingin diganti:
             </div>
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -365,8 +365,8 @@ export function InstrumentSelectorModal({
                     key={tr.id}
                     className={`inline-flex items-center rounded-lg border text-[11px] shrink-0 transition-colors ${
                       isSelected
-                        ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F] dark:border-[#E2A875] font-semibold'
-                        : 'bg-white dark:bg-[#1E1A16] border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+                        ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14] dark:border-[#d4af37] font-semibold'
+                        : 'bg-white dark:bg-[#091224] border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B]'
                     }`}
                   >
                     <button
@@ -399,7 +399,7 @@ export function InstrumentSelectorModal({
       </div>
 
       {/* Pencarian & Filter Kategori */}
-      <div className="px-4 py-2.5 border-b border-[#E2E6EE] dark:border-[#3A342C] space-y-2">
+      <div className="px-4 py-2.5 border-b border-[#E2E6EE] dark:border-[#1f355e] space-y-2">
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#526075]" />
           <input
@@ -408,7 +408,7 @@ export function InstrumentSelectorModal({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari instrumen (Gambus Kutai, Sampeq, Kendang Sabet, Piano, Biola...)..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] focus:outline-none focus:border-[#18181B] dark:focus:border-[#E2A875]"
+            className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] focus:outline-none focus:border-[#18181B] dark:focus:border-[#d4af37]"
           />
         </div>
 
@@ -419,8 +419,8 @@ export function InstrumentSelectorModal({
             onClick={() => handleSelectSection('Semua')}
             className={`px-2 py-1 rounded-md text-[10px] font-medium border ${
               sectionTab === 'Semua'
-                ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+                ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14]'
+                : 'border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B]'
             }`}
           >
             Semua ({FULL_INSTRUMENT_CATALOG.length})
@@ -432,8 +432,8 @@ export function InstrumentSelectorModal({
               onClick={() => handleSelectSection(sec)}
               className={`px-2 py-1 rounded-md text-[10px] font-medium border ${
                 sectionTab === sec
-                  ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                  : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+                  ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14]'
+                  : 'border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B]'
               }`}
             >
               {sec.replace(/^[A-D]\.\s*/, '')}
@@ -444,8 +444,8 @@ export function InstrumentSelectorModal({
             onClick={() => handleSelectSection('Nusantara79')}
             className={`px-2 py-1 rounded-md text-[10px] font-medium border ${
               sectionTab === 'Nusantara79'
-                ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+                ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14]'
+                : 'border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B]'
             }`}
           >
             Tradisi Nusantara ({INSTRUMENT_CATALOG.length})
@@ -460,8 +460,8 @@ export function InstrumentSelectorModal({
               onClick={() => setSelectedCategory('Semua')}
               className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
                 selectedCategory === 'Semua'
-                  ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875] text-[#0F172A] dark:text-[#F3EFE8]'
-                  : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
+                  ? 'bg-[#18181B]/10 dark:bg-[#d4af37]/20 border-[#18181B] dark:border-[#d4af37] text-[#0F172A] dark:text-[#f1f5fb]'
+                  : 'border-[#E2E6EE] dark:border-[#1f355e] text-[#526075] dark:text-[#9eb0ce]'
               }`}
             >
               Semua Kategori
@@ -473,8 +473,8 @@ export function InstrumentSelectorModal({
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
                   selectedCategory === cat
-                    ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875] text-[#0F172A] dark:text-[#F3EFE8]'
-                    : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
+                    ? 'bg-[#18181B]/10 dark:bg-[#d4af37]/20 border-[#18181B] dark:border-[#d4af37] text-[#0F172A] dark:text-[#f1f5fb]'
+                    : 'border-[#E2E6EE] dark:border-[#1f355e] text-[#526075] dark:text-[#9eb0ce]'
                 }`}
               >
                 {cat}
@@ -490,8 +490,8 @@ export function InstrumentSelectorModal({
               onClick={() => setNusantaraGroup('Semua')}
               className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
                 nusantaraGroup === 'Semua'
-                  ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875]'
-                  : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
+                  ? 'bg-[#18181B]/10 dark:bg-[#d4af37]/20 border-[#18181B] dark:border-[#d4af37]'
+                  : 'border-[#E2E6EE] dark:border-[#1f355e] text-[#526075] dark:text-[#9eb0ce]'
               }`}
             >
               Semua Daerah
@@ -503,8 +503,8 @@ export function InstrumentSelectorModal({
                 onClick={() => setNusantaraGroup(g)}
                 className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
                   nusantaraGroup === g
-                    ? 'bg-[#18181B]/10 dark:bg-[#E2A875]/20 border-[#18181B] dark:border-[#E2A875]'
-                    : 'border-[#E2E6EE] dark:border-[#3A342C] text-[#526075] dark:text-[#B5AB9C]'
+                    ? 'bg-[#18181B]/10 dark:bg-[#d4af37]/20 border-[#18181B] dark:border-[#d4af37]'
+                    : 'border-[#E2E6EE] dark:border-[#1f355e] text-[#526075] dark:text-[#9eb0ce]'
                 }`}
               >
                 {g}
@@ -543,19 +543,19 @@ export function InstrumentSelectorModal({
                     }}
                     className={`cursor-pointer text-left rounded-xl border p-2.5 space-y-1 transition-colors ${
                       isCurrentTarget
-                        ? 'border-[#18181B] dark:border-[#E2A875] bg-[#18181B]/5 dark:bg-[#E2A875]/10'
-                        : 'border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA]/70 dark:bg-[#27221C]/70 hover:border-[#18181B] dark:hover:border-[#E2A875]'
+                        ? 'border-[#18181B] dark:border-[#d4af37] bg-[#18181B]/5 dark:bg-[#d4af37]/10'
+                        : 'border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA]/70 dark:bg-[#0f1c36]/70 hover:border-[#18181B] dark:hover:border-[#d4af37]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8] flex items-center gap-1.5 truncate">
+                        <span className="font-semibold text-[#0F172A] dark:text-[#f1f5fb] flex items-center gap-1.5 truncate">
                           <span className="truncate">{entry.name}</span>
                           {isCurrentTarget && (
                             <Check className="w-3 h-3 text-[#15803D] dark:text-[#7CC79A] shrink-0" />
                           )}
                         </span>
-                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] block truncate">
+                        <span className="text-[10px] text-[#526075] dark:text-[#9eb0ce] block truncate">
                           {entry.category}
                         </span>
                       </div>
@@ -568,8 +568,8 @@ export function InstrumentSelectorModal({
                         title="Dengar pratinjau suara instrumen"
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] shrink-0 transition-colors ${
                           isPreviewing
-                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                            : 'border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#18181B]'
+                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14]'
+                            : 'border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] hover:border-[#18181B]'
                         }`}
                       >
                         <Volume2 className="w-3 h-3" />
@@ -577,7 +577,7 @@ export function InstrumentSelectorModal({
                       </button>
                     </div>
 
-                    <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] flex items-center justify-between gap-2 flex-wrap">
+                    <div className="text-[10px] text-[#526075] dark:text-[#9eb0ce] flex items-center justify-between gap-2 flex-wrap">
                       <span>{TIMBRE_LABELS[entry.timbreProfile] ?? entry.timbreProfile}</span>
                       <span className="font-mono-tabular flex items-center gap-1.5">
                         {entry.sampleFolder && (
@@ -586,7 +586,7 @@ export function InstrumentSelectorModal({
                           </span>
                         )}
                         {twoHands && (
-                          <span className="text-[#18181B] dark:text-[#E2A875]">2 baris</span>
+                          <span className="text-[#18181B] dark:text-[#d4af37]">2 baris</span>
                         )}
                         <span>{gm.isPercussion ? 'Perkusi' : `GM #${gm.gmProgram}`}</span>
                       </span>
@@ -596,7 +596,7 @@ export function InstrumentSelectorModal({
               })}
             </div>
             {filteredCatalog.length === 0 && (
-              <div className="py-8 text-center text-[#526075] dark:text-[#B5AB9C]">
+              <div className="py-8 text-center text-[#526075] dark:text-[#9eb0ce]">
                 Tidak ada instrumen yang cocok dengan kata kunci &ldquo;{query}&rdquo;.
               </div>
             )}
@@ -624,12 +624,12 @@ export function InstrumentSelectorModal({
                     }}
                     className={`cursor-pointer text-left rounded-xl border p-2.5 space-y-1 transition-colors ${
                       isCurrentTarget
-                        ? 'border-[#18181B] dark:border-[#E2A875] bg-[#18181B]/5 dark:bg-[#E2A875]/10'
-                        : 'border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA]/70 dark:bg-[#27221C]/70 hover:border-[#18181B] dark:hover:border-[#E2A875]'
+                        ? 'border-[#18181B] dark:border-[#d4af37] bg-[#18181B]/5 dark:bg-[#d4af37]/10'
+                        : 'border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA]/70 dark:bg-[#0f1c36]/70 hover:border-[#18181B] dark:hover:border-[#d4af37]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F3EFE8] flex items-center gap-1.5">
+                      <span className="font-semibold text-[#0F172A] dark:text-[#f1f5fb] flex items-center gap-1.5">
                         <span>{entry.label}</span>
                         {isCurrentTarget && (
                           <Check className="w-3 h-3 text-[#15803D] dark:text-[#7CC79A]" />
@@ -644,15 +644,15 @@ export function InstrumentSelectorModal({
                         title="Dengar pratinjau suara instrumen"
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] shrink-0 transition-colors ${
                           isPreviewing
-                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                            : 'border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] hover:border-[#18181B]'
+                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14]'
+                            : 'border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] hover:border-[#18181B]'
                         }`}
                       >
                         <Volume2 className="w-3 h-3" />
                         <span>Dengar</span>
                       </button>
                     </div>
-                    <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] flex items-center justify-between gap-2">
+                    <div className="text-[10px] text-[#526075] dark:text-[#9eb0ce] flex items-center justify-between gap-2">
                       <span>{entry.group}</span>
                       <span className="font-mono-tabular">
                         {entry.twoHands ? '2 baris · ' : ''}
@@ -666,7 +666,7 @@ export function InstrumentSelectorModal({
               })}
             </div>
             {filteredNusantara.length === 0 && (
-              <div className="py-8 text-center text-[#526075] dark:text-[#B5AB9C]">
+              <div className="py-8 text-center text-[#526075] dark:text-[#9eb0ce]">
                 Tidak ada instrumen yang cocok dengan kata kunci &ldquo;{query}&rdquo;.
               </div>
             )}

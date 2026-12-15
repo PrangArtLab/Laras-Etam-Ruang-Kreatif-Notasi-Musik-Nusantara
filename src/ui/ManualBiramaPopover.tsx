@@ -169,14 +169,14 @@ export function ManualBiramaPopover({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl p-5 space-y-4 text-xs"
+        className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] shadow-2xl p-5 space-y-4 text-xs"
       >
-        <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
+        <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#1f355e] pb-3">
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            <Clock className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
             <div>
               <h2 className="font-display text-base font-bold">{scopeTitle}</h2>
-              <p className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+              <p className="text-[11px] text-[#526075] dark:text-[#9eb0ce]">
                 Atur ketukan terukur, kombinasi ganjil, atau birama bebas beserta aksen metronom.
               </p>
             </div>
@@ -185,7 +185,7 @@ export function ManualBiramaPopover({
             type="button"
             onClick={onClose}
             aria-label="Tutup pengaturan birama"
-            className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
+            className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -193,7 +193,7 @@ export function ManualBiramaPopover({
 
         {/* Preset Cepat */}
         <div className="space-y-1.5">
-          <span className="text-[11px] font-semibold text-[#526075] dark:text-[#B5AB9C] block">
+          <span className="text-[11px] font-semibold text-[#526075] dark:text-[#9eb0ce] block">
             Templat Birama Cepat
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -205,7 +205,7 @@ export function ManualBiramaPopover({
                   setSpec(p.spec);
                   setGroupText((p.spec.pengelompokanKetuk ?? [p.spec.pembilang]).join('+'));
                 }}
-                className="px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] bg-[#F5F7FA] dark:bg-[#27221C] text-[11px]"
+                className="px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] bg-[#F5F7FA] dark:bg-[#0f1c36] text-[11px]"
               >
                 {p.label}
               </button>
@@ -226,7 +226,7 @@ export function ManualBiramaPopover({
                   mode: e.target.value as TimeSignatureMode,
                 }));
               }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               <option value="terukur">Terukur Baku</option>
@@ -244,7 +244,7 @@ export function ManualBiramaPopover({
               disabled={spec.mode === 'bebas'}
               value={spec.pembilang}
               onChange={(e) => updatePembilangOrPenyebut(Number(e.target.value), spec.penyebut)}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular disabled:opacity-45"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] font-mono-tabular disabled:opacity-45"
             />
           </label>
 
@@ -260,7 +260,7 @@ export function ManualBiramaPopover({
                   Number(e.target.value) as 1 | 2 | 4 | 8 | 16
                 );
               }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular disabled:opacity-45"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] font-mono-tabular disabled:opacity-45"
             >
               <option value="">Tidak memilih</option>
               <option value={1}>1 (Utuh)</option>
@@ -282,7 +282,7 @@ export function ManualBiramaPopover({
               value={groupText}
               onChange={(e) => handleGroupTextChange(e.target.value)}
               placeholder="Contoh: 3+2+2"
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular disabled:opacity-45"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] font-mono-tabular disabled:opacity-45"
             />
           </label>
 
@@ -297,7 +297,7 @@ export function ManualBiramaPopover({
                   tampilkanSimbol: e.target.value as TimeSignatureSpec['tampilkanSimbol'],
                 }));
               }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               <option value="angka">Angka ({spec.pembilang}/{spec.penyebut})</option>
@@ -309,12 +309,12 @@ export function ManualBiramaPopover({
         </div>
 
         {/* Pratinjau Pola Aksen & Jumlah Sel */}
-        <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#27221C] border border-[#E2E6EE] dark:border-[#3A342C] p-3 space-y-2">
+        <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#0f1c36] border border-[#E2E6EE] dark:border-[#1f355e] p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="font-semibold">
               Pratinjau: <span className="font-mono-tabular">{formatTimeSignatureLabel(spec)}</span>
             </span>
-            <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#B5AB9C]">
+            <span className="text-[11px] font-mono-tabular text-[#526075] dark:text-[#9eb0ce]">
               {spec.mode === 'bebas'
                 ? 'Ketukan per gatra fleksibel (+K/-K)'
                 : `${expectedCells} sel per gatra`}
@@ -327,10 +327,10 @@ export function ManualBiramaPopover({
                   key={idx}
                   className={`w-6 h-6 rounded flex items-center justify-center font-mono-tabular text-[11px] font-bold ${
                     lvl === 'strong'
-                      ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#15120F]'
+                      ? 'bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14]'
                       : lvl === 'medium'
-                      ? 'bg-[#18181B]/25 text-[#18181B] dark:text-[#E2A875]'
-                      : 'bg-white dark:bg-[#1E1A16] border border-[#E2E6EE] dark:border-[#3A342C] text-[#526075]'
+                      ? 'bg-[#18181B]/25 text-[#18181B] dark:text-[#d4af37]'
+                      : 'bg-white dark:bg-[#091224] border border-[#E2E6EE] dark:border-[#1f355e] text-[#526075]'
                   }`}
                   title={`Ketuk ${idx + 1}: aksen ${
                     lvl === 'strong' ? 'kuat' : lvl === 'medium' ? 'sedang' : 'lemah'
@@ -352,7 +352,7 @@ export function ManualBiramaPopover({
           <span>Sesuaikan otomatis jumlah kolom ketukan pada gatra yang terpengaruh</span>
         </label>
 
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C]">
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E6EE] dark:border-[#1f355e]">
           <div>
             {scope !== 'score' && hasOverride && onClearOverride && (
               <button
@@ -361,7 +361,7 @@ export function ManualBiramaPopover({
                   onClearOverride();
                   onClose();
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] text-[#DC2626] hover:bg-[#DC2626]/10"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] text-[#DC2626] hover:bg-[#DC2626]/10"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Ikut Induk</span>
@@ -372,13 +372,13 @@ export function ManualBiramaPopover({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+              className="px-3.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+              className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
             >
               Terapkan Birama
             </button>

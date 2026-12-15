@@ -30,7 +30,7 @@ import {
   TuningMap,
 } from './model/types';
 import { createEmptyGatra, DEFAULT_ENGRAVING_RULES, genId, getEffectiveSistemNada } from './model/migration';
-import { isBlendNotation } from './model/notationContext';
+import { isBlendNotation, resolveNotationContext } from './model/notationContext';
 import { createBlankScore } from './model/presets';
 import {
   calcFitPageZoom,
@@ -300,6 +300,9 @@ export default function App() {
   const [mobileToolbarVisible, setMobileToolbarVisible] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [viewMode, setViewMode] = useState<CanvasViewMode>('page');
+  const [creamPaper, setCreamPaper] = useState(false);
+  const [showGrid, setShowGrid] = useState(false);
+  const [showRuler, setShowRuler] = useState(false);
   const [layerFilter, setLayerFilter] = useState<'all' | LayerNumber>('all');
   const [hideEmptyTracks, setHideEmptyTracks] = useState(false);
   const [customPartOrder, setCustomPartOrder] = useState<InstrumentType[]>(DEFAULT_PART_ORDER);
@@ -2146,13 +2149,13 @@ export default function App() {
 
   if (!authInitialized) {
     return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8] px-4">
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#e6ebf4] dark:bg-[#050a14] text-[#0f172a] dark:text-[#f1f5fb] px-4">
         <img
           src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
           alt="Laras Etam"
-          className="h-16 w-auto object-contain animate-pulse drop-shadow-[0_4px_10px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]"
+          className="h-16 w-auto object-contain animate-pulse drop-shadow-[0_4px_10px_rgba(5,10,20,0.25)]"
         />
-        <p className="text-xs font-medium text-[#526075] dark:text-[#AEA598]">
+        <p className="text-xs font-medium text-[#475569] dark:text-[#9eb0ce]">
           Memuat sesi studio Laras Etam...
         </p>
       </div>
@@ -2162,22 +2165,22 @@ export default function App() {
   if (!isSessionAuthorized && !user) {
     if (unauthView === 'about' || unauthView === 'fonttest') {
       return (
-        <div className="min-h-[100dvh] flex flex-col bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8] pt-safe pb-safe px-safe">
-          <header className="h-14 px-4 sm:px-6 border-b border-[#E2E6EE] dark:border-[#322D27] bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur flex items-center justify-between gap-3 shrink-0">
+        <div className="min-h-[100dvh] flex flex-col bg-[#e6ebf4] dark:bg-[#050a14] text-[#0f172a] dark:text-[#f1f5fb] pt-safe pb-safe px-safe">
+          <header className="h-14 px-4 sm:px-6 border-b border-[#cbd5e6] dark:border-[#1f355e] batik-header-strip backdrop-blur flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5">
               <img
                 src={`${import.meta.env.BASE_URL}images/laras-etam-logo.png`}
                 alt="Laras Etam"
-                className="h-8 w-auto object-contain drop-shadow-[0_1px_4px_rgba(24,21,18,0.14)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+                className="h-8 w-auto object-contain drop-shadow-[0_1px_4px_rgba(5,10,20,0.25)]"
               />
-              <span className="font-display font-bold text-base text-[#18181B] dark:text-[#E2A875]">
+              <span className="font-display font-bold text-base text-[#8f6505] dark:text-[#f3d06b]">
                 Laras Etam — Tentang &amp; Kredit
               </span>
             </div>
             <button
               type="button"
               onClick={() => setUnauthView('login')}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] text-xs font-semibold"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#d4af37] to-[#b58d22] text-[#050a14] text-xs font-bold"
             >
               Kembali ke Masuk
             </button>
@@ -2193,7 +2196,7 @@ export default function App() {
               onBack={() => setUnauthView('about')}
             />
           )}
-          <footer className="border-t border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-4 py-2.5 text-[11px] text-[#526075] dark:text-[#AEA598] text-center shrink-0">
+          <footer className="border-t border-[#cbd5e6] dark:border-[#1f355e] bg-white dark:bg-[#091224] px-4 py-2.5 text-[11px] text-[#475569] dark:text-[#9eb0ce] text-center shrink-0">
             {KRIDHAMARDAWA_CREDIT} · Dikembangkan oleh PrangArt Lab + Tajau Cultural Archives
           </footer>
         </div>
@@ -2596,7 +2599,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#F5F7FA] dark:bg-[#11100E] text-[#0F172A] dark:text-[#F3EFE8]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#e6ebf4] dark:bg-[#050a14] text-[#0f172a] dark:text-[#f1f5fb]">
       {/* Aturan @page dinamis untuk Cetak / PDF */}
       <style media="print">{printPageCssRule}</style>
 
@@ -2692,10 +2695,10 @@ export default function App() {
           aria-live="polite"
           className={`no-print fixed top-16 right-4 z-50 max-w-sm rounded-lg border px-4 py-3 shadow-lg flex items-start gap-2.5 text-xs ${
             toast.type === 'error'
-              ? 'bg-white dark:bg-[#1E1A16] border-[#DC2626] text-[#DC2626] dark:text-[#F08A80]'
+              ? 'bg-white dark:bg-[#0f1c36] border-[#DC2626] text-[#DC2626] dark:text-[#F08A80]'
               : toast.type === 'warning'
-              ? 'bg-white dark:bg-[#1E1A16] border-[#B45309] text-[#B45309] dark:text-[#F0C070]'
-              : 'bg-white dark:bg-[#1E1A16] border-[#15803D] text-[#0F172A] dark:text-[#F3EFE8]'
+              ? 'bg-white dark:bg-[#0f1c36] border-[#d4af37] text-[#b48612] dark:text-[#f3d06b]'
+              : 'bg-white dark:bg-[#0f1c36] border-[#d4af37]/50 text-[#0f172a] dark:text-[#f1f5fb]'
           }`}
         >
           {toast.type === 'error' ? (
@@ -2817,7 +2820,7 @@ export default function App() {
         <>
           {/* Multi-Document Tabs Bar (gaya workstation desktop) */}
           {!focusMode && !readOnlyShare && (
-            <div className="no-print bg-[#EEF1F6] dark:bg-[#1E1A16] border-b border-[#E2E6EE] dark:border-[#3A342C] px-3 md:px-5 flex items-center gap-1 overflow-x-auto h-8 shrink-0 text-[11px]">
+            <div className="no-print bg-[#dde4f0] dark:bg-[#091224] border-b border-[#cbd5e6] dark:border-[#1f355e] px-3 md:px-5 flex items-center gap-1 overflow-x-auto h-8 shrink-0 text-[11px]">
               {openTabs.map((tabScore) => {
                 const active = tabScore.id === score.id;
                 return (
@@ -2825,8 +2828,8 @@ export default function App() {
                     key={tabScore.id}
                     className={`inline-flex items-center gap-1.5 px-2.5 h-6 rounded-t border-t border-x shrink-0 transition-colors ${
                       active
-                        ? 'bg-[#EEF1F6] dark:bg-[#27221C] border-[#E2E6EE] dark:border-[#3A342C] font-semibold text-[#18181B] dark:text-[#E2A875]'
-                        : 'border-transparent text-[#526075] dark:text-[#B5AB9C] hover:bg-white/50 dark:hover:bg-[#27221C]/50'
+                        ? 'bg-white dark:bg-[#0f1c36] border-[#cbd5e6] dark:border-[#1f355e] font-semibold text-[#8f6505] dark:text-[#f3d06b]'
+                        : 'border-transparent text-[#475569] dark:text-[#9eb0ce] hover:bg-white/60 dark:hover:bg-[#17294d]'
                     }`}
                   >
                     <button
@@ -2867,7 +2870,7 @@ export default function App() {
                 type="button"
                 onClick={() => setShowQuickStart(true)}
                 title={`Buat partitur baru (${formatShortcutForOS('Ctrl+N')})`}
-                className="px-2 h-6 inline-flex items-center gap-1 rounded hover:bg-white/60 dark:hover:bg-[#27221C] text-[#526075] dark:text-[#B5AB9C] shrink-0"
+                className="px-2 h-6 inline-flex items-center gap-1 rounded hover:bg-white/60 dark:hover:bg-[#17294d] text-[#475569] dark:text-[#9eb0ce] shrink-0"
               >
                 <span>+ Baru</span>
               </button>
@@ -2965,6 +2968,16 @@ export default function App() {
               onToggleWebMidi={() => void handleToggleWebMidi()}
               onInsertGatraAfter={() => dispatch({ type: 'INSERT_GATRA_AFTER' })}
               onInsertGatraBefore={() => dispatch({ type: 'INSERT_GATRA_BEFORE' })}
+              onRemoveGatra={() =>
+                dispatch({
+                  type: 'REMOVE_GATRA',
+                  bagianIdx: activeCell.bagianIdx,
+                  instrumenIdx: activeCell.instrumenIdx,
+                  gatraIdx: activeCell.gatraIdx,
+                })
+              }
+              onDeleteSelection={() => dispatch({ type: 'DELETE_SELECTION' })}
+              onSelectAll={() => dispatch({ type: 'SELECT_ALL_TRACK' })}
               onDuplicateGatra={() => dispatch({ type: 'DUPLICATE_GATRA' })}
               onToggleBreak={(kind) =>
                 dispatch({
@@ -3064,12 +3077,83 @@ export default function App() {
                 })
               }
               onExportNeutralAngkaJson={() => downloadNeutralAngkaJson(score)}
+              onOpenLocalFile={() => void handleOpenFromComputer()}
+              onSaveLocalFile={() => void handleSaveToComputer(false)}
+              onSaveLocalFileAs={() => void handleSaveToComputer(true)}
+              onOpenHeaderModal={() => setShowHeaderModal(true)}
+              onPrintPdf={() => {
+                if (!hasValidationErrors) window.print();
+              }}
+              onExportPng={() => {
+                const cnt = downloadScorePngPages(score);
+                rawDispatch({
+                  type: 'SET_TOAST',
+                  toast: { type: 'info', message: `${cnt} berkas PNG halaman diunduh.` },
+                });
+              }}
+              onExportMusicXml={() => {
+                downloadScoreMusicXml(score, tuning);
+                rawDispatch({
+                  type: 'SET_TOAST',
+                  toast: { type: 'info', message: 'Berkas MusicXML (.musicxml) berhasil diunduh.' },
+                });
+              }}
+              onExportWav={(sr) => void handleExportWav(sr)}
+              onExportMidi={() => downloadScoreMidi(score, tuning)}
+              onOpenAbout={() => setCurrentPage('about')}
+              onChangeLaras={(laras) => handleRequestLarasChange(laras)}
+              onInsertNote={(deg: 1 | 2 | 3 | 4 | 5 | 6 | 7, oct: -2 | -1 | 0 | 1 | 2 = 0) => {
+                previewInsertedNote(deg, oct);
+                dispatch({ type: 'INSERT_NOTE', derajat: deg, oktaf: oct });
+              }}
+              onInsertSela={() => dispatch({ type: 'INSERT_SELA' })}
+              onInsertPerpanjangan={() => dispatch({ type: 'INSERT_PERPANJANGAN' })}
+              onToggleModifier={(mod: string) =>
+                dispatch({ type: 'TOGGLE_MODIFIER_ON_ACTIVE_OR_PENDING', mod })
+              }
+              onToggleKromatik={(kind: 'naik' | 'turun') =>
+                dispatch({ type: 'TOGGLE_KROMATIK', mode: kind })
+              }
+              onTogglePenanda={(kode) => dispatch({ type: 'INSERT_PENANDA', kode })}
+              onCycleBarline={() => {
+                const gtr =
+                  score.bagian[activeCell.bagianIdx]?.instrumen[activeCell.instrumenIdx]?.gatra[
+                    activeCell.gatraIdx
+                  ];
+                const order = ['tunggal', 'ganda', 'ulang_buka', 'ulang_tutup'] as const;
+                const curIdx = order.indexOf((gtr?.garisBirama ?? 'tunggal') as (typeof order)[number]);
+                const next = order[(curIdx + 1) % order.length];
+                dispatch({
+                  type: 'SET_GATRA_BARLINE',
+                  bagianIdx: activeCell.bagianIdx,
+                  instrumenIdx: activeCell.instrumenIdx,
+                  gatraIdx: activeCell.gatraIdx,
+                  garisBirama: next,
+                });
+              }}
+              onSaveSnapshot={() =>
+                handleSaveSnapshot(`Versi ${new Date().toLocaleTimeString('id-ID')}`)
+              }
+              onOpenSnapshots={() => {
+                setInspectorTab('tinjau');
+                if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                  setMobileDrawer('inspector');
+                } else {
+                  setInspectorOpen(true);
+                }
+              }}
+              creamPaper={creamPaper}
+              onToggleCreamPaper={() => setCreamPaper((v) => !v)}
+              showGrid={showGrid}
+              onToggleShowGrid={() => setShowGrid((v) => !v)}
+              showRuler={showRuler}
+              onToggleShowRuler={() => setShowRuler((v) => !v)}
             />
           )}
 
           {/* Banner Mode Baca-Saja Tautan Bersama */}
           {readOnlyShare && (
-            <div className="no-print px-4 py-2 bg-[#18181B]/10 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between gap-3 text-xs">
+            <div className="no-print px-4 py-2 bg-[#d4af37]/15 border-b border-[#cbd5e6] dark:border-[#1f355e] flex items-center justify-between gap-3 text-xs">
               <span>
                 Anda membuka tautan partitur <strong>baca-saja</strong>. Putar audio tersedia atau
                 salin ke proyek Anda untuk menyunting.
@@ -3087,7 +3171,7 @@ export default function App() {
                   setReadOnlyShare(false);
                   rawDispatch({ type: 'LOAD_SCORE', score: cloned });
                 }}
-                className="px-3 py-1 rounded bg-[#18181B] text-white font-semibold shrink-0"
+                className="px-3 py-1 rounded bg-[#d4af37] text-[#050a14] font-bold shrink-0"
               >
                 Salin ke Proyek Saya
               </button>
@@ -3096,12 +3180,12 @@ export default function App() {
 
           {/* Banner Keluar Mode Fokus */}
           {focusMode && (
-            <div className="no-print px-4 py-1.5 bg-[#1A1815] text-[#F3EFE8] flex items-center justify-between text-xs border-b border-[#322D27]">
+            <div className="no-print px-4 py-1.5 bg-[#091224] text-[#f1f5fb] flex items-center justify-between text-xs border-b border-[#1f355e]">
               <span>Mode Fokus Layar Penuh (tekan F11 untuk keluar)</span>
               <button
                 type="button"
                 onClick={() => setFocusMode(false)}
-                className="px-2.5 py-0.5 rounded bg-[#E2A875] text-[#11100E] font-semibold"
+                className="px-2.5 py-0.5 rounded bg-[#d4af37] text-[#050a14] font-bold"
               >
                 Keluar Fokus
               </button>
@@ -3114,7 +3198,7 @@ export default function App() {
               new Set(score.bagian.flatMap((b) => b.instrumen.map((i) => i.jenis)))
             );
             return (
-              <div className="no-print px-4 py-1.5 bg-white dark:bg-[#1E1A16] border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between flex-wrap gap-2 text-xs">
+              <div className="no-print px-4 py-1.5 bg-white dark:bg-[#091224] border-b border-[#cbd5e6] dark:border-[#1f355e] flex items-center justify-between flex-wrap gap-2 text-xs">
                 <div className="flex items-center gap-1.5 overflow-x-auto">
                   <span className="font-semibold shrink-0 mr-1">Dynamic Parts:</span>
                   <button
@@ -3122,8 +3206,8 @@ export default function App() {
                     onClick={() => setExtractInstrument('all')}
                     className={`px-2 py-0.5 rounded border whitespace-nowrap ${
                       extractInstrument === 'all'
-                        ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                        : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+                        ? 'bg-[#b48612] text-white border-[#b48612] dark:bg-[#d4af37] dark:text-[#050a14] dark:border-[#d4af37]'
+                        : 'border-[#cbd5e6] dark:border-[#1f355e] hover:border-[#d4af37]'
                     }`}
                   >
                     Semua Instrumen
@@ -3135,8 +3219,8 @@ export default function App() {
                       onClick={() => setExtractInstrument(ins)}
                       className={`px-2 py-0.5 rounded border whitespace-nowrap ${
                         extractInstrument === ins
-                          ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#15120F]'
-                          : 'border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]'
+                          ? 'bg-[#b48612] text-white border-[#b48612] dark:bg-[#d4af37] dark:text-[#050a14] dark:border-[#d4af37]'
+                          : 'border-[#cbd5e6] dark:border-[#1f355e] hover:border-[#d4af37]'
                       }`}
                     >
                       {INSTRUMENT_LABELS[ins]}
@@ -3145,7 +3229,7 @@ export default function App() {
                 </div>
                 {extractInstrument === 'all' && (
                   <div className="flex items-center gap-1.5 overflow-x-auto">
-                    <span className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">Urutan Tampil:</span>
+                    <span className="text-[11px] text-[#475569] dark:text-[#9eb0ce]">Urutan Tampil:</span>
                     {customPartOrder.map((ins, idx) => (
                       <button
                         key={ins}
@@ -3161,7 +3245,7 @@ export default function App() {
                             return next;
                           });
                         }}
-                        className="px-2 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] text-[11px] hover:border-[#18181B] whitespace-nowrap"
+                        className="px-2 py-0.5 rounded border border-[#cbd5e6] dark:border-[#1f355e] text-[11px] hover:border-[#d4af37] whitespace-nowrap"
                       >
                         {idx > 0 ? '← ' : ''}
                         {INSTRUMENT_LABELS[ins]}
@@ -3187,7 +3271,7 @@ export default function App() {
 
             <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
               {validationIssues.length > 0 && !focusMode && (
-                <div className="no-print bg-[#B45309]/10 border-b border-[#E2E6EE] dark:border-[#322D27] px-4 py-1.5 flex items-center gap-3 overflow-x-auto shrink-0">
+                <div className="no-print bg-[#d4af37]/10 border-b border-[#cbd5e6] dark:border-[#1f355e] px-4 py-1.5 flex items-center gap-3 overflow-x-auto shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -3197,7 +3281,7 @@ export default function App() {
                         setMobileDrawer('inspector');
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309] dark:text-[#E8C170] shrink-0"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8f6505] dark:text-[#f3d06b] shrink-0"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>Validasi ({validationIssues.length}):</span>
@@ -3213,7 +3297,7 @@ export default function App() {
                         className={`text-xs px-2 py-0.5 rounded border whitespace-nowrap shrink-0 ${
                           issue.tingkat === 'galat'
                             ? 'border-[#DC2626]/50 bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
-                            : 'border-[#B45309]/40 bg-white/80 dark:bg-[#1E1A16] text-[#B45309] dark:text-[#F0C070]'
+                            : 'border-[#d4af37]/40 bg-white/80 dark:bg-[#0f1c36] text-[#8f6505] dark:text-[#f3d06b]'
                         }`}
                       >
                         {issue.pesan}
@@ -3236,6 +3320,9 @@ export default function App() {
                 playingAddress={playingAddress}
                 zoomPercent={zoomPercent}
                 viewMode={viewMode}
+                creamPaper={creamPaper}
+                showGrid={showGrid}
+                showRuler={showRuler}
                 extractInstrumentFilter={extractInstrument}
                 useNativeFont={useNativeFont}
                 enableSs01={prefs.aktifkanSs01}
@@ -3424,7 +3511,7 @@ export default function App() {
                 onClick={() => setMobileDrawer('none')}
                 className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
               />
-              <div className="relative z-10 w-[min(90vw,360px)] h-full bg-white dark:bg-[#1A1815] shadow-2xl pt-safe pb-safe flex flex-col">
+              <div className="relative z-10 w-[min(90vw,360px)] h-full bg-white dark:bg-[#091224] shadow-2xl pt-safe pb-safe flex flex-col">
                 {mobileDrawer === 'palette' ? (
                   <PaletteSidebar
                     {...paletteSharedProps}
@@ -3444,8 +3531,13 @@ export default function App() {
             </div>
           )}
 
-          {showVirtualKeyboard && !focusMode && !readOnlyShare && (
+          {!focusMode && !readOnlyShare && (
             <FloatingPapanNada
+              isOpen={showVirtualKeyboard}
+              onOpen={() => updateFloatingPadState({ isOpen: true })}
+              onOpenFullPalette={() =>
+                setMobileDrawer((prev) => (prev === 'palette' ? 'none' : 'palette'))
+              }
               laras={score.laras}
               sistemNada={getEffectiveSistemNada(score, activeCell.bagianIdx)}
               modeInput={activeInputMode}
@@ -3593,7 +3685,7 @@ export default function App() {
 
       {/* Footer credit Kridhamardawa & PrangArt Lab + Tajau Cultural Archives pada desktop non-editor */}
       {currentPage !== 'editor' && (
-        <footer className="no-print hidden md:block border-t border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] px-4 py-3 text-[11px] text-[#526075] dark:text-[#AEA598] text-center shrink-0">
+        <footer className="no-print hidden md:block border-t border-[#cbd5e6] dark:border-[#1f355e] bg-white dark:bg-[#091224] px-4 py-3 text-[11px] text-[#475569] dark:text-[#9eb0ce] text-center shrink-0">
           {KRIDHAMARDAWA_CREDIT} · Dikembangkan oleh PrangArt Lab + Tajau Cultural Archives
         </footer>
       )}
@@ -3602,7 +3694,7 @@ export default function App() {
       {currentPage !== 'editor' && (
         <nav
           aria-label="Navigasi Cepat Ponsel"
-          className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur-md border-t border-[#E2E6EE] dark:border-[#322D27]"
+          className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe bg-white/95 dark:bg-[#091224]/95 backdrop-blur-md border-t border-[#cbd5e6] dark:border-[#1f355e]"
         >
           <div className="grid grid-cols-4 h-14">
             {(
@@ -3628,8 +3720,8 @@ export default function App() {
                   }}
                   className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[10px] transition-colors ${
                     active
-                      ? 'text-[#0F172A] dark:text-[#E2A875] font-semibold'
-                      : 'text-[#526075] dark:text-[#AEA598] font-medium'
+                      ? 'text-[#8f6505] dark:text-[#f3d06b] font-semibold'
+                      : 'text-[#475569] dark:text-[#9eb0ce] font-medium'
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -4241,6 +4333,7 @@ export default function App() {
         <MobileSelectionToolbar
           visible={mobileToolbarVisible}
           selectionCount={selectionCount}
+          unitLabel={resolveNotationContext(score, activeCell.bagianIdx).terms.unitSingular}
           onCopy={() => {
             dispatch({ type: 'COPY_SELECTION' });
             dispatch({
@@ -4268,6 +4361,15 @@ export default function App() {
               type: 'SET_TOAST',
               toast: { type: 'info', message: 'Isi sel terpilih dihapus' },
             });
+          }}
+          onRemoveGatra={() => {
+            dispatch({
+              type: 'REMOVE_GATRA',
+              bagianIdx: activeCell.bagianIdx,
+              instrumenIdx: activeCell.instrumenIdx,
+              gatraIdx: activeCell.gatraIdx,
+            });
+            setMobileToolbarVisible(false);
           }}
           onSelectAll={() => {
             dispatch({ type: 'SELECT_ALL_TRACK' });
@@ -4301,6 +4403,14 @@ export default function App() {
               },
             });
             setMobileToolbarVisible(true);
+          }}
+          onOpenPalette={() => {
+            setMobileToolbarVisible(false);
+            if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+              setMobileDrawer('palette');
+            } else {
+              setPaletteCollapsed(false);
+            }
           }}
           onClose={() => setMobileToolbarVisible(false)}
         />

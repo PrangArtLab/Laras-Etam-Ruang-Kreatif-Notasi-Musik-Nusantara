@@ -78,21 +78,21 @@ export function AccountView({
   if (!user && offlineSessionEmail && !isOnline) {
     return (
       <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-3xl w-full mx-auto space-y-5 text-xs px-safe">
-        <div className="rounded-2xl border border-[#B45309]/40 bg-white dark:bg-[#1E1A16] p-6 space-y-3">
-          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+        <div className="rounded-2xl border border-[#B45309]/40 bg-white dark:bg-[#091224] p-6 space-y-3">
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#f1f5fb]">
             Sesi Luring Aktif
           </h1>
-          <p className="text-[#526075] dark:text-[#B5AB9C]">
+          <p className="text-[#526075] dark:text-[#9eb0ce]">
             Masuk sebagai <strong>{offlineSessionName || offlineSessionEmail}</strong> ({offlineSessionEmail}).
           </p>
-          <p className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+          <p className="text-[11px] text-[#526075] dark:text-[#9eb0ce]">
             Perangkat sedang luring. {localProjectCount} partitur tersimpan aman di penyimpanan lokal perangkat dan siap diekspor sebagai arsip JSON kapan saja.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <button
               type="button"
               onClick={() => void handleExportLocalArchive()}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] font-semibold"
             >
               <Download className="w-4 h-4" />
               <span>Unduh Arsip Lokal (.json)</span>
@@ -114,9 +114,9 @@ export function AccountView({
   if (!user && !offlineSessionEmail) {
     return (
       <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-3xl w-full mx-auto text-xs px-safe">
-        <div className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-6 space-y-2">
+        <div className="rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-6 space-y-2">
           <h1 className="font-display text-xl font-bold">Profil &amp; Arsip Akun</h1>
-          <p className="text-[#526075] dark:text-[#AEA598]">
+          <p className="text-[#526075] dark:text-[#9eb0ce]">
             Silakan masuk terlebih dahulu untuk melihat informasi akun dan mengunduh arsip data Anda.
           </p>
         </div>
@@ -132,17 +132,17 @@ export function AccountView({
     <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-3xl w-full mx-auto space-y-6 text-xs px-safe">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#f1f5fb]">
             Profil &amp; Arsip Akun
           </h1>
-          <p className="text-[#526075] dark:text-[#AEA598]">
+          <p className="text-[#526075] dark:text-[#9eb0ce]">
             {effectiveDisplayName} · {effectiveEmail}
           </p>
         </div>
         <button
           type="button"
           onClick={() => void logoutUser()}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#DC2626] text-[#DC2626] dark:text-[#F08A80] font-semibold"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#DC2626] text-[#DC2626] dark:text-[#F08A80] font-semibold"
         >
           <LogOut className="w-4 h-4" />
           <span>Keluar</span>
@@ -200,7 +200,7 @@ export function AccountView({
               Akun Terverifikasi · {localProjectCount} partitur tersimpan luring di perangkat
             </span>
           </div>
-          <span className="text-[11px] text-[#526075] dark:text-[#AEA598]">
+          <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce]">
             Autentikasi saja · Nol kuota basis data server
           </span>
         </div>
@@ -223,15 +223,15 @@ export function AccountView({
       )}
 
       {/* Portabilitas Data UU PDP */}
-      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
+      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 space-y-3">
         <h2 className="font-semibold text-sm">Ekspor Seluruh Data Lokal (UU PDP)</h2>
-        <p className="text-[#526075] dark:text-[#AEA598]">
+        <p className="text-[#526075] dark:text-[#9eb0ce]">
           Unduh salinan JSON seluruh partitur, pengaturan, dan profil perangkat embat yang tersimpan di perangkat Anda.
         </p>
         <button
           type="button"
           onClick={() => void handleExportLocalArchive()}
-          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold"
+          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] hover:border-[#18181B] dark:hover:border-[#d4af37] font-semibold"
         >
           <Download className="w-4 h-4" />
           <span>Unduh Arsip Lengkap (.json)</span>
@@ -240,7 +240,7 @@ export function AccountView({
 
       {/* Ubah Kata Sandi (khusus akun email/password) */}
       {user && usesPassword && (
-        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 space-y-3">
+        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 space-y-3">
           <h2 className="font-semibold text-sm flex items-center gap-1.5">
             <KeyRound className="w-4 h-4" />
             <span>Ubah Kata Sandi</span>
@@ -251,14 +251,14 @@ export function AccountView({
               value={currPass}
               onChange={(e) => setCurrPass(e.target.value)}
               placeholder="Kata sandi saat ini"
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
             <input
               type="password"
               value={newPass}
               onChange={(e) => setNewPass(e.target.value)}
               placeholder="Kata sandi baru (min. 8 karakter)"
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </div>
           <button
@@ -278,7 +278,7 @@ export function AccountView({
                 }
               })();
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Simpan Kata Sandi Baru
           </button>
@@ -286,12 +286,12 @@ export function AccountView({
       )}
 
       {/* Hapus Akun Permanen */}
-      <section className="rounded-2xl border border-[#DC2626]/40 bg-white dark:bg-[#1A1815] p-5 space-y-3">
+      <section className="rounded-2xl border border-[#DC2626]/40 bg-white dark:bg-[#091224] p-5 space-y-3">
         <div className="flex items-center gap-2 font-semibold text-sm text-[#DC2626] dark:text-[#F08A80]">
           <AlertTriangle className="w-4 h-4" />
           <span>Hapus Akun &amp; Bersihkan Data Lokal</span>
         </div>
-        <p className="text-[#526075] dark:text-[#AEA598]">
+        <p className="text-[#526075] dark:text-[#9eb0ce]">
           Tindakan ini menghapus akun autentikasi Anda dan membersihkan data lokal di peramban ini (pastikan Anda sudah mengunduh arsip JSON jika masih memerlukan salinan partitur Anda). Ketik{' '}
           <strong>HAPUS</strong> untuk mengonfirmasi.
         </p>
@@ -301,7 +301,7 @@ export function AccountView({
             value={deleteWord}
             onChange={(e) => setDeleteWord(e.target.value)}
             placeholder='Ketik "HAPUS"'
-            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           />
           {usesPassword && (
             <input
@@ -309,7 +309,7 @@ export function AccountView({
               value={deletePass}
               onChange={(e) => setDeletePass(e.target.value)}
               placeholder="Kata sandi akun"
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           )}
           <button

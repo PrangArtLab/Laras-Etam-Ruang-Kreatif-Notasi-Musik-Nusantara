@@ -26,16 +26,16 @@ export function SettingsView({
   return (
     <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-4xl w-full mx-auto space-y-6 text-xs px-safe">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+        <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#f1f5fb]">
           Pengaturan Studio
         </h1>
-        <p className="text-[#526075] dark:text-[#AEA598]">
+        <p className="text-[#526075] dark:text-[#9eb0ce]">
           Sesuaikan tampilan editor, perilaku bawaan partitur baru, serta ukuran kertas dan tata letak ukiran.
         </p>
       </div>
 
       {/* Preferensi Umum & Editor */}
-      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
         <label className="space-y-1.5 block">
           <span className="font-medium">Tema Tampilan</span>
           <select
@@ -44,7 +44,7 @@ export function SettingsView({
               if (!e.target.value) return;
               onUpdatePrefs({ tema: e.target.value as 'light' | 'dark' });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="light">Terang (Studio Modern Netral)</option>
@@ -62,7 +62,7 @@ export function SettingsView({
                 saatMulai: e.target.value as EditorPreferences['saatMulai'],
               });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="beranda">Selalu Tampilkan Beranda</option>
@@ -79,7 +79,7 @@ export function SettingsView({
               if (!e.target.value) return;
               onUpdatePrefs({ notasiDefault: e.target.value as NotationMode });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="kepatihan">Notasi Kepatihan</option>
@@ -99,7 +99,7 @@ export function SettingsView({
                 if (!e.target.value) return;
                 onUpdatePrefs({ larasDefault: e.target.value as Laras });
               }}
-              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+              className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               <option value="pelog">Pélog</option>
@@ -112,7 +112,7 @@ export function SettingsView({
                   if (!e.target.value) return;
                   onUpdatePrefs({ pathetDefault: e.target.value as Pathet });
                 }}
-                className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+                className="min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
               >
                 <option value="">Tidak memilih</option>
                 <option value="nem">Nĕm</option>
@@ -135,7 +135,7 @@ export function SettingsView({
                 modeInputDurasi: e.target.value as EditorPreferences['modeInputDurasi'],
               });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="durasiSebelumNada">Durasi sebelum nada (J/K/L lalu nada)</option>
@@ -151,7 +151,7 @@ export function SettingsView({
               if (!e.target.value) return;
               onUpdatePrefs({ deskTexture: e.target.value as DeskTexture });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="klasik">Klasik</option>
@@ -169,7 +169,7 @@ export function SettingsView({
               if (!e.target.value) return;
               onUpdateScoreLayout({ kertas: e.target.value as Score['kertas'] });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             {PAPER_OPTIONS.map((p) => (
@@ -188,7 +188,7 @@ export function SettingsView({
               if (!e.target.value) return;
               onUpdatePrefs({ kertasDefault: e.target.value as Score['kertas'] });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             {PAPER_OPTIONS.map((p) => (
@@ -207,7 +207,7 @@ export function SettingsView({
               if (!e.target.value) return;
               onUpdatePrefs({ kualitasAudio: e.target.value as EditorPreferences['kualitasAudio'] });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="standar">Standar</option>
@@ -225,7 +225,7 @@ export function SettingsView({
                 posisiGarisDurasi: e.target.value as 'bawah' | 'atas',
               });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="bawah">Di Bawah Angka (Indonesia Standar)</option>
@@ -243,7 +243,7 @@ export function SettingsView({
                 gayaOktaf: e.target.value as 'titik' | 'garis',
               });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="titik">Titik di Atas / Bawah (•)</option>
@@ -261,7 +261,7 @@ export function SettingsView({
                 ukuranHurufNotasi: e.target.value as 'kecil' | 'sedang' | 'besar',
               });
             }}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]"
+            className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             <option value="kecil">Kecil (Padat)</option>
@@ -270,7 +270,7 @@ export function SettingsView({
           </select>
         </label>
 
-        <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[#E2E6EE] dark:border-[#322D27]">
+        <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[#E2E6EE] dark:border-[#1f355e]">
           <label className="flex items-center gap-2.5 min-h-[38px]">
             <input
               type="checkbox"
@@ -307,12 +307,12 @@ export function SettingsView({
       </section>
 
       {onOpenAbout && (
-        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#f1f5fb]">
               Tentang Aplikasi &amp; Privasi
             </h2>
-            <p className="text-[#526075] dark:text-[#AEA598]">
+            <p className="text-[#526075] dark:text-[#9eb0ce]">
               Lihat informasi privasi, penyimpanan luring otomatis di perangkat, dan kredit Laras Etam.
             </p>
           </div>
@@ -320,7 +320,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={onOpenAbout}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90 whitespace-nowrap"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold hover:opacity-90 whitespace-nowrap"
             >
               Tentang &amp; Privasi
             </button>

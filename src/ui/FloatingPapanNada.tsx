@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Delete, GripHorizontal, RotateCcw, X } from 'lucide-react';
+import { Delete, GripHorizontal, Keyboard, PanelLeft, RotateCcw, X } from 'lucide-react';
 import { EditorPreferences, Laras, NotationMode, SistemNada } from '../model/types';
 import { FloatingPadState } from '../editor/storage';
 import {
@@ -7,13 +7,16 @@ import {
   KENDHANG_STROKES,
   KOLOTOMIK_SYMBOLS,
   PENANDA_SYMBOLS,
+  REBAB_SYMBOLS,
   VOKAL_SYMBOLS,
 } from '../notasi/kridhamardawa';
+import { KridhamardawaSvgGlyph, mapModifierToSvgGlyphKey } from '../notasi/KridhamardawaGlyph';
 import { noteToKridhamardawaChar } from '../notasi/conversion';
 
 export type FloatingLockedDuration = 'none' | 'J' | 'K' | 'L' | 'U2';
 
 interface FloatingPapanNadaProps {
+  isOpen?: boolean;
   laras: Laras;
   sistemNada?: SistemNada;
   modeInput: NotationMode;
@@ -43,19 +46,22 @@ interface FloatingPapanNadaProps {
   onRespaceReset: () => void;
   onBackspace: () => void;
   onCancelPending: () => void;
+  onOpenFullPalette?: () => void;
+  onOpen?: () => void;
   onClose: () => void;
 }
 
 const TABS: Array<{ id: FloatingPadState['tab']; label: string; fKey: string }> = [
-  { id: 'nada', label: 'Nada', fKey: 'F7' },
+  { id: 'nada', label: 'Nilai & Nada', fKey: 'F7' },
   { id: 'kolotomik', label: 'Kolotomik', fKey: 'F8' },
-  { id: 'kendhang', label: 'Kendhang', fKey: 'F9' },
+  { id: 'vokal', label: 'Artikulasi', fKey: 'F9' },
   { id: 'penanda', label: 'Penanda', fKey: 'F10' },
-  { id: 'vokal', label: 'Vokal', fKey: 'F11' },
+  { id: 'kendhang', label: 'Kendhang', fKey: 'F11' },
   { id: 'transformasi', label: 'Ubah', fKey: 'F12' },
 ];
 
 export function FloatingPapanNada({
+  isOpen = true,
   laras,
   sistemNada,
   modeInput,
@@ -85,6 +91,8 @@ export function FloatingPapanNada({
   onRespaceReset,
   onBackspace,
   onCancelPending,
+  onOpenFullPalette,
+  onOpen,
   onClose,
 }: FloatingPapanNadaProps) {
   const isAngkaMode = modeInput === 'angka';
@@ -109,15 +117,52 @@ export function FloatingPapanNada({
       setViewport({ w: window.innerWidth, h: window.innerHeight });
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
   }, []);
 
-  const isMobileDock = viewport.w < 640;
-  const clampedX = Math.max(8, Math.min(Math.max(8, viewport.w - 356), padState.x));
-  const clampedY = Math.max(56, Math.min(Math.max(56, viewport.h - 280), padState.y));
+  // Ketika diminimalkan, tampilkan FAB cepat (khususnya agar selalu mudah diakses di potret & lanskap)
+  if (!isOpen) {
+    return (
+      <div
+        id="collapsedKeypadFab"
+        className="no-print fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-20 z-30 flex items-center gap-1.5"
+      >
+        {onOpenFullPalette && (
+          <button
+            type="button"
+            onClick={onOpenFullPalette}
+            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#091224]/95 text-[#f3d06b] border border-[#d4af37]/50 shadow-lg text-xs font-semibold backdrop-blur-md active:scale-95"
+            title="Buka Palet Lengkap"
+          >
+            <PanelLeft className="w-3.5 h-3.5 text-[#d4af37]" />
+            <span>Palet</span>
+          </button>
+        )}
+        {onOpen && (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#091224]/95 text-[#f1f5fb] border border-[#d4af37]/50 shadow-lg text-xs font-semibold backdrop-blur-md hover:border-[#f3d06b] active:scale-95"
+            title="Buka Keypad Notasi Mengambang (F7-F12)"
+          >
+            <Keyboard className="w-3.5 h-3.5 text-[#d4af37]" />
+            <span>Keypad</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const isPortraitCompact = viewport.w < 768 || (viewport.w < 1024 && viewport.h > viewport.w);
+  const clampedX = Math.max(8, Math.min(Math.max(8, viewport.w - 364), padState.x));
+  const clampedY = Math.max(56, Math.min(Math.max(56, viewport.h - 300), padState.y));
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isMobileDock) return;
+    if (isPortraitCompact) return;
     dragOriginRef.current = {
       startX: e.clientX,
       startY: e.clientY,
@@ -129,12 +174,12 @@ export function FloatingPapanNada({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragOriginRef.current || isMobileDock) return;
+    if (!dragOriginRef.current || isPortraitCompact) return;
     const dx = e.clientX - dragOriginRef.current.startX;
     const dy = e.clientY - dragOriginRef.current.startY;
     onUpdatePadState({
-      x: Math.max(8, Math.min(window.innerWidth - 356, dragOriginRef.current.origX + dx)),
-      y: Math.max(56, Math.min(window.innerHeight - 280, dragOriginRef.current.origY + dy)),
+      x: Math.max(8, Math.min(window.innerWidth - 364, dragOriginRef.current.origX + dx)),
+      y: Math.max(56, Math.min(window.innerHeight - 300, dragOriginRef.current.origY + dy)),
     });
   };
 
@@ -145,11 +190,12 @@ export function FloatingPapanNada({
 
   return (
     <div
-      style={isMobileDock ? undefined : { left: clampedX, top: clampedY }}
-      className={`no-print fixed z-40 rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] shadow-2xl text-xs ${
-        isMobileDock
-          ? 'inset-x-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] max-w-md mx-auto'
-          : 'w-[348px]'
+      id="floatingKeypad"
+      style={isPortraitCompact ? undefined : { left: clampedX, top: clampedY }}
+      className={`no-print fixed z-40 rounded-2xl border border-[#cbd5e6] dark:border-[#1f355e] bg-white/95 dark:bg-[#091224]/95 backdrop-blur-md shadow-2xl text-xs ${
+        isPortraitCompact
+          ? 'inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] max-w-lg mx-auto'
+          : 'w-[356px]'
       } ${dragging ? 'select-none' : ''}`}
     >
       {/* Header Seret / Dock Sentuh */}
@@ -157,45 +203,58 @@ export function FloatingPapanNada({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        className={`px-3.5 py-2.5 bg-[#EEF1F6] dark:bg-[#25211D] rounded-t-2xl border-b border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-between ${
-          isMobileDock ? '' : 'cursor-move'
+        className={`px-3 py-2 bg-[#f3f6fb] dark:bg-[#050a14] rounded-t-2xl border-b border-[#cbd5e6] dark:border-[#1f355e] flex items-center justify-between gap-2 ${
+          isPortraitCompact ? '' : 'cursor-move touch-none'
         }`}
       >
-        <div className="flex items-center gap-1.5 font-semibold text-[#18181B] dark:text-[#E2A875]">
-          <GripHorizontal className="w-4 h-4 shrink-0" />
-          <span>Papan Nada ({isAngkaMode ? 'Not Angka' : 'Kepatihan'})</span>
+        <div className="flex items-center gap-1.5 font-semibold text-[#8f6505] dark:text-[#f3d06b] truncate">
+          <GripHorizontal className="w-4 h-4 shrink-0 text-[#b48612] dark:text-[#d4af37]" />
+          <span className="truncate">
+            Papan Nada ({isAngkaMode ? 'Not Angka' : 'Kepatihan'})
+          </span>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup papan nada mengambang"
-          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg hover:bg-black/10 dark:hover:bg-white/10"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {onOpenFullPalette && (
+            <button
+              type="button"
+              onClick={onOpenFullPalette}
+              className="lg:hidden px-2 py-1 rounded-lg bg-[#e2e8f4] dark:bg-[#0f1c36] border border-[#cbd5e6] dark:border-[#1f355e] text-[10px] font-semibold text-[#0f172a] dark:text-[#f3d06b]"
+            >
+              Palet
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup papan nada mengambang"
+            className="min-h-[30px] min-w-[30px] inline-flex items-center justify-center rounded-lg hover:bg-black/10 dark:hover:bg-white/10"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Tab F7 - F12 */}
-      <div className="px-2 pt-2 flex items-center gap-1 overflow-x-auto border-b border-[#E2E6EE] dark:border-[#322D27]">
+      <div className="px-2 pt-1.5 flex items-center gap-1 overflow-x-auto border-b border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb]/60 dark:bg-[#050a14]/50">
         {visibleTabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => onUpdatePadState({ tab: t.id })}
-            className={`px-2.5 py-1.5 rounded-t text-[11px] border-b-2 whitespace-nowrap shrink-0 ${
+            className={`px-2.5 py-1.5 rounded-t text-[11px] border-b-2 whitespace-nowrap shrink-0 transition-colors ${
               effectiveTab === t.id
-                ? 'border-[#18181B] dark:border-[#E2A875] font-semibold text-[#18181B] dark:text-[#E2A875]'
-                : 'border-transparent text-[#526075] dark:text-[#AEA598]'
+                ? 'border-[#b48612] dark:border-[#d4af37] font-semibold text-[#8f6505] dark:text-[#f3d06b] bg-white dark:bg-[#0f1c36]'
+                : 'border-transparent text-[#475569] dark:text-[#9eb0ce] hover:text-[#0f172a] dark:hover:text-[#f1f5fb]'
             }`}
           >
-            {t.label} <span className="hidden sm:inline opacity-60 text-[9px]">{t.fKey}</span>
+            {t.label} <span className="hidden sm:inline opacity-65 text-[9px]">{t.fKey}</span>
           </button>
         ))}
       </div>
 
-      <div className="p-3 space-y-2.5 max-h-[44dvh] sm:max-h-[360px] overflow-y-auto">
+      <div className="p-2.5 sm:p-3 space-y-2.5 max-h-[42dvh] sm:max-h-[360px] overflow-y-auto">
         {(pendingModifiers.length > 0 || (!isAngkaMode && (pendingPlesedan || waitingKempyung))) && (
-          <div className="flex items-center justify-between rounded-xl bg-[#18181B]/10 px-2.5 py-1.5 text-[11px] text-[#18181B] dark:text-[#E2A875]">
+          <div className="flex items-center justify-between rounded-xl bg-[#b48612]/10 dark:bg-[#d4af37]/15 border border-[#b48612]/30 dark:border-[#d4af37]/35 px-2.5 py-1.5 text-[11px] text-[#8f6505] dark:text-[#f3d06b]">
             <span>
               {!isAngkaMode && waitingKempyung ? 'Pilih nada kempyung... ' : ''}
               {!isAngkaMode && pendingPlesedan ? `Plèsèdan ${pendingPlesedan} ` : ''}
@@ -219,7 +278,7 @@ export function FloatingPapanNada({
                       : 'durasiSebelumNada'
                   )
                 }
-                className="underline text-[#18181B] dark:text-[#E2A875] font-medium"
+                className="underline text-[#8f6505] dark:text-[#f3d06b] font-medium"
               >
                 {modeInputDurasi === 'durasiSebelumNada' ? 'Mode: Durasi→Nada' : 'Mode: Nada→Durasi'}
               </button>
@@ -231,8 +290,8 @@ export function FloatingPapanNada({
                     onClick={() => onChangeLockedDuration(d)}
                     className={`min-h-[28px] px-2 py-0.5 rounded-lg border ${
                       lockedDuration === d
-                        ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] border-[#18181B] dark:border-[#E2A875] font-semibold'
-                        : 'border-[#E2E6EE] dark:border-[#322D27]'
+                        ? 'bg-[#b48612] dark:bg-[#d4af37] text-white dark:text-[#050a14] border-[#b48612] dark:border-[#d4af37] font-semibold'
+                        : 'border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36]'
                     }`}
                   >
                     {d === 'none' ? '1x' : d}
@@ -252,7 +311,7 @@ export function FloatingPapanNada({
                       type="button"
                       disabled={disabled}
                       onClick={() => onInsertNote(deg, oct)}
-                      className="min-h-[42px] sm:h-9 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] dark:hover:border-[#E2A875] active:scale-95 font-bold disabled:opacity-30 flex flex-col items-center justify-center leading-none transition-transform"
+                      className="vkey min-h-[40px] sm:h-9 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] active:scale-95 font-bold disabled:opacity-30 flex flex-col items-center justify-center leading-none transition-transform"
                     >
                       {!isAngkaMode && useNativeFont ? (
                         <span className="font-kridhamardawa text-xl leading-none">
@@ -275,14 +334,14 @@ export function FloatingPapanNada({
               <button
                 type="button"
                 onClick={onInsertSela}
-                className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
+                className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-semibold"
               >
                 {isAngkaMode ? '0 Diam' : '. Sela'}
               </button>
               <button
                 type="button"
                 onClick={onInsertPerpanjangan}
-                className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
+                className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-semibold"
               >
                 - Tarik
               </button>
@@ -291,7 +350,7 @@ export function FloatingPapanNada({
                   <button
                     type="button"
                     onClick={onToggleTitik}
-                    className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
+                    className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-semibold"
                   >
                     . Titik
                   </button>
@@ -302,7 +361,7 @@ export function FloatingPapanNada({
                 <button
                   type="button"
                   onClick={onStartKempyung}
-                  className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] font-semibold"
+                  className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-semibold"
                 >
                   / Kmpy
                 </button>
@@ -310,7 +369,7 @@ export function FloatingPapanNada({
               <button
                 type="button"
                 onClick={onBackspace}
-                className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] inline-flex items-center justify-center"
+                className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-red-500 inline-flex items-center justify-center"
                 title="Hapus"
               >
                 <Delete className="w-4 h-4" />
@@ -322,21 +381,21 @@ export function FloatingPapanNada({
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('naik')}
-                  className="min-h-[36px] py-1 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold"
+                  className="min-h-[36px] py-1 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-semibold"
                 >
                   / Naik (+½)
                 </button>
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('turun')}
-                  className="min-h-[36px] py-1 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold"
+                  className="min-h-[36px] py-1 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-semibold"
                 >
                   \ Turun (-½)
                 </button>
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('pugar')}
-                  className="min-h-[36px] py-1 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold"
+                  className="min-h-[36px] py-1 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-semibold"
                 >
                   ♮ Pugar (n)
                 </button>
@@ -353,7 +412,7 @@ export function FloatingPapanNada({
                       type="button"
                       disabled={disable4And7 && (deg === 4 || deg === 7)}
                       onClick={() => onSetPlesedan(deg)}
-                      className="min-h-[32px] py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[10px] disabled:opacity-30 flex items-center justify-center"
+                      className="min-h-[32px] py-1 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] text-[10px] disabled:opacity-30 flex items-center justify-center"
                     >
                       {useNativeFont && plesedanGlyph ? (
                         <span className="font-kridhamardawa text-sm leading-none">
@@ -372,25 +431,136 @@ export function FloatingPapanNada({
 
         {effectiveTab === 'kolotomik' && !isAngkaMode && (
           <div className="grid grid-cols-2 gap-1.5">
-            {KOLOTOMIK_SYMBOLS.map((s) => (
-              <button
-                key={s.kode}
-                type="button"
-                onClick={() => onToggleModifier(s.kode)}
-                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between gap-1"
-              >
-                <span className="truncate">{s.label}</span>
-                <span
-                  className={
-                    useNativeFont
-                      ? 'font-kridhamardawa text-base leading-none shrink-0'
-                      : 'font-mono-tabular opacity-70'
-                  }
+            {KOLOTOMIK_SYMBOLS.map((s) => {
+              const svgKey = mapModifierToSvgGlyphKey(s.kode);
+              return (
+                <button
+                  key={s.kode}
+                  type="button"
+                  onClick={() => onToggleModifier(s.kode)}
+                  className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] flex items-center justify-between gap-1.5"
                 >
-                  {s.karakterFont}
-                </span>
-              </button>
-            ))}
+                  <span className="truncate font-medium">{s.label}</span>
+                  <span className="inline-flex items-center gap-1 shrink-0 text-[#8f6505] dark:text-[#f3d06b]">
+                    {useNativeFont ? (
+                      <span className="font-kridhamardawa text-lg leading-none">
+                        {s.karakterFont}
+                      </span>
+                    ) : svgKey ? (
+                      <KridhamardawaSvgGlyph glyph={svgKey} size={15} />
+                    ) : (
+                      <span className="font-mono-tabular opacity-70">{s.karakterFont}</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                onToggleModifier('N');
+                onToggleModifier('P');
+              }}
+              className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] flex items-center justify-between gap-1.5"
+            >
+              <span className="truncate font-medium">Kempul Kenong</span>
+              <span className="text-[#8f6505] dark:text-[#f3d06b]">
+                {useNativeFont ? (
+                  <span className="font-kridhamardawa text-lg leading-none">np</span>
+                ) : (
+                  <KridhamardawaSvgGlyph glyph="kempul_kenong" size={15} />
+                )}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {effectiveTab === 'vokal' && !isAngkaMode && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-1.5">
+              {VOKAL_SYMBOLS.map((v) => {
+                const svgKey = mapModifierToSvgGlyphKey(v.kode);
+                return (
+                  <button
+                    key={v.kode}
+                    type="button"
+                    onClick={() => onToggleModifier(v.kode)}
+                    className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] flex items-center justify-between gap-1"
+                  >
+                    <span className="truncate">{v.label}</span>
+                    <span className="text-[#8f6505] dark:text-[#f3d06b] shrink-0">
+                      {useNativeFont ? (
+                        <span className="font-kridhamardawa text-lg leading-none">
+                          {v.karakterFont}
+                        </span>
+                      ) : svgKey ? (
+                        <KridhamardawaSvgGlyph glyph={svgKey} size={15} />
+                      ) : (
+                        <span className="font-mono-tabular opacity-75">{v.karakterFont}</span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="text-[10px] font-semibold text-[#475569] dark:text-[#9eb0ce] pt-1 border-t border-[#cbd5e6] dark:border-[#1f355e]">
+              Rebab (Kòsòk)
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {REBAB_SYMBOLS.map((r) => {
+                const svgKey = mapModifierToSvgGlyphKey(r.kode);
+                return (
+                  <button
+                    key={r.kode}
+                    type="button"
+                    onClick={() => onToggleModifier(r.kode)}
+                    className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] flex items-center justify-between gap-1"
+                  >
+                    <span className="truncate">{r.label}</span>
+                    <span className="text-[#8f6505] dark:text-[#f3d06b] shrink-0">
+                      {useNativeFont ? (
+                        <span className="font-kridhamardawa text-lg leading-none">
+                          {r.karakterFont}
+                        </span>
+                      ) : svgKey ? (
+                        <KridhamardawaSvgGlyph glyph={svgKey} size={15} />
+                      ) : (
+                        r.karakterFont
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {effectiveTab === 'penanda' && (
+          <div className="grid grid-cols-2 gap-1.5">
+            {PENANDA_SYMBOLS.map((p) => {
+              const svgKey = mapModifierToSvgGlyphKey(p.kode);
+              return (
+                <button
+                  key={p.kode}
+                  type="button"
+                  onClick={() => onInsertPenanda(p.kode)}
+                  className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] flex items-center justify-between gap-1"
+                >
+                  <span className="truncate">{p.label}</span>
+                  <span className="text-[#8f6505] dark:text-[#f3d06b] shrink-0">
+                    {!isAngkaMode && useNativeFont ? (
+                      <span className="font-kridhamardawa text-lg leading-none">
+                        {p.karakterFont}
+                      </span>
+                    ) : svgKey ? (
+                      <KridhamardawaSvgGlyph glyph={svgKey} size={15} />
+                    ) : (
+                      <span className="font-mono-tabular">{p.karakterFont}</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -401,63 +571,15 @@ export function FloatingPapanNada({
                 key={k.kode}
                 type="button"
                 onClick={() => onInsertKendhang(k.kode)}
-                title={k.label}
-                className="min-h-[40px] px-2 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] font-semibold flex items-center justify-between gap-1"
+                title={`${k.label} (${k.tombol})`}
+                className="min-h-[38px] px-2 py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-semibold flex items-center justify-between gap-1"
               >
-                <span className="truncate">{k.kode}</span>
+                <span className="truncate text-[11px]">{k.kode}</span>
                 {useNativeFont && (
-                  <span className="font-kridhamardawa text-base leading-none shrink-0">
+                  <span className="font-kridhamardawa text-lg leading-none text-[#8f6505] dark:text-[#f3d06b] shrink-0">
                     {k.karakterFont}
                   </span>
                 )}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {effectiveTab === 'penanda' && (
-          <div className="grid grid-cols-2 gap-1.5">
-            {PENANDA_SYMBOLS.map((p) => (
-              <button
-                key={p.kode}
-                type="button"
-                onClick={() => onInsertPenanda(p.kode)}
-                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between gap-1"
-              >
-                <span className="truncate">{p.label}</span>
-                <span
-                  className={
-                    !isAngkaMode && useNativeFont
-                      ? 'font-kridhamardawa text-base leading-none shrink-0'
-                      : 'font-mono-tabular'
-                  }
-                >
-                  {p.karakterFont}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {effectiveTab === 'vokal' && !isAngkaMode && (
-          <div className="grid grid-cols-2 gap-1.5">
-            {VOKAL_SYMBOLS.map((v) => (
-              <button
-                key={v.kode}
-                type="button"
-                onClick={() => onToggleModifier(v.kode)}
-                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] flex items-center justify-between gap-1"
-              >
-                <span className="truncate">{v.label}</span>
-                <span
-                  className={
-                    useNativeFont
-                      ? 'font-kridhamardawa text-base leading-none shrink-0'
-                      : 'font-mono-tabular opacity-70'
-                  }
-                >
-                  {v.karakterFont}
-                </span>
               </button>
             ))}
           </div>
@@ -468,42 +590,42 @@ export function FloatingPapanNada({
             <button
               type="button"
               onClick={() => onShiftActiveOctave(1)}
-              className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B]"
+              className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37]"
             >
               Oktaf +1
             </button>
             <button
               type="button"
               onClick={() => onShiftActiveOctave(-1)}
-              className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B]"
+              className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37]"
             >
               Oktaf -1
             </button>
             <button
               type="button"
               onClick={() => onTransformSelection('retrograde')}
-              className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B]"
+              className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37]"
             >
               Retrograde
             </button>
             <button
               type="button"
               onClick={() => onTransformSelection('invert')}
-              className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B]"
+              className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37]"
             >
               Inversi
             </button>
             <button
               type="button"
               onClick={onSwapLayers12}
-              className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B]"
+              className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37]"
             >
               Tukar L1↔L2
             </button>
             <button
               type="button"
               onClick={onRespaceReset}
-              className="min-h-[40px] py-1.5 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] inline-flex items-center justify-center gap-1"
+              className="min-h-[38px] py-1.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] inline-flex items-center justify-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Posisi</span>

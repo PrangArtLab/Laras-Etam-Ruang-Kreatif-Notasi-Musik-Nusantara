@@ -1,3 +1,5 @@
+import type { Laras, Pathet, SistemNada, TuningMap } from '../model/types';
+
 export type LarasMode = 'slendro' | 'pelog' | 'barat';
 
 export interface LarasPitchSpec {
@@ -6,6 +8,104 @@ export interface LarasPitchSpec {
   frekuensiHz: number;
   pendekatanBarat: string;
   deviasiCents: number;
+}
+
+export const DIATONIS_CENTS: Record<1 | 2 | 3 | 4 | 5 | 6 | 7, number> = {
+  1: 0,
+  2: 200,
+  3: 400,
+  4: 500,
+  5: 700,
+  6: 900,
+  7: 1100,
+};
+
+export const DEFAULT_TUNING: TuningMap = {
+  // Referensi cent selaras interval Gamelan Tumbuk Nem
+  slendro: {
+    1: 0,
+    2: 235,
+    3: 472,
+    5: 710,
+    6: 946,
+  },
+  pelog: {
+    1: 0,
+    2: 130,
+    3: 282,
+    4: 561,
+    5: 698,
+    6: 858,
+    7: 1032,
+  },
+  kustom: { ...DIATONIS_CENTS },
+};
+
+const SEMITONE_BASE: Record<string, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
+
+export function parseNadaDasarToHz(nadaDasar = 'C4'): number {
+  const clean = (nadaDasar || 'C4').trim();
+  const match = clean.match(/^([A-Ga-g])([#b♯♭]?)(-?\d+)?$/);
+  if (!match) {
+    return 261.6255653; // C4
+  }
+  const letter = match[1].toUpperCase();
+  const acc = match[2] ?? '';
+  const oct = match[3] !== undefined ? Number(match[3]) : 4;
+  let semi = SEMITONE_BASE[letter] ?? 0;
+  if (acc === '#' || acc === '♯') semi += 1;
+  else if (acc === 'b' || acc === '♭') semi -= 1;
+  const midi = (oct + 1) * 12 + semi;
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+export interface NoteFrequencyOptions {
+  sistemNada?: SistemNada;
+  kromatik?: 'naik' | 'turun' | 'pugar';
+  extraCents?: number;
+  octaveTranspose?: number;
+}
+
+export function getNoteFrequency(
+  derajat: 1 | 2 | 3 | 4 | 5 | 6 | 7,
+  oktaf = 0,
+  laras: Laras = 'pelog',
+  _pathet: Pathet = 'nem',
+  nadaDasar = 'C4',
+  tuning: TuningMap = DEFAULT_TUNING,
+  options: NoteFrequencyOptions = {}
+): number {
+  const baseHz = parseNadaDasarToHz(nadaDasar);
+  const sistem = options.sistemNada;
+
+  let cents = 0;
+  if (sistem === 'diatonis_umum') {
+    cents = DIATONIS_CENTS[derajat] ?? 0;
+  } else if (sistem === 'kustom') {
+    cents = tuning.kustom?.[derajat] ?? DIATONIS_CENTS[derajat] ?? 0;
+  } else if (sistem === 'slendro' || (!sistem && laras === 'slendro')) {
+    const slendroDeg: 1 | 2 | 3 | 5 | 6 =
+      derajat === 4 ? 3 : derajat === 7 ? 6 : derajat;
+    cents = tuning.slendro[slendroDeg] ?? DEFAULT_TUNING.slendro[slendroDeg];
+  } else {
+    cents = tuning.pelog[derajat] ?? DEFAULT_TUNING.pelog[derajat];
+  }
+
+  const chromaticCents =
+    options.kromatik === 'naik' ? 100 : options.kromatik === 'turun' ? -100 : 0;
+  const effectiveOctave = oktaf + (options.octaveTranspose ?? 0);
+  const totalCents =
+    cents + effectiveOctave * 1200 + chromaticCents + (options.extraCents ?? 0);
+
+  return Math.max(20, baseHz * Math.pow(2, totalCents / 1200));
 }
 
 /**

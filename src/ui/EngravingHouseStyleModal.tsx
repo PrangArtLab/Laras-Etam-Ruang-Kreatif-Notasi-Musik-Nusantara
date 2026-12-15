@@ -51,10 +51,10 @@ export function EngravingHouseStyleModal({
       aria-label="Aturan Ukiran dan House Style"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-xl rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
-        <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
+      <div className="w-full max-w-xl rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
+        <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#1f355e] pb-3">
           <h2 className="font-display text-lg font-bold flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            <Sliders className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
             <span>Aturan Ukiran (Engraving Rules) &amp; Gaya Rumah</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Tutup aturan ukiran">
@@ -71,7 +71,7 @@ export function EngravingHouseStyleModal({
               max={8}
               value={gatraPerBaris}
               onChange={(e) => setGatraPerBaris(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -83,7 +83,7 @@ export function EngravingHouseStyleModal({
                 if (!e.target.value) return;
                 setRules({ ...rules, lineHeightMode: e.target.value as EngravingRules['lineHeightMode'] });
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               <option value="otomatis">Otomatis</option>
@@ -103,7 +103,7 @@ export function EngravingHouseStyleModal({
               onChange={(e) =>
                 setRules({ ...rules, jarakAntarBarisPx: Number(e.target.value) || 14 })
               }
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -117,7 +117,7 @@ export function EngravingHouseStyleModal({
               onChange={(e) =>
                 setRules({ ...rules, jarakAntarSistemPx: Number(e.target.value) || 22 })
               }
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -129,7 +129,7 @@ export function EngravingHouseStyleModal({
                 if (!e.target.value) return;
                 setRules({ ...rules, fontJudul: e.target.value as 'serif' | 'sans' });
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               <option value="serif">Klasik Serif (Cormorant Garamond)</option>
@@ -147,7 +147,7 @@ export function EngravingHouseStyleModal({
               onChange={(e) =>
                 setRules({ ...rules, jarakMinSimbolPx: Number(e.target.value) || 6 })
               }
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -161,7 +161,7 @@ export function EngravingHouseStyleModal({
                     if (!e.target.value) return;
                     onUpdatePrefs({ posisiGarisDurasi: e.target.value as 'bawah' | 'atas' });
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   <option value="bawah">Di Bawah Nada (Standar)</option>
@@ -177,7 +177,7 @@ export function EngravingHouseStyleModal({
                     if (!e.target.value) return;
                     onUpdatePrefs({ gayaOktaf: e.target.value as 'titik' | 'garis' });
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   <option value="titik">Titik (•)</option>
@@ -195,7 +195,7 @@ export function EngravingHouseStyleModal({
                       ukuranHurufNotasi: e.target.value as 'kecil' | 'sedang' | 'besar',
                     });
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   <option value="kecil">Kecil</option>
@@ -207,7 +207,7 @@ export function EngravingHouseStyleModal({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#E2E6EE] dark:border-[#1f355e]">
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -244,11 +244,11 @@ export function EngravingHouseStyleModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C]">
+        <div className="flex items-center justify-between pt-2 border-t border-[#E2E6EE] dark:border-[#1f355e]">
           <button
             type="button"
             onClick={() => setRules(createDefaultEngravingRules())}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Bawaan</span>
@@ -257,14 +257,14 @@ export function EngravingHouseStyleModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+              className="px-3.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
             >
               Batal
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+              className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
             >
               Terapkan Gaya
             </button>

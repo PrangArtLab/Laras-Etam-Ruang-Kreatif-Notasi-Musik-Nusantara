@@ -1035,16 +1035,61 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'REMOVE_GATRA': {
       const nextScore = cloneScore(state.score);
       const ins = nextScore.bagian[action.bagianIdx]?.instrumen[action.instrumenIdx];
-      if (!ins || ins.gatra.length <= 1) return state;
+      if (!ins) return state;
+      const ctx = resolveNotationContext(nextScore, action.bagianIdx);
+      const unitWord = ctx.terms.unitPluralLower;
+      const unitSingular = ctx.terms.unitSingular.toLowerCase();
+
+      // Jika hanya tersisa 1 gatra/birama, kosongkan isinya agar minimal struktur tetap terjaga
+      if (ins.gatra.length <= 1) {
+        const g0 = ins.gatra[0];
+        if (!g0) return state;
+        g0.sel = g0.sel.map((_, idx) => createEmptyCell(idx));
+        if (g0.selKiri) {
+          g0.selKiri = g0.selKiri.map((_, idx) => createEmptyCell(idx));
+        }
+        g0.istirahatPenuh = false;
+        g0.garisBirama = undefined;
+        g0.systemBreak = false;
+        g0.pageBreak = false;
+        return {
+          ...pushHistory(state, `Kosongkan ${unitSingular}`, nextScore),
+          activeCell: {
+            bagianIdx: action.bagianIdx,
+            instrumenIdx: action.instrumenIdx,
+            gatraIdx: 0,
+            selIdx: 0,
+            barisTangan: state.activeCell.barisTangan ?? 'kanan',
+          },
+          selectionAnchor: null,
+          explicitSelection: [],
+          toast: {
+            type: 'info',
+            message: `Isi ${unitSingular} tunggal dikosongkan (minimal harus tersisa 1 ${unitSingular}).`,
+          },
+        };
+      }
+
       ins.gatra.splice(action.gatraIdx, 1);
       renumberGatras(nextScore);
-      const unitWord = resolveNotationContext(nextScore, action.bagianIdx).terms.unitPluralLower;
+      const nextGatraIdx = Math.min(
+        Math.max(0, action.gatraIdx === state.activeCell.gatraIdx ? action.gatraIdx : state.activeCell.gatraIdx),
+        ins.gatra.length - 1
+      );
       return {
         ...pushHistory(state, `Hapus ${unitWord}`, nextScore),
         activeCell: {
           ...state.activeCell,
-          gatraIdx: Math.min(state.activeCell.gatraIdx, ins.gatra.length - 1),
+          bagianIdx: action.bagianIdx,
+          instrumenIdx: action.instrumenIdx,
+          gatraIdx: nextGatraIdx,
           selIdx: 0,
+        },
+        selectionAnchor: null,
+        explicitSelection: [],
+        toast: {
+          type: 'info',
+          message: `1 ${unitSingular} berhasil dihapus.`,
         },
       };
     }

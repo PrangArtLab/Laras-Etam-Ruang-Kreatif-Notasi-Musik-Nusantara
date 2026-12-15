@@ -94,15 +94,15 @@ export function BottomTransportBar({
   );
 
   return (
-    <div className="no-print pb-safe px-safe bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur border-t border-[#E2E6EE] dark:border-[#322D27] shrink-0">
-      <div className="min-h-[58px] px-3 md:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto text-xs">
-        {/* Kontrol Putar Utama + Tombol Panel Sentuh (<lg) */}
-        <div className="flex items-center gap-1.5 shrink-0">
+    <div className="no-print pb-safe px-safe bg-white/95 dark:bg-[#091224]/95 backdrop-blur border-t border-[#cbd5e6] dark:border-[#1f355e] shrink-0">
+      <div className="min-h-[54px] px-2.5 sm:px-4 md:px-6 py-1.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs">
+        {/* Kontrol Putar Utama + Tombol Panel Sentuh (<1024px) selalu tampak di potret & lanskap */}
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap sm:flex-nowrap">
           <button
             type="button"
             onClick={onTogglePlay}
             aria-label={isPlaying ? 'Jeda pemutaran' : 'Putar partitur'}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-1.5 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold hover:opacity-90 whitespace-nowrap transition-opacity"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#b48612] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold hover:opacity-90 whitespace-nowrap transition-opacity"
           >
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
             <span>{isPlaying ? 'Jeda' : isPaused ? 'Lanjut' : 'Putar'}</span>
@@ -113,20 +113,20 @@ export function BottomTransportBar({
             onClick={onStop}
             aria-label="Hentikan pemutaran"
             title="Hentikan"
-            className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] transition-colors"
+            className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] transition-colors"
           >
-            <Square className="w-4 h-4" />
+            <Square className="w-3.5 h-3.5" />
           </button>
 
-          {/* Akses cepat panel geser & tuts sentuh (<1024px) */}
+          {/* Akses cepat palet, keypad & inspektor (<1024px) agar tidak hilang di mode potret */}
           {onOpenMobilePalette && (
             <button
               type="button"
               onClick={onOpenMobilePalette}
               aria-label="Buka Palet Notasi"
-              className="lg:hidden inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] font-medium whitespace-nowrap"
+              className="lg:hidden inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl border border-[#b48612]/40 dark:border-[#d4af37]/45 bg-[#f3f6fb] dark:bg-[#0f1c36] text-[#0f172a] dark:text-[#f3d06b] font-semibold whitespace-nowrap"
             >
-              <PanelLeft className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+              <PanelLeft className="w-3.5 h-3.5 text-[#b48612] dark:text-[#d4af37]" />
               <span>Palet</span>
             </button>
           )}
@@ -135,15 +135,15 @@ export function BottomTransportBar({
             <button
               type="button"
               onClick={onToggleVirtualKeyboard}
-              aria-label="Buka Papan Nada Sentuh"
-              className={`lg:hidden inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-xl border font-medium whitespace-nowrap ${
+              aria-label="Buka Papan Nada Mengambang"
+              className={`lg:hidden inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl border font-semibold whitespace-nowrap transition-colors ${
                 showVirtualKeyboard
-                  ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] border-[#18181B] dark:border-[#E2A875]'
-                  : 'border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D]'
+                  ? 'bg-[#b48612] dark:bg-[#d4af37] text-white dark:text-[#050a14] border-[#b48612] dark:border-[#d4af37]'
+                  : 'border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36]'
               }`}
             >
-              <Keyboard className="w-4 h-4" />
-              <span>Tuts</span>
+              <Keyboard className="w-3.5 h-3.5" />
+              <span>Keypad</span>
             </button>
           )}
 
@@ -152,16 +152,16 @@ export function BottomTransportBar({
               type="button"
               onClick={onOpenMobileInspector}
               aria-label="Buka Inspektor"
-              className="lg:hidden inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] font-medium whitespace-nowrap"
+              className="lg:hidden inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] font-medium whitespace-nowrap"
             >
-              <PanelRight className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
-              <span>Inspektor</span>
+              <PanelRight className="w-3.5 h-3.5 text-[#b48612] dark:text-[#d4af37]" />
+              <span className="hidden xs:inline sm:inline">Inspektor</span>
             </button>
           )}
 
           <div
             title={ctx.isKepatihan ? 'Bagian · Gatra · Sabetan' : 'Bagian · Birama · Ketukan'}
-            className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F5F7FA] dark:bg-[#25211D] text-[#526075] dark:text-[#AEA598] font-mono-tabular"
+            className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#f3f6fb] dark:bg-[#0f1c36] text-[#475569] dark:text-[#9eb0ce] font-mono-tabular border border-[#cbd5e6]/60 dark:border-[#1f355e]"
           >
             <span>B{posAddr.bagianIdx + 1}</span>
             <span aria-hidden="true">·</span>
@@ -177,26 +177,26 @@ export function BottomTransportBar({
           </div>
         </div>
 
-        {/* Pengatur Tempo, Birama, Ulang, Hitung Awal, Metronom */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Pengatur Tempo, Birama, Ulang, Hitung Awal, Metronom & Zoom */}
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full shrink-0">
           {onOpenBirama && score.notasi !== 'kepatihan' && (ctx.features.showBiramaBarat || ctx.isBlendScore) && (
             <button
               type="button"
               onClick={onOpenBirama}
               title="Atur Tanda Birama Manual"
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] hover:border-[#18181B] dark:hover:border-[#E2A875] font-mono-tabular whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-mono-tabular whitespace-nowrap"
             >
-              <Clock className="w-3.5 h-3.5 text-[#18181B] dark:text-[#E2A875]" />
+              <Clock className="w-3.5 h-3.5 text-[#b48612] dark:text-[#d4af37]" />
               <span>{effBirama}</span>
             </button>
           )}
 
-          <label className="inline-flex items-center gap-1.5">
-            <span className="hidden sm:inline text-[11px] text-[#526075] dark:text-[#AEA598]">
+          <label className="inline-flex items-center gap-1">
+            <span className="hidden sm:inline text-[11px] text-[#475569] dark:text-[#9eb0ce]">
               {ctx.isKepatihan ? 'Laju:' : 'Tempo:'}
             </span>
             {ctx.isKepatihan && score.tempoIstilah && (
-              <span className="hidden md:inline text-[11px] font-medium text-[#18181B] dark:text-[#E2A875]">
+              <span className="hidden md:inline text-[11px] font-medium text-[#8f6505] dark:text-[#f3d06b]">
                 {score.tempoIstilah}
               </span>
             )}
@@ -209,22 +209,21 @@ export function BottomTransportBar({
                 onChangeTempo(Math.max(25, Math.min(240, Number(e.target.value) || 68)))
               }
               aria-label={ctx.isKepatihan ? 'Laju pemutaran' : 'Tempo BPM'}
-              className="w-14 min-h-[36px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] font-mono-tabular text-center"
+              className="w-13 min-h-[36px] px-1.5 py-1 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] font-mono-tabular text-center"
             />
             {!ctx.isKepatihan && (
-              <span className="text-[11px] text-[#526075] dark:text-[#AEA598]">BPM</span>
+              <span className="hidden sm:inline text-[11px] text-[#475569] dark:text-[#9eb0ce]">BPM</span>
             )}
           </label>
 
           <label className="hidden md:inline-flex items-center gap-1.5">
-            <Repeat className="w-3.5 h-3.5 text-[#526075] dark:text-[#AEA598]" />
+            <Repeat className="w-3.5 h-3.5 text-[#475569] dark:text-[#9eb0ce]" />
             <select
               value={loopMode}
               onChange={(e) => onChangeLoopMode((e.target.value || 'none') as LoopMode)}
               aria-label="Mode Pengulangan"
-              className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
+              className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] text-xs"
             >
-              <option value="">Tidak memilih</option>
               <option value="none">Sekali Jalan</option>
               <option value="score">Ulangi Partitur</option>
               <option value="section">Ulangi Bagian</option>
@@ -238,8 +237,8 @@ export function BottomTransportBar({
             onClick={onToggleCountIn}
             className={`hidden sm:inline-flex items-center min-h-[36px] px-2.5 py-1 rounded-lg border text-xs whitespace-nowrap transition-colors ${
               countIn
-                ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] border-[#18181B] dark:border-[#E2A875] font-semibold'
-                : 'border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875]'
+                ? 'bg-[#b48612] dark:bg-[#d4af37] text-white dark:text-[#050a14] border-[#b48612] dark:border-[#d4af37] font-semibold'
+                : 'border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37]'
             }`}
           >
             Hitung Awal
@@ -250,18 +249,15 @@ export function BottomTransportBar({
             onClick={onToggleMetronome}
             className={`inline-flex items-center min-h-[36px] px-2.5 py-1 rounded-lg border text-xs whitespace-nowrap transition-colors ${
               metronome
-                ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] border-[#18181B] dark:border-[#E2A875] font-semibold'
-                : 'border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875]'
+                ? 'bg-[#b48612] dark:bg-[#d4af37] text-white dark:text-[#050a14] border-[#b48612] dark:border-[#d4af37] font-semibold'
+                : 'border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37]'
             }`}
           >
             Ketuk
           </button>
-        </div>
 
-        {/* Volume Master, Peak Meter, Mixer */}
-        <div className="flex items-center gap-2 shrink-0">
           <div className="hidden lg:flex items-center gap-1.5">
-            <Volume2 className="w-3.5 h-3.5 text-[#526075] dark:text-[#AEA598]" />
+            <Volume2 className="w-3.5 h-3.5 text-[#475569] dark:text-[#9eb0ce]" />
             <input
               type="range"
               min={0}
@@ -270,22 +266,22 @@ export function BottomTransportBar({
               value={masterVolume}
               onChange={(e) => onChangeMasterVolume(Number(e.target.value))}
               aria-label="Volume utama"
-              className="w-20 accent-[#18181B] dark:accent-[#E2A875]"
+              className="w-20 accent-[#b48612] dark:accent-[#d4af37]"
             />
             <div
               title={`Peak level: ${peakDb.toFixed(1)} dBFS`}
-              className="w-16 h-2 rounded-full bg-[#EEF1F6] dark:bg-[#25211D] overflow-hidden border border-[#E2E6EE] dark:border-[#322D27]"
+              className="w-16 h-2 rounded-full bg-[#e6ebf4] dark:bg-[#0f1c36] overflow-hidden border border-[#cbd5e6] dark:border-[#1f355e]"
             >
               <div
                 className={`h-full transition-all duration-75 ${
-                  isClipping ? 'bg-[#DC2626]' : 'bg-[#15803D]'
+                  isClipping ? 'bg-[#dc2626]' : 'bg-[#15803d]'
                 }`}
                 style={{ width: `${meterPct}%` }}
               />
             </div>
             <span
               className={`font-mono-tabular text-[11px] w-11 text-right ${
-                isClipping ? 'text-[#DC2626] font-bold' : 'text-[#526075] dark:text-[#AEA598]'
+                isClipping ? 'text-[#dc2626] font-bold' : 'text-[#475569] dark:text-[#9eb0ce]'
               }`}
             >
               {peakDb > -59 ? `${peakDb.toFixed(0)}dB` : '-∞'}
@@ -303,8 +299,8 @@ export function BottomTransportBar({
               }
               className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium whitespace-nowrap shrink-0 ${
                 sampleBankStatus.failedInstruments.length > 0
-                  ? 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F08A80]'
-                  : 'border-[#B45309]/40 bg-[#B45309]/10 text-[#B45309] dark:text-[#E2A875]'
+                  ? 'border-[#dc2626]/40 bg-[#dc2626]/10 text-[#dc2626] dark:text-[#f08a80]'
+                  : 'border-[#b48612]/40 bg-[#b48612]/10 text-[#8f6505] dark:text-[#f3d06b]'
               }`}
             >
               {sampleBankStatus.loadingCount > 0 ? (
@@ -322,12 +318,12 @@ export function BottomTransportBar({
           )}
 
           {typeof zoomPercent === 'number' && onChangeZoom && (
-            <div className="inline-flex items-center rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] overflow-hidden shrink-0">
+            <div className="inline-flex items-center rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] overflow-hidden shrink-0">
               <button
                 type="button"
                 onClick={() => onChangeZoom(Math.max(35, zoomPercent - 10))}
                 aria-label="Perkecil tampilan kertas"
-                className="min-h-[36px] min-w-[34px] inline-flex items-center justify-center hover:bg-[#EEF1F6] dark:hover:bg-[#1A1815]"
+                className="min-h-[34px] min-w-[30px] inline-flex items-center justify-center hover:bg-[#e2e8f4] dark:hover:bg-[#17294d]"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
@@ -335,7 +331,7 @@ export function BottomTransportBar({
                 type="button"
                 onClick={() => (onFitWidth ? onFitWidth() : onChangeZoom(100))}
                 title="Pas Lebar Layar"
-                className="min-h-[36px] px-2 text-[11px] font-mono-tabular font-semibold border-x border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#1A1815]"
+                className="min-h-[34px] px-1.5 text-[11px] font-mono-tabular font-semibold border-x border-[#cbd5e6] dark:border-[#1f355e] hover:bg-[#e2e8f4] dark:hover:bg-[#17294d]"
               >
                 {zoomPercent}%
               </button>
@@ -343,7 +339,7 @@ export function BottomTransportBar({
                 type="button"
                 onClick={() => onChangeZoom(Math.min(200, zoomPercent + 10))}
                 aria-label="Perbesar tampilan kertas"
-                className="min-h-[36px] min-w-[34px] inline-flex items-center justify-center hover:bg-[#EEF1F6] dark:hover:bg-[#1A1815]"
+                className="min-h-[34px] min-w-[30px] inline-flex items-center justify-center hover:bg-[#e2e8f4] dark:hover:bg-[#17294d]"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -353,9 +349,9 @@ export function BottomTransportBar({
           <button
             type="button"
             onClick={onOpenMixer}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] font-medium whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] hover:border-[#b48612] dark:hover:border-[#d4af37] font-medium whitespace-nowrap transition-colors"
           >
-            <Sliders className="w-3.5 h-3.5" />
+            <Sliders className="w-3.5 h-3.5 text-[#b48612] dark:text-[#d4af37]" />
             <span>Mixer</span>
           </button>
         </div>

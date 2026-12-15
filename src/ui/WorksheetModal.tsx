@@ -84,10 +84,10 @@ export function WorksheetModal({
       aria-label="Pembuat Lembar Latihan Karawitan"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            <GraduationCap className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
             <span>Buat Lembar Latihan (Worksheet)</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Tutup pembuat lembar latihan">
@@ -101,7 +101,7 @@ export function WorksheetModal({
             type="text"
             value={judul}
             onChange={(e) => setJudul(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           />
         </label>
 
@@ -114,7 +114,7 @@ export function WorksheetModal({
                 if (!e.target.value) return;
                 setLaras(e.target.value as Laras);
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               <option value="slendro">Sléndro</option>
@@ -130,7 +130,7 @@ export function WorksheetModal({
               step={4}
               value={gatraCount}
               onChange={(e) => setGatraCount(Number(e.target.value) || 8)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
         </div>
@@ -148,14 +148,14 @@ export function WorksheetModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             Batal
           </button>
           <button
             type="button"
             onClick={handleGenerate}
-            className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Buat Lembar Latihan
           </button>

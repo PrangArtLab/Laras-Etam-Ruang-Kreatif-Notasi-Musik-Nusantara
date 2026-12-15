@@ -255,14 +255,14 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
 
   return (
     <>
-    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto space-y-6 px-safe text-[#0F172A] dark:text-[#F3EFE8]">
+    <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto space-y-6 px-safe text-[#0F172A] dark:text-[#f1f5fb]">
       {/* Heading Halaman Acara */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-display font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+          <h1 className="text-2xl font-display font-bold text-[#0F172A] dark:text-[#f1f5fb]">
             Pendaftaran &amp; Rundown Acara
           </h1>
-          <p className="text-xs text-[#526075] dark:text-[#AEA598]">
+          <p className="text-xs text-[#526075] dark:text-[#9eb0ce]">
             Kelola susunan sesi pementasan, peserta, dan tautan partitur acara Anda.
           </p>
         </div>
@@ -271,7 +271,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
           <button
             type="button"
             onClick={handleExportTxt}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#E2A875]"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] text-xs font-medium hover:border-[#18181B] dark:hover:border-[#d4af37]"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Unduh Rekap (.txt)</span>
@@ -287,7 +287,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                 setShowRunModal(true);
               }
             }}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E] text-xs font-semibold hover:opacity-90"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14] text-xs font-semibold hover:opacity-90"
           >
             <Plus className="w-4 h-4" />
             <span>{activeTab === 'participants' ? 'Tambah Peserta' : 'Tambah Sesi'}</span>
@@ -298,14 +298,14 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
       {/* Konten Utama */}
       <div className="space-y-6">
         {/* Tabs */}
-        <div className="flex items-center gap-2 border-b border-[#E2E6EE] dark:border-[#322D27] pb-3">
+        <div className="flex items-center gap-2 border-b border-[#E2E6EE] dark:border-[#1f355e] pb-3">
           <button
             type="button"
             onClick={() => setActiveTab('rundown')}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
               activeTab === 'rundown'
-                ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E]'
-                : 'text-[#526075] dark:text-[#AEA598] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
+                ? 'bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14]'
+                : 'text-[#526075] dark:text-[#9eb0ce] hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]'
             }`}
           >
             <Clock className="w-4 h-4" />
@@ -316,8 +316,8 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
             onClick={() => setActiveTab('participants')}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
               activeTab === 'participants'
-                ? 'bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E]'
-                : 'text-[#526075] dark:text-[#AEA598] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]'
+                ? 'bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14]'
+                : 'text-[#526075] dark:text-[#9eb0ce] hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -328,51 +328,51 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
         {/* Tab 1: Rundown Acara */}
         {activeTab === 'rundown' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-[#1A1815] rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-between">
+            <div className="bg-white dark:bg-[#091224] rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-[#E2E6EE] dark:border-[#1f355e] flex items-center justify-between">
                 <div>
                   <h2 className="font-display font-bold text-sm">Susunan Waktu &amp; Sesi Pementasan</h2>
-                  <p className="text-xs text-[#526075] dark:text-[#AEA598]">Hubungkan setiap sesi dengan partitur gending yang tersimpan di Laras Etam</p>
+                  <p className="text-xs text-[#526075] dark:text-[#9eb0ce]">Hubungkan setiap sesi dengan partitur gending yang tersimpan di Laras Etam</p>
                 </div>
-                <div className="text-xs font-medium text-[#526075] dark:text-[#AEA598]">
+                <div className="text-xs font-medium text-[#526075] dark:text-[#9eb0ce]">
                   Total Durasi: {rundown.reduce((acc, r) => acc + (r.durasiMenit || 0), 0)} menit
                 </div>
               </div>
 
               {rundown.length === 0 ? (
-                <div className="p-12 text-center text-sm text-[#526075] dark:text-[#AEA598]">
+                <div className="p-12 text-center text-sm text-[#526075] dark:text-[#9eb0ce]">
                   Belum ada sesi rundown. Klik &ldquo;Tambah Sesi Rundown&rdquo; di kanan atas.
                 </div>
               ) : (
-                <div className="divide-y divide-[#E2E6EE] dark:divide-[#322D27]">
+                <div className="divide-y divide-[#E2E6EE] dark:divide-[#1f355e]">
                   {rundown.map((r, index) => (
-                    <div key={r.id} className="p-4 md:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-[#F8FAFC]/60 dark:hover:bg-[#25211D]/40 transition-colors">
+                    <div key={r.id} className="p-4 md:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-[#F8FAFC]/60 dark:hover:bg-[#0f1c36]/40 transition-colors">
                       <div className="flex items-start gap-3.5">
-                        <div className="w-8 h-8 rounded-full bg-[#18181B]/10 dark:bg-[#E2A875]/15 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+                        <div className="w-8 h-8 rounded-full bg-[#18181B]/10 dark:bg-[#d4af37]/15 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                           {index + 1}
                         </div>
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E]">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14]">
                               {r.waktu}
                             </span>
-                            <span className="text-xs text-[#526075] dark:text-[#AEA598]">
+                            <span className="text-xs text-[#526075] dark:text-[#9eb0ce]">
                               ({r.durasiMenit} menit)
                             </span>
                           </div>
                           <h3 className="font-display font-bold text-sm md:text-base">{r.judulSesi}</h3>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#526075] dark:text-[#AEA598]">
-                            <span>Pengisi: <strong className="text-[#0F172A] dark:text-[#F3EFE8]">{r.pengisi || '-'}</strong></span>
-                            <span>PIC: <strong className="text-[#0F172A] dark:text-[#F3EFE8]">{r.pic || '-'}</strong></span>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#526075] dark:text-[#9eb0ce]">
+                            <span>Pengisi: <strong className="text-[#0F172A] dark:text-[#f1f5fb]">{r.pengisi || '-'}</strong></span>
+                            <span>PIC: <strong className="text-[#0F172A] dark:text-[#f1f5fb]">{r.pic || '-'}</strong></span>
                             {r.scoreTitle && (
-                              <span className="inline-flex items-center gap-1 text-[#B45309] dark:text-[#E2A875] font-semibold">
+                              <span className="inline-flex items-center gap-1 text-[#B45309] dark:text-[#d4af37] font-semibold">
                                 <Music className="w-3.5 h-3.5" />
                                 <span>Partitur: {r.scoreTitle}</span>
                               </span>
                             )}
                           </div>
                           {r.keterangan && (
-                            <p className="text-xs text-[#526075] dark:text-[#AEA598] pt-1">{r.keterangan}</p>
+                            <p className="text-xs text-[#526075] dark:text-[#9eb0ce] pt-1">{r.keterangan}</p>
                           )}
                         </div>
                       </div>
@@ -389,17 +389,17 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                                 alert('Partitur terkait tidak ditemukan di memori lokal.');
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-semibold hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] text-xs font-semibold hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]"
                             title="Buka partitur ini di Editor"
                           >
-                            <Music className="w-3.5 h-3.5 text-[#B45309] dark:text-[#E2A875]" />
+                            <Music className="w-3.5 h-3.5 text-[#B45309] dark:text-[#d4af37]" />
                             <span>Buka Partitur</span>
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => handleEditRundown(r)}
-                          className="p-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                          className="p-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]"
                           title="Sunting sesi"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -424,11 +424,11 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
         {/* Tab 2: Data Pendaftaran Peserta */}
         {activeTab === 'participants' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-[#1A1815] rounded-2xl border border-[#E2E6EE] dark:border-[#322D27] shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-between">
+            <div className="bg-white dark:bg-[#091224] rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-[#E2E6EE] dark:border-[#1f355e] flex items-center justify-between">
                 <div>
                   <h2 className="font-display font-bold text-sm">Daftar Pendaftar &amp; Pengisi Acara</h2>
-                  <p className="text-xs text-[#526075] dark:text-[#AEA598]">Kelola kontak, instansi, dan status kehadiran peserta</p>
+                  <p className="text-xs text-[#526075] dark:text-[#9eb0ce]">Kelola kontak, instansi, dan status kehadiran peserta</p>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                   <span className="px-2.5 py-1 rounded-full bg-[#15803D]/15 text-[#15803D] dark:text-[#7CC79A] font-semibold">
@@ -441,13 +441,13 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
               </div>
 
               {participants.length === 0 ? (
-                <div className="p-12 text-center text-sm text-[#526075] dark:text-[#AEA598]">
+                <div className="p-12 text-center text-sm text-[#526075] dark:text-[#9eb0ce]">
                   Belum ada data pendaftar. Klik &ldquo;Tambah Peserta&rdquo; di kanan atas.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F8FAFC] dark:bg-[#25211D] border-b border-[#E2E6EE] dark:border-[#322D27] text-[#526075] dark:text-[#AEA598]">
+                    <thead className="bg-[#F8FAFC] dark:bg-[#0f1c36] border-b border-[#E2E6EE] dark:border-[#1f355e] text-[#526075] dark:text-[#9eb0ce]">
                       <tr>
                         <th className="p-3.5 font-semibold">Nama Peserta</th>
                         <th className="p-3.5 font-semibold">Instansi / Sanggar</th>
@@ -457,16 +457,16 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                         <th className="p-3.5 font-semibold text-right">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E6EE] dark:divide-[#322D27]">
+                    <tbody className="divide-y divide-[#E2E6EE] dark:divide-[#1f355e]">
                       {participants.map((p) => (
-                        <tr key={p.id} className="hover:bg-[#F8FAFC]/50 dark:hover:bg-[#25211D]/30 transition-colors">
-                          <td className="p-3.5 font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+                        <tr key={p.id} className="hover:bg-[#F8FAFC]/50 dark:hover:bg-[#0f1c36]/30 transition-colors">
+                          <td className="p-3.5 font-bold text-[#0F172A] dark:text-[#f1f5fb]">
                             <div>{p.nama}</div>
-                            {p.catatan && <div className="text-[10px] font-normal text-[#526075] dark:text-[#AEA598]">{p.catatan}</div>}
+                            {p.catatan && <div className="text-[10px] font-normal text-[#526075] dark:text-[#9eb0ce]">{p.catatan}</div>}
                           </td>
-                          <td className="p-3.5 text-[#526075] dark:text-[#AEA598]">{p.instansi || '-'}</td>
-                          <td className="p-3.5 font-semibold text-[#B45309] dark:text-[#E2A875]">{p.instrumen}</td>
-                          <td className="p-3.5 text-[#526075] dark:text-[#AEA598]">{p.kontak || '-'}</td>
+                          <td className="p-3.5 text-[#526075] dark:text-[#9eb0ce]">{p.instansi || '-'}</td>
+                          <td className="p-3.5 font-semibold text-[#B45309] dark:text-[#d4af37]">{p.instrumen}</td>
+                          <td className="p-3.5 text-[#526075] dark:text-[#9eb0ce]">{p.kontak || '-'}</td>
                           <td className="p-3.5">
                             <span
                               className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
@@ -474,7 +474,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                                   ? 'bg-[#15803D]/15 text-[#15803D] dark:text-[#7CC79A]'
                                   : p.status === 'hadir'
                                   ? 'bg-[#B45309]/15 text-[#B45309] dark:text-[#F0C070]'
-                                  : 'bg-[#526075]/15 text-[#526075] dark:text-[#AEA598]'
+                                  : 'bg-[#526075]/15 text-[#526075] dark:text-[#9eb0ce]'
                               }`}
                             >
                               {p.status.toUpperCase()}
@@ -484,7 +484,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                             <button
                               type="button"
                               onClick={() => handleEditParticipant(p)}
-                              className="px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                              className="px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#1f355e] hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]"
                             >
                               Sunting
                             </button>
@@ -511,7 +511,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
       {/* Modal Form Peserta */}
       {showPartModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 text-xs">
+          <div className="bg-white dark:bg-[#091224] border border-[#E2E6EE] dark:border-[#1f355e] rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 text-xs">
             <h3 className="font-display font-bold text-base">{editPartId ? 'Sunting Peserta' : 'Tambah Peserta Baru'}</h3>
             <form onSubmit={handleSaveParticipant} className="space-y-3.5">
               <div>
@@ -522,7 +522,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                   value={partNama}
                   onChange={(e) => setPartNama(e.target.value)}
                   placeholder="Contoh: Ki Ageng Purbaya"
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -533,7 +533,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                     value={partInstansi}
                     onChange={(e) => setPartInstansi(e.target.value)}
                     placeholder="Contoh: Karaton Surakarta"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                   />
                 </div>
                 <div>
@@ -543,7 +543,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                     value={partInstrumen}
                     onChange={(e) => setPartInstrumen(e.target.value)}
                     placeholder="Contoh: Kendang Sabet"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                   />
                 </div>
               </div>
@@ -555,7 +555,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                     value={partKontak}
                     onChange={(e) => setPartKontak(e.target.value)}
                     placeholder="Contoh: 081234567890"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                   />
                 </div>
                 <div>
@@ -566,7 +566,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                       if (!e.target.value) return;
                       setPartStatus(e.target.value as Participant['status']);
                     }}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                   >
                     <option value="">Tidak memilih</option>
                     <option value="terdaftar">Terdaftar</option>
@@ -582,7 +582,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                   value={partCatatan}
                   onChange={(e) => setPartCatatan(e.target.value)}
                   placeholder="Contoh: Penabuh Utama / Pengisi Sesi 2"
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                 />
               </div>
 
@@ -590,13 +590,13 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                 <button
                   type="button"
                   onClick={() => setShowPartModal(false)}
-                  className="px-4 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] font-semibold hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                  className="px-4 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] font-semibold hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E] font-semibold"
+                  className="px-4 py-2 rounded-lg bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14] font-semibold"
                 >
                   Simpan Peserta
                 </button>
@@ -609,7 +609,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
       {/* Modal Form Rundown */}
       {showRunModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#1A1815] border border-[#E2E6EE] dark:border-[#322D27] rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 text-xs">
+          <div className="bg-white dark:bg-[#091224] border border-[#E2E6EE] dark:border-[#1f355e] rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 text-xs">
             <h3 className="font-display font-bold text-base">{editRunId ? 'Sunting Sesi Rundown' : 'Tambah Sesi Rundown Baru'}</h3>
             <form onSubmit={handleSaveRundown} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
@@ -621,7 +621,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                     value={runWaktu}
                     onChange={(e) => setRunWaktu(e.target.value)}
                     placeholder="Contoh: 09:00 - 09:45"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                   />
                 </div>
                 <div>
@@ -630,7 +630,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                     type="number"
                     value={runDurasi}
                     onChange={(e) => setRunDurasi(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                   />
                 </div>
               </div>
@@ -642,7 +642,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                   value={runJudul}
                   onChange={(e) => setRunJudul(e.target.value)}
                   placeholder="Contoh: Ladrang Wilujeng Pelog Nem"
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -653,7 +653,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                     value={runPengisi}
                     onChange={(e) => setRunPengisi(e.target.value)}
                     placeholder="Contoh: Karawitan Etam"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                   />
                 </div>
                 <div>
@@ -663,7 +663,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                     value={runPic}
                     onChange={(e) => setRunPic(e.target.value)}
                     placeholder="Contoh: Ki Ageng"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                   />
                 </div>
               </div>
@@ -672,7 +672,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                 <select
                   value={runScoreId}
                   onChange={(e) => setRunScoreId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   {scores.map((s) => (
@@ -689,7 +689,7 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                   onChange={(e) => setRunKeterangan(e.target.value)}
                   rows={2}
                   placeholder="Keterangan tambahan untuk panitia..."
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F8FAFC] dark:bg-[#25211D]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F8FAFC] dark:bg-[#0f1c36]"
                 />
               </div>
 
@@ -697,13 +697,13 @@ export function EventRundownView({ scores, onNavigateEditorWithScore }: EventRun
                 <button
                   type="button"
                   onClick={() => setShowRunModal(false)}
-                  className="px-4 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] font-semibold hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+                  className="px-4 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] font-semibold hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#18181B] text-white dark:bg-[#E2A875] dark:text-[#11100E] font-semibold"
+                  className="px-4 py-2 rounded-lg bg-[#18181B] text-white dark:bg-[#d4af37] dark:text-[#050a14] font-semibold"
                 >
                   Simpan Sesi
                 </button>

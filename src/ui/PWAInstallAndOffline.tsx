@@ -81,7 +81,7 @@ export function PWAInstallButton({
         }}
         className={
           className ||
-          'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] text-xs font-semibold hover:opacity-90 whitespace-nowrap shrink-0'
+          'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] text-xs font-semibold hover:opacity-90 whitespace-nowrap shrink-0'
         }
       >
         <Download className="w-3.5 h-3.5" />
@@ -95,9 +95,9 @@ export function PWAInstallButton({
           aria-modal="true"
           aria-labelledby="ios-pwa-title"
         >
-          <div className="bg-white dark:bg-[#1E1A16] border border-[#E2E6EE] dark:border-[#3A342C] rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3 text-left">
+          <div className="bg-white dark:bg-[#091224] border border-[#E2E6EE] dark:border-[#1f355e] rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3 text-left">
             <div className="flex items-center justify-between gap-2">
-              <h3 id="ios-pwa-title" className="text-sm font-bold text-[#0F172A] dark:text-[#F3EFE8]">
+              <h3 id="ios-pwa-title" className="text-sm font-bold text-[#0F172A] dark:text-[#f1f5fb]">
                 Pasang Laras Etam di iOS / Safari
               </h3>
               <button
@@ -109,21 +109,21 @@ export function PWAInstallButton({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <ol className="text-xs text-[#526075] dark:text-[#B5AB9C] space-y-2 list-decimal pl-4">
+            <ol className="text-xs text-[#526075] dark:text-[#9eb0ce] space-y-2 list-decimal pl-4">
               <li>
-                Ketuk ikon <span className="inline-flex items-center gap-0.5 font-semibold text-[#0F172A] dark:text-[#F3EFE8]"><Share className="w-3 h-3" /> Bagikan (Share)</span> pada bilah peramban Safari.
+                Ketuk ikon <span className="inline-flex items-center gap-0.5 font-semibold text-[#0F172A] dark:text-[#f1f5fb]"><Share className="w-3 h-3" /> Bagikan (Share)</span> pada bilah peramban Safari.
               </li>
               <li>
-                Gulir ke bawah lalu pilih <strong className="text-[#0F172A] dark:text-[#F3EFE8]">Tambah ke Layar Utama (Add to Home Screen)</strong>.
+                Gulir ke bawah lalu pilih <strong className="text-[#0F172A] dark:text-[#f1f5fb]">Tambah ke Layar Utama (Add to Home Screen)</strong>.
               </li>
               <li>
-                Ketuk <strong className="text-[#0F172A] dark:text-[#F3EFE8]">Tambah</strong> agar Laras Etam dapat dibuka penuh secara luring.
+                Ketuk <strong className="text-[#0F172A] dark:text-[#f1f5fb]">Tambah</strong> agar Laras Etam dapat dibuka penuh secara luring.
               </li>
             </ol>
             <button
               type="button"
               onClick={() => setShowIosGuide(false)}
-              className="w-full py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] text-xs font-semibold"
+              className="w-full py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] text-xs font-semibold"
             >
               Mengerti
             </button>
@@ -156,7 +156,7 @@ export function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="no-print fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#B45309]/50 bg-white dark:bg-[#1E1A16] px-3 py-1.5 text-[11px] text-[#B45309] dark:text-[#F0C070] shadow-md"
+      className="no-print fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-lg border border-[#B45309]/50 bg-white dark:bg-[#091224] px-3 py-1.5 text-[11px] text-[#B45309] dark:text-[#F0C070] shadow-md"
     >
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
       <span>Mode luring aktif — partitur tersimpan aman di perangkat.</span>

@@ -136,8 +136,8 @@ export function DownloadCenterModal({
       aria-label="Pusat Unduhan Aplikasi Offline dan Cadangan Lengkap"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between">
+      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] shadow-2xl text-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E2E6EE] dark:border-[#1f355e] flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">
             Pusat Unduhan Luring &amp; Cadangan Lengkap
           </h2>
@@ -145,7 +145,7 @@ export function DownloadCenterModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup pusat unduhan"
-            className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
+            className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -153,12 +153,12 @@ export function DownloadCenterModal({
 
         <div className="p-5 overflow-y-auto space-y-5">
           {/* Aplikasi Offline & PWA */}
-          <section className="rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] p-4 space-y-3">
+          <section className="rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] p-4 space-y-3">
             <div className="flex items-center gap-2 font-semibold text-sm">
-              <Laptop className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+              <Laptop className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
               <span>Jalankan Offline di Windows, macOS, atau Linux</span>
             </div>
-            <p className="text-[#526075] dark:text-[#B5AB9C] leading-relaxed">
+            <p className="text-[#526075] dark:text-[#9eb0ce] leading-relaxed">
               Unduh berkas tunggal HTML mandiri agar seluruh editor notasi &amp; pemutaran Web Audio
               dapat dibuka langsung lewat klik ganda (tanpa internet), atau pasang sebagai Aplikasi
               Desktop PWA.
@@ -167,7 +167,7 @@ export function DownloadCenterModal({
               <a
                 href="./laras-etam-offline.html"
                 download="laras-etam-offline.html"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold hover:opacity-90"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold hover:opacity-90"
               >
                 <Download className="w-4 h-4" />
                 <span>Unduh Aplikasi HTML Luring (.html)</span>
@@ -178,12 +178,12 @@ export function DownloadCenterModal({
 
           {/* Arsip Cadangan Studio (.laras-backup.json) */}
           {studioState && (
-            <section className="rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] p-4 space-y-3">
+            <section className="rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] p-4 space-y-3">
               <div className="flex items-center gap-2 font-semibold text-sm">
-                <Archive className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+                <Archive className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
                 <span>Arsip Cadangan Studio (.laras-backup.json)</span>
               </div>
-              <p className="text-[#526075] dark:text-[#B5AB9C] leading-relaxed">
+              <p className="text-[#526075] dark:text-[#9eb0ce] leading-relaxed">
                 Paket portabel berisi seluruh partitur, paket simbol kustom (.npack), profil embat,
                 dan pustaka motif dalam satu berkas standar Studio.
               </p>
@@ -191,7 +191,7 @@ export function DownloadCenterModal({
                 <button
                   type="button"
                   onClick={handleExportStudioArchive}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
                 >
                   <Download className="w-4 h-4" />
                   <span>Ekspor Arsip Studio (.laras-backup.json)</span>
@@ -201,7 +201,7 @@ export function DownloadCenterModal({
                     <button
                       type="button"
                       onClick={() => archiveFileRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] font-semibold"
                     >
                       <Upload className="w-4 h-4" />
                       <span>Impor Arsip Studio...</span>
@@ -224,9 +224,9 @@ export function DownloadCenterModal({
           )}
 
           {/* Cadangan Terpadu Workspace */}
-          <section className="rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] p-4 space-y-3">
+          <section className="rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] p-4 space-y-3">
             <div className="flex items-center gap-2 font-semibold text-sm">
-              <HardDriveDownload className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+              <HardDriveDownload className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
               <span>Cadangan Terpadu Ruang Kerja (.json)</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
@@ -238,10 +238,10 @@ export function DownloadCenterModal({
               ].map(([lbl, cnt]) => (
                 <div
                   key={String(lbl)}
-                  className="rounded-lg bg-[#EEF1F6] dark:bg-[#27221C] p-2"
+                  className="rounded-lg bg-[#EEF1F6] dark:bg-[#0f1c36] p-2"
                 >
                   <div className="font-mono-tabular font-bold text-sm">{cnt}</div>
-                  <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">{lbl}</div>
+                  <div className="text-[10px] text-[#526075] dark:text-[#9eb0ce]">{lbl}</div>
                 </div>
               ))}
             </div>
@@ -251,7 +251,7 @@ export function DownloadCenterModal({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleExportWorkspace()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
                 <span>Ekspor Cadangan Lengkap</span>
@@ -264,7 +264,7 @@ export function DownloadCenterModal({
                     if (!e.target.value) return;
                     setRestoreMode(e.target.value as 'merge' | 'replace');
                   }}
-                  className="px-2.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="px-2.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   <option value="merge">Gabung ke Data Saat Ini</option>
@@ -274,7 +274,7 @@ export function DownloadCenterModal({
                   type="button"
                   disabled={busy}
                   onClick={() => fileRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] font-semibold"
                 >
                   <Upload className="w-4 h-4" />
                   <span>Pulihkan Cadangan...</span>

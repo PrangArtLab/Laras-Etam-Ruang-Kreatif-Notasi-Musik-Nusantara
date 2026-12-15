@@ -49,8 +49,8 @@ export class FirebaseErrorBoundary extends React.Component<
       return this.props.children;
     }
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[#F5F7FA] dark:bg-[#15120F] text-[#0F172A] dark:text-[#F3EFE8]">
-        <div className="max-w-md w-full rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-6 shadow-lg space-y-4">
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#F5F7FA] dark:bg-[#050a14] text-[#0F172A] dark:text-[#f1f5fb]">
+        <div className="max-w-md w-full rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-6 shadow-lg space-y-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-6 h-6 text-[#DC2626] dark:text-[#F08A80] shrink-0 mt-0.5" />
             <div className="space-y-1">
@@ -59,21 +59,21 @@ export class FirebaseErrorBoundary extends React.Component<
                   ? 'Akses Cloud Memerlukan Verifikasi Akun'
                   : 'Terjadi Gangguan Aplikasi'}
               </h1>
-              <p className="text-xs text-[#526075] dark:text-[#B5AB9C] leading-relaxed">
+              <p className="text-xs text-[#526075] dark:text-[#9eb0ce] leading-relaxed">
                 {this.state.isFirestorePermError
                   ? 'Pastikan akun Google atau email Anda sudah masuk dan terverifikasi sebelum membuka ruang studio Anda.'
                   : 'Aplikasi mengalami galat tak terduga. Data proyek lokal Anda tetap aman di penyimpanan peramban.'}
               </p>
             </div>
           </div>
-          <div className="rounded-lg bg-[#EEF1F6] dark:bg-[#27221C] px-3 py-2 text-[11px] font-mono-tabular break-words text-[#526075] dark:text-[#B5AB9C]">
+          <div className="rounded-lg bg-[#EEF1F6] dark:bg-[#0f1c36] px-3 py-2 text-[11px] font-mono-tabular break-words text-[#526075] dark:text-[#9eb0ce]">
             {this.state.message}
           </div>
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] text-xs font-semibold hover:opacity-90"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] text-xs font-semibold hover:opacity-90"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Muat Ulang Aplikasi</span>

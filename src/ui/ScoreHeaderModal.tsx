@@ -175,15 +175,15 @@ export function ScoreHeaderModal({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs"
+        className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs"
       >
-        <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
+        <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#1f355e] pb-3">
           <h2 className="font-display text-lg font-bold">Kepala Partitur &amp; Info Karya</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup modal metadata"
-            className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#27221C]"
+            className="p-1 rounded hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -203,7 +203,7 @@ export function ScoreHeaderModal({
               required
               value={judul}
               onChange={(e) => setJudul(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -222,7 +222,7 @@ export function ScoreHeaderModal({
                   ? 'Contoh: Gendhing Karawitan Jawa • Gaya Surakarta / Yogyakarta'
                   : 'Contoh: Lagu Nasional • Paduan Suara • Aransemen Baru'
               }
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -237,7 +237,7 @@ export function ScoreHeaderModal({
               value={penulisLirik}
               onChange={(e) => setPenulisLirik(e.target.value)}
               placeholder={notasi === 'kepatihan' ? 'Pangripta Cakepan' : 'Lyricist / Penulis Lirik'}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -252,7 +252,7 @@ export function ScoreHeaderModal({
               value={pengarang}
               onChange={(e) => setPengarang(e.target.value)}
               placeholder={notasi === 'kepatihan' ? 'Pangripta / Tradisi' : 'Composer / Pencipta'}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -263,7 +263,7 @@ export function ScoreHeaderModal({
               value={arranger}
               onChange={(e) => setArranger(e.target.value)}
               placeholder="Tampil sebagai Arr. [Nama]"
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -274,7 +274,7 @@ export function ScoreHeaderModal({
               value={hakCipta}
               onChange={(e) => setHakCipta(e.target.value)}
               placeholder="© 2026 ..."
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -284,7 +284,7 @@ export function ScoreHeaderModal({
               type="text"
               value={sumber}
               onChange={(e) => setSumber(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -302,7 +302,7 @@ export function ScoreHeaderModal({
                   setSistemNada(larasCampuran[0] ?? score.laras);
                 }
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               <option value="kepatihan">Kepatihan</option>
@@ -326,7 +326,7 @@ export function ScoreHeaderModal({
                   onRequestChangeLaras(next);
                 }
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               {notasi !== 'kepatihan' && (
@@ -356,8 +356,8 @@ export function ScoreHeaderModal({
                       onClick={() => toggleLarasCampuran(lr)}
                       className={`px-2.5 py-1 rounded border text-[11px] font-medium ${
                         active
-                          ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] border-[#18181B] dark:border-[#E2A875]'
-                          : 'bg-[#F5F7FA] dark:bg-[#27221C] border-[#E2E6EE] dark:border-[#3A342C]'
+                          ? 'bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] border-[#18181B] dark:border-[#d4af37]'
+                          : 'bg-[#F5F7FA] dark:bg-[#0f1c36] border-[#E2E6EE] dark:border-[#1f355e]'
                       }`}
                     >
                       {lr === 'pelog' ? 'Pélog' : 'Sléndro'}
@@ -375,7 +375,7 @@ export function ScoreHeaderModal({
                 <select
                   value={pathet}
                   onChange={(e) => setPathet(e.target.value as Pathet)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   {validPathets.map((p) => (
@@ -404,8 +404,8 @@ export function ScoreHeaderModal({
                         }
                         className={`px-2 py-0.5 rounded border text-[11px] font-medium ${
                           active
-                            ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] border-[#18181B] dark:border-[#E2A875]'
-                            : 'bg-[#F5F7FA] dark:bg-[#27221C] border-[#E2E6EE] dark:border-[#3A342C]'
+                            ? 'bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] border-[#18181B] dark:border-[#d4af37]'
+                            : 'bg-[#F5F7FA] dark:bg-[#0f1c36] border-[#E2E6EE] dark:border-[#1f355e]'
                         }`}
                       >
                         {p.label}
@@ -424,7 +424,7 @@ export function ScoreHeaderModal({
                 <select
                   value={bentukNama}
                   onChange={(e) => setBentukNama(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   {Object.keys(BENTUK_PRESETS).map((k) => (
@@ -440,7 +440,7 @@ export function ScoreHeaderModal({
                 <select
                   value={irama}
                   onChange={(e) => setIrama(e.target.value as Irama)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   <option value="I">Irama I</option>
@@ -463,7 +463,7 @@ export function ScoreHeaderModal({
                   const found = KEPATIHAN_KEY_OPTIONS.find((k) => k.label === val);
                   if (found) setNadaDasar(found.nadaDasar);
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
               >
                 <option value="">Tidak memilih</option>
                 {KEPATIHAN_KEY_OPTIONS.map((k) => (
@@ -488,7 +488,7 @@ export function ScoreHeaderModal({
                       setNadaDasar(nextSpec.nadaDasar);
                     }
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   {KEY_SIGNATURES.map((k) => (
@@ -517,7 +517,7 @@ export function ScoreHeaderModal({
                     if (!e.target.value) return;
                     setModeTonic(e.target.value as 'mayor' | 'minor');
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 >
                   <option value="">Tidak memilih</option>
                   <option value="mayor">Mayor (Do = ... / 1 = ...)</option>
@@ -548,7 +548,7 @@ export function ScoreHeaderModal({
                   setTempo(spec.defaultBpm);
                 }
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               {notasi !== 'angka' && (
@@ -588,7 +588,7 @@ export function ScoreHeaderModal({
                   setTempoIstilah(`${nextBpm} BPM (${findTempoTermByBpm(nextBpm).istilah})`);
                 }
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
 
@@ -600,14 +600,14 @@ export function ScoreHeaderModal({
                 value={birama}
                 onChange={(e) => setBirama(e.target.value)}
                 placeholder="Contoh: 4/4, 3/4, 6/8, 5/4"
-                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
               />
             </label>
           )}
         </div>
 
         {notasi !== 'angka' && (
-          <div className="space-y-1.5 border-t border-[#E2E6EE] dark:border-[#3A342C] pt-3">
+          <div className="space-y-1.5 border-t border-[#E2E6EE] dark:border-[#1f355e] pt-3">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -635,17 +635,17 @@ export function ScoreHeaderModal({
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E6EE] dark:border-[#3A342C]">
+        <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E6EE] dark:border-[#1f355e]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="px-4 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             Batal
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Simpan Perubahan
           </button>

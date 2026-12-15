@@ -60,8 +60,8 @@ export function CommandSearchModal({
       aria-label="Pencarian Perintah Cepat"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-start justify-center pt-20 p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl overflow-hidden text-xs">
-        <div className="px-4 py-3 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center gap-2">
+      <div className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] shadow-2xl overflow-hidden text-xs">
+        <div className="px-4 py-3 border-b border-[#E2E6EE] dark:border-[#1f355e] flex items-center gap-2">
           <Search className="w-4 h-4 text-[#526075]" />
           <input
             type="text"
@@ -75,9 +75,9 @@ export function CommandSearchModal({
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E6EE]/40 dark:divide-[#3A342C]/40">
+        <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E6EE]/40 dark:divide-[#1f355e]/40">
           {filtered.length === 0 ? (
-            <div className="p-6 text-center text-[#526075] dark:text-[#B5AB9C]">
+            <div className="p-6 text-center text-[#526075] dark:text-[#9eb0ce]">
               Tidak ada perintah yang cocok.
             </div>
           ) : (
@@ -89,16 +89,16 @@ export function CommandSearchModal({
                   onClose();
                   cmd.run();
                 }}
-                className="w-full px-4 py-2.5 text-left hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] flex items-center justify-between gap-2"
+                className="w-full px-4 py-2.5 text-left hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36] flex items-center justify-between gap-2"
               >
                 <div>
                   <div className="font-semibold">{cmd.label}</div>
-                  <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                  <div className="text-[10px] text-[#526075] dark:text-[#9eb0ce]">
                     {cmd.kategori}
                   </div>
                 </div>
                 {cmd.shortcut && (
-                  <kbd className="px-2 py-0.5 rounded border border-[#E2E6EE] dark:border-[#3A342C] font-mono-tabular text-[10px]">
+                  <kbd className="px-2 py-0.5 rounded border border-[#E2E6EE] dark:border-[#1f355e] font-mono-tabular text-[10px]">
                     {formatShortcutForOS(cmd.shortcut)}
                   </kbd>
                 )}
@@ -176,8 +176,8 @@ export function FindReplaceModal({
       aria-label="Cari Pola Nada dan Ganti Simbol"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
-        <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#3A342C] pb-3">
+      <div className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
+        <div className="flex items-center justify-between border-b border-[#E2E6EE] dark:border-[#1f355e] pb-3">
           <h2 className="font-display text-lg font-bold">Cari Pola Nada &amp; Ganti Modifikator</h2>
           <button type="button" onClick={onClose} aria-label="Tutup cari dan ganti">
             <X className="w-4 h-4" />
@@ -192,17 +192,17 @@ export function FindReplaceModal({
               value={pattern}
               onChange={(e) => setPattern(e.target.value)}
               placeholder="Contoh: 3 5 6 5"
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
           {matches.length > 0 && (
-            <div className="max-h-36 overflow-y-auto rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] divide-y divide-[#E2E6EE]/40 dark:divide-[#3A342C]/40">
+            <div className="max-h-36 overflow-y-auto rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] divide-y divide-[#E2E6EE]/40 dark:divide-[#1f355e]/40">
               {matches.map((m, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => onJumpToCell(m.address)}
-                  className="w-full px-3 py-1.5 text-left hover:bg-[#EEF1F6] dark:hover:bg-[#27221C] flex items-center justify-between"
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#EEF1F6] dark:hover:bg-[#0f1c36] flex items-center justify-between"
                 >
                   <span>{m.label}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -212,7 +212,7 @@ export function FindReplaceModal({
           )}
         </div>
 
-        <div className="pt-3 border-t border-[#E2E6EE] dark:border-[#3A342C] space-y-2.5">
+        <div className="pt-3 border-t border-[#E2E6EE] dark:border-[#1f355e] space-y-2.5">
           <span className="font-semibold block">Ganti Modifikator Massal</span>
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 block">
@@ -221,7 +221,7 @@ export function FindReplaceModal({
                 type="text"
                 value={fromMod}
                 onChange={(e) => setFromMod(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                className="w-full px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
               />
             </label>
             <label className="space-y-1 block">
@@ -230,7 +230,7 @@ export function FindReplaceModal({
                 type="text"
                 value={toMod}
                 onChange={(e) => setToMod(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                className="w-full px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
               />
             </label>
           </div>
@@ -249,7 +249,7 @@ export function FindReplaceModal({
                 onReplaceModifier(fromMod.trim(), toMod.trim(), onlyActive);
                 onClose();
               }}
-              className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+              className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
             >
               Ganti Semua
             </button>
@@ -290,7 +290,7 @@ export function GotoGatraModal({
           onGo(bagianIdx, Math.max(0, Math.min(maxGatra - 1, gatraNum - 1)));
           onClose();
         }}
-        className="w-full max-w-sm rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-3 text-xs"
+        className="w-full max-w-sm rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-3 text-xs"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">Pergi ke {unitLabel}</h2>
@@ -306,7 +306,7 @@ export function GotoGatraModal({
               if (e.target.value === '') return;
               setBagianIdx(Number(e.target.value));
             }}
-            className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           >
             <option value="">Tidak memilih</option>
             {score.bagian.map((b, i) => (
@@ -325,20 +325,20 @@ export function GotoGatraModal({
             value={gatraNum}
             autoFocus
             onChange={(e) => setGatraNum(Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           />
         </label>
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             Batal
           </button>
           <button
             type="submit"
-            className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Lompat
           </button>
@@ -368,7 +368,7 @@ export function ClipboardImportModal({
       aria-label="Tempel Teks Notasi"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-3 text-xs">
+      <div className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-3 text-xs">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">Tempel Teks Notasi Kepatihan / Angka</h2>
           <button type="button" onClick={onClose} aria-label="Tutup tempel teks">
@@ -380,9 +380,9 @@ export function ClipboardImportModal({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Contoh: 3 5 6 5 | n2 1 6 5 | . 3 2 g1"
-          className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
+          className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] font-mono-tabular"
         />
-        <div className="text-[11px] text-[#526075] dark:text-[#B5AB9C]">
+        <div className="text-[11px] text-[#526075] dark:text-[#9eb0ce]">
           Terdeteksi <strong>{parsed.cells.length}</strong> sel nada/sela.
           {parsed.unrecognizedTokens.length > 0 && (
             <span className="text-[#B45309] dark:text-[#F0C070]">
@@ -395,7 +395,7 @@ export function ClipboardImportModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             Batal
           </button>
@@ -406,7 +406,7 @@ export function ClipboardImportModal({
               onInsertCells(parsed.cells);
               onClose();
             }}
-            className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold disabled:opacity-40"
+            className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold disabled:opacity-40"
           >
             Sisipkan ke Partitur
           </button>
@@ -438,10 +438,10 @@ export function MotifLibraryModal({
       aria-label="Pustaka Motif Cengkok dan Sekaran"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+      <div className="w-full max-w-lg rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            <BookOpen className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
             <span>Pustaka Motif &amp; Cèngkok</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Tutup pustaka motif">
@@ -455,7 +455,7 @@ export function MotifLibraryModal({
             value={nama}
             onChange={(e) => setNama(e.target.value)}
             placeholder="Nama cèngkok dari gatra aktif..."
-            className="flex-1 px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+            className="flex-1 px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
           />
           <button
             type="button"
@@ -463,7 +463,7 @@ export function MotifLibraryModal({
               onSaveCurrentGatraAsMotif(nama.trim() || 'Cèngkok Baru');
               setNama('');
             }}
-            className="px-3.5 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="px-3.5 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Simpan Gatra Aktif
           </button>
@@ -471,18 +471,18 @@ export function MotifLibraryModal({
 
         <div className="max-h-64 overflow-y-auto space-y-2">
           {motifs.length === 0 ? (
-            <p className="text-center py-6 text-[#526075] dark:text-[#B5AB9C]">
+            <p className="text-center py-6 text-[#526075] dark:text-[#9eb0ce]">
               Belum ada motif tersimpan.
             </p>
           ) : (
             motifs.map((m) => (
               <div
                 key={m.id}
-                className="rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] p-3 flex items-center justify-between gap-2"
+                className="rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] p-3 flex items-center justify-between gap-2"
               >
                 <div>
                   <div className="font-semibold">{m.nama}</div>
-                  <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                  <div className="text-[10px] text-[#526075] dark:text-[#9eb0ce]">
                     Laras {m.laras}
                   </div>
                 </div>
@@ -542,10 +542,10 @@ export function ShortcutsModal({
       aria-label="Kustomisasi Pintasan Papan Ketik"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold flex items-center gap-2">
-            <Keyboard className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            <Keyboard className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
             <span>Pintasan Papan Ketik</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Tutup pintasan">
@@ -561,7 +561,7 @@ export function ShortcutsModal({
                 type="text"
                 value={draft[key]}
                 onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-                className="w-36 px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular text-right"
+                className="w-36 px-2.5 py-1 rounded border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] font-mono-tabular text-right"
               />
             </label>
           ))}
@@ -571,7 +571,7 @@ export function ShortcutsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             Batal
           </button>
@@ -581,7 +581,7 @@ export function ShortcutsModal({
               onUpdateShortcuts(draft);
               onClose();
             }}
-            className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Simpan Pintasan
           </button>
@@ -610,10 +610,10 @@ export function PrintPreviewModal({
       aria-label="Pratinjau Cetak dan Pengaturan Kertas"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold flex items-center gap-2">
-            <Printer className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            <Printer className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
             <span>Tata Letak Cetak &amp; PDF</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Tutup pratinjau cetak">
@@ -630,7 +630,7 @@ export function PrintPreviewModal({
                 if (!e.target.value) return;
                 onUpdatePaper({ kertas: e.target.value as Score['kertas'] });
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               {PAPER_OPTIONS.map((p) => (
@@ -648,7 +648,7 @@ export function PrintPreviewModal({
                 if (!e.target.value) return;
                 onUpdatePaper({ orientasi: e.target.value as 'portrait' | 'landscape' });
               }}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             >
               <option value="">Tidak memilih</option>
               <option value="portrait">Potret</option>
@@ -663,7 +663,7 @@ export function PrintPreviewModal({
               max={30}
               value={score.marginMm ?? 15}
               onChange={(e) => onUpdatePaper({ marginMm: Number(e.target.value) || 15 })}
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
           <label className="space-y-1 block">
@@ -678,7 +678,7 @@ export function PrintPreviewModal({
                   gatraPerBaris: Math.max(2, Math.min(8, Number(e.target.value) || 4)),
                 })
               }
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
             />
           </label>
         </div>
@@ -687,7 +687,7 @@ export function PrintPreviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             Tutup
           </button>
@@ -697,7 +697,7 @@ export function PrintPreviewModal({
               onClose();
               onPrintNow();
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             <Printer className="w-4 h-4" />
             <span>Cetak / Simpan PDF</span>
@@ -727,10 +727,10 @@ export function MacroModal({
       aria-label="Daftar Makro"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#18181B] dark:text-[#E2A875]" />
+            <Sparkles className="w-4 h-4 text-[#18181B] dark:text-[#d4af37]" />
             <span>Daftar Makro Tersimpan</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Tutup daftar makro">
@@ -739,18 +739,18 @@ export function MacroModal({
         </div>
         <div className="max-h-64 overflow-y-auto space-y-2">
           {macros.length === 0 ? (
-            <p className="text-center py-6 text-[#526075] dark:text-[#B5AB9C]">
+            <p className="text-center py-6 text-[#526075] dark:text-[#9eb0ce]">
               Belum ada makro terekam. Gunakan tombol &ldquo;Rekam Makro&rdquo; pada tab Alat.
             </p>
           ) : (
             macros.map((m) => (
               <div
                 key={m.id}
-                className="rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] p-3 flex items-center justify-between gap-2"
+                className="rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] p-3 flex items-center justify-between gap-2"
               >
                 <div>
                   <div className="font-semibold">{m.nama}</div>
-                  <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C]">
+                  <div className="text-[10px] text-[#526075] dark:text-[#9eb0ce]">
                     {m.steps.length} langkah
                   </div>
                 </div>
@@ -812,7 +812,7 @@ export function InsertTextModal({
           onSave(isi.trim());
           onClose();
         }}
-        className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-3 text-xs"
+        className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-3 text-xs"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">
@@ -830,7 +830,7 @@ export function InsertTextModal({
               key={qt}
               type="button"
               onClick={() => setIsi(qt)}
-              className="px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B]"
+              className="px-2 py-1 rounded border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B]"
             >
               {qt}
             </button>
@@ -842,19 +842,19 @@ export function InsertTextModal({
           value={isi}
           onChange={(e) => setIsi(e.target.value)}
           placeholder="Tulis teks penanda di sel aktif..."
-          className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+          className="w-full px-3 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
         />
         <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             Batal
           </button>
           <button
             type="submit"
-            className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="px-4 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Terapkan
           </button>
@@ -881,12 +881,12 @@ export function ConflictModal({
       aria-label="Konflik Sinkronisasi Cloud"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
         <div className="flex items-start gap-2.5">
           <AlertTriangle className="w-5 h-5 text-[#B45309] dark:text-[#F0C070] shrink-0" />
           <div className="space-y-1">
             <h2 className="font-display text-lg font-bold">Pembaruan Cloud Terdeteksi</h2>
-            <p className="text-[#526075] dark:text-[#B5AB9C]">
+            <p className="text-[#526075] dark:text-[#9eb0ce]">
               Partitur <strong>{cloudTitle}</strong> diperbarui di perangkat lain saat Anda sedang
               menyunting. Pilih versi yang ingin digunakan:
             </p>
@@ -896,7 +896,7 @@ export function ConflictModal({
           <button
             type="button"
             onClick={onLoadCloudVersion}
-            className="w-full py-2.5 px-3 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 px-3 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold flex items-center justify-center gap-1.5"
           >
             <Cloud className="w-4 h-4" />
             <span>Muat Versi Cloud Terbaru</span>
@@ -904,7 +904,7 @@ export function ConflictModal({
           <button
             type="button"
             onClick={onSaveLocalAsCopy}
-            className="w-full py-2.5 px-3 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] font-semibold flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 px-3 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] font-semibold flex items-center justify-center gap-1.5"
           >
             <Copy className="w-4 h-4" />
             <span>Simpan Suntingan Lokal sebagai Salinan Baru</span>
@@ -932,12 +932,12 @@ export function GuestImportModal({
       aria-label="Impor Proyek Tamu ke Akun Cloud"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] p-5 shadow-2xl space-y-4 text-xs">
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] p-5 shadow-2xl space-y-4 text-xs">
         <div className="space-y-1">
           <h2 className="font-display text-lg font-bold">
             Simpan {guestCount} Proyek Tamu ke Cloud?
           </h2>
-          <p className="text-[#526075] dark:text-[#B5AB9C]">
+          <p className="text-[#526075] dark:text-[#9eb0ce]">
             Ditemukan proyek lokal yang dibuat sebelum Anda masuk. Impor ke akun cloud agar dapat
             diakses lintas perangkat.
           </p>
@@ -946,14 +946,14 @@ export function GuestImportModal({
           <button
             type="button"
             onClick={onSkip}
-            className="px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+            className="px-3.5 py-2 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
           >
             Nanti Saja
           </button>
           <button
             type="button"
             onClick={onImportAll}
-            className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="px-4 py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Impor Semua ke Cloud
           </button>
@@ -996,10 +996,10 @@ export function TourOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="Tur Pengenalan Singkat"
-      className="no-print fixed bottom-20 right-6 z-50 w-80 rounded-2xl border border-[#18181B] dark:border-[#E2A875] bg-white dark:bg-[#1E1A16] p-4 shadow-2xl space-y-3 text-xs"
+      className="no-print fixed bottom-20 right-6 z-50 w-80 rounded-2xl border border-[#18181B] dark:border-[#d4af37] bg-white dark:bg-[#091224] p-4 shadow-2xl space-y-3 text-xs"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#18181B] dark:text-[#E2A875]">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#18181B] dark:text-[#d4af37]">
           Tur Singkat ({Math.min(step + 1, TOUR_STEPS.length)}/{TOUR_STEPS.length})
         </span>
         <button type="button" onClick={onClose} aria-label="Lewati tur">
@@ -1007,12 +1007,12 @@ export function TourOverlay({
         </button>
       </div>
       <h3 className="font-display text-base font-bold">{cur.judul}</h3>
-      <p className="text-[#526075] dark:text-[#B5AB9C] leading-relaxed">{cur.isi}</p>
+      <p className="text-[#526075] dark:text-[#9eb0ce] leading-relaxed">{cur.isi}</p>
       <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C]"
+          className="px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e]"
         >
           Selesai
         </button>
@@ -1020,7 +1020,7 @@ export function TourOverlay({
           <button
             type="button"
             onClick={onNext}
-            className="px-3.5 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+            className="px-3.5 py-1.5 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
           >
             Lanjut
           </button>

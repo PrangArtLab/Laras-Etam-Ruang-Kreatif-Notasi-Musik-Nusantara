@@ -18,7 +18,10 @@ import {
   KENDHANG_STROKES,
   KOLOTOMIK_SYMBOLS,
   PENANDA_SYMBOLS,
+  REBAB_SYMBOLS,
+  VOKAL_SYMBOLS,
 } from '../notasi/kridhamardawa';
+import { KridhamardawaSvgGlyph, mapModifierToSvgGlyphKey } from '../notasi/KridhamardawaGlyph';
 import { noteToKridhamardawaChar } from '../notasi/conversion';
 import { getInstrumentsByGroup } from '../notasi/midiInstruments';
 import { FULL_INSTRUMENT_CATALOG } from '../audio/instrumentCatalog';
@@ -164,13 +167,13 @@ export function PaletteSidebar({
 
   if (collapsed && !isDrawer) {
     return (
-      <aside className="no-print w-14 border-r border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] flex flex-col items-center py-3 gap-3 shrink-0">
+      <aside className="no-print w-14 border-r border-[#cbd5e6] dark:border-[#1f355e] bg-white dark:bg-[#091224] flex flex-col items-center py-3 gap-3 shrink-0">
         <button
           type="button"
           onClick={onToggleCollapse}
           aria-label="Perluas palet nada"
           title="Perluas Palet Nada"
-          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875]"
+          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] hover:border-[#b48612] dark:hover:border-[#d4af37]"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -183,7 +186,7 @@ export function PaletteSidebar({
                 type="button"
                 disabled={disabled}
                 onClick={() => onInsertNote(deg, 0)}
-                className="w-9 h-9 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-bold disabled:opacity-30 hover:border-[#18181B] dark:hover:border-[#E2A875]"
+                className="w-9 h-9 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] text-xs font-bold disabled:opacity-30 hover:border-[#b48612] dark:hover:border-[#d4af37]"
               >
                 {deg}
               </button>
@@ -193,7 +196,7 @@ export function PaletteSidebar({
             type="button"
             onClick={onInsertSela}
             title={isAngkaMode ? 'Diam (0)' : 'Sela (.)'}
-            className="w-9 h-9 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-xs font-bold hover:border-[#18181B] dark:hover:border-[#E2A875]"
+            className="w-9 h-9 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb] dark:bg-[#0f1c36] text-xs font-bold hover:border-[#b48612] dark:hover:border-[#d4af37]"
           >
             {isAngkaMode ? '0' : '.'}
           </button>
@@ -205,28 +208,28 @@ export function PaletteSidebar({
   return (
     <aside
       className={`no-print ${
-        isDrawer ? 'w-full h-full' : 'w-64 border-r border-[#E2E6EE] dark:border-[#322D27]'
-      } bg-white dark:bg-[#1A1815] flex flex-col overflow-y-auto shrink-0 text-xs`}
+        isDrawer ? 'w-full h-full' : 'w-64 border-r border-[#cbd5e6] dark:border-[#1f355e]'
+      } bg-white dark:bg-[#091224] flex flex-col overflow-y-auto shrink-0 text-xs`}
     >
-      <div className="px-3.5 py-2.5 border-b border-[#E2E6EE] dark:border-[#322D27] flex items-center justify-between">
-        <span className="font-semibold text-xs text-[#0F172A] dark:text-[#F3EFE8]">
+      <div className="sticky top-0 z-10 px-3.5 py-2.5 border-b border-[#cbd5e6] dark:border-[#1f355e] bg-white/95 dark:bg-[#091224]/95 backdrop-blur flex items-center justify-between">
+        <span className="font-semibold text-xs text-[#0f172a] dark:text-[#f3d06b]">
           {isAngkaMode ? 'Palet Not Angka' : 'Palet Kepatihan'}
         </span>
         <button
           type="button"
           onClick={onToggleCollapse}
           aria-label={isDrawer ? 'Tutup palet' : 'Ciutkan palet'}
-          className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-[#EEF1F6] dark:hover:bg-[#25211D]"
+          className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-[#e2e8f4] dark:hover:bg-[#17294d]"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
       </div>
 
       {/* Sistem Nada / Laras / Pathet / Irama */}
-      <div className="p-3 border-b border-[#E2E6EE] dark:border-[#322D27] space-y-2">
+      <div className="p-3 border-b border-[#E2E6EE] dark:border-[#1f355e] space-y-2">
         {onChangeSistemNada && (
           <label className="space-y-1 block">
-            <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">
+            <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] block">
               {isAngkaMode ? 'Tangga Nada' : 'Sistem Nada'}
             </span>
             <select
@@ -235,7 +238,7 @@ export function PaletteSidebar({
                 if (!e.target.value) return;
                 onChangeSistemNada(e.target.value as SistemNada);
               }}
-              className="w-full min-h-[36px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
+              className="w-full min-h-[36px] px-2.5 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] text-xs"
             >
               <option value="">Tidak memilih</option>
               {(isAngkaMode || isBlendScore) && (
@@ -261,14 +264,14 @@ export function PaletteSidebar({
           <>
             <div className={showPathetControl ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
               <label className="space-y-1">
-                <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Laras</span>
+                <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] block">Laras</span>
                 <select
                   value={laras}
                   onChange={(e) => {
                     if (!e.target.value) return;
                     onChangeLaras(e.target.value as Laras);
                   }}
-                  className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
+                  className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] text-xs"
                 >
                   <option value="">Tidak memilih</option>
                   <option value="slendro">Sléndro</option>
@@ -277,11 +280,11 @@ export function PaletteSidebar({
               </label>
               {showPathetControl && (
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Pathet</span>
+                  <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] block">Pathet</span>
                   <select
                     value={pathet}
                     onChange={(e) => onChangePathet(e.target.value as Pathet)}
-                    className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
+                    className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] text-xs"
                   >
                     <option value="">Tidak memilih</option>
                     {pathetOptions.map((p) =>
@@ -296,11 +299,11 @@ export function PaletteSidebar({
               )}
             </div>
             <label className="space-y-1 block">
-              <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">Irama</span>
+              <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] block">Irama</span>
               <select
                 value={irama}
                 onChange={(e) => onChangeIrama(e.target.value as Irama)}
-                className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
+                className="w-full min-h-[34px] px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] text-xs"
               >
                 <option value="">Tidak memilih</option>
                 <option value="I">Irama I (Lancar/Tanggung)</option>
@@ -315,7 +318,7 @@ export function PaletteSidebar({
 
       {/* 3 Tab Segmented Rapi: Nada | Simbol | Kustom */}
       <div className="px-3 pt-2.5 pb-1 shrink-0">
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#EEF1F6] dark:bg-[#25211D]">
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#EEF1F6] dark:bg-[#0f1c36]">
           {(
             [
               ['nada', 'Nada', 'nada'],
@@ -329,8 +332,8 @@ export function PaletteSidebar({
               onClick={() => onChangeKeypadLayout(targetLayout)}
               className={`min-h-[32px] px-2 py-1 rounded-lg text-xs transition-colors whitespace-nowrap ${
                 uiTab === id
-                  ? 'bg-white dark:bg-[#1A1815] text-[#0F172A] dark:text-[#E2A875] font-semibold shadow-sm'
-                  : 'text-[#526075] dark:text-[#AEA598] hover:text-[#0F172A] dark:hover:text-[#F3EFE8] font-medium'
+                  ? 'bg-white dark:bg-[#091224] text-[#0F172A] dark:text-[#f3d06b] font-semibold shadow-sm'
+                  : 'text-[#526075] dark:text-[#9eb0ce] hover:text-[#0F172A] dark:hover:text-[#f1f5fb] font-medium'
               }`}
             >
               {lbl}
@@ -341,7 +344,7 @@ export function PaletteSidebar({
 
       <div className="p-3 space-y-3.5 flex-1">
         {(pendingSequence || pendingModifiers.length > 0 || (!isAngkaMode && pendingPlesedan)) && (
-          <div className="rounded-lg bg-[#18181B]/8 dark:bg-[#E2A875]/15 border border-[#18181B]/25 dark:border-[#E2A875]/35 px-2.5 py-1.5 text-[11px] font-medium text-[#0F172A] dark:text-[#E2A875]">
+          <div className="rounded-lg bg-[#18181B]/8 dark:bg-[#d4af37]/15 border border-[#18181B]/25 dark:border-[#d4af37]/35 px-2.5 py-1.5 text-[11px] font-medium text-[#0F172A] dark:text-[#f3d06b]">
             Antrian: {pendingSequence ? `Seq ${pendingSequence}→` : ''}
             {!isAngkaMode && pendingPlesedan ? `Plèsèdan ${pendingPlesedan} ` : ''}
             {pendingModifiers.join('+')}
@@ -352,9 +355,9 @@ export function PaletteSidebar({
           <>
             {/* Mode Sibelius (N = Input Nada, R = Diam/Sela, 1-7 = Keypad Durasi) */}
             {(onToggleSibeliusNoteInput || onToggleSibeliusDurationMode || onSetSibeliusDuration) && (
-              <div className="rounded-xl border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA]/80 dark:bg-[#25211D]/80 p-2 space-y-1.5">
+              <div className="rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA]/80 dark:bg-[#0f1c36]/80 p-2 space-y-1.5">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-semibold text-[#0F172A] dark:text-[#E2A875]">
+                  <span className="text-[11px] font-semibold text-[#0F172A] dark:text-[#f3d06b]">
                     Kontrol Sibelius
                   </span>
                   <div className="flex items-center gap-1">
@@ -365,8 +368,8 @@ export function PaletteSidebar({
                         title="Pintasan N: beralih antara Input Nada dan Mode Seleksi/Durasi"
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
                           sibeliusNoteInput
-                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#11100E] dark:border-[#E2A875]'
-                            : 'border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]'
+                            ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14] dark:border-[#d4af37]'
+                            : 'border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224]'
                         }`}
                       >
                         N: {sibeliusNoteInput ? 'Input' : 'Seleksi'}
@@ -379,8 +382,8 @@ export function PaletteSidebar({
                         title="Gunakan tombol angka 1–7 untuk durasi ala keypad Sibelius"
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
                           sibeliusDurationMode || !sibeliusNoteInput
-                            ? 'bg-[#B45309] text-white border-[#B45309] dark:bg-[#E2A875] dark:text-[#11100E] dark:border-[#E2A875]'
-                            : 'border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815]'
+                            ? 'bg-[#B45309] text-white border-[#B45309] dark:bg-[#d4af37] dark:text-[#050a14] dark:border-[#d4af37]'
+                            : 'border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224]'
                         }`}
                       >
                         1–7 Durasi
@@ -406,7 +409,7 @@ export function PaletteSidebar({
                         type="button"
                         onClick={() => onSetSibeliusDuration(digit)}
                         title={tip}
-                        className="h-7 rounded border border-[#E2E6EE] dark:border-[#322D27] bg-white dark:bg-[#1A1815] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[10px] font-semibold flex flex-col items-center justify-center leading-none"
+                        className="h-7 rounded border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] hover:border-[#18181B] dark:hover:border-[#d4af37] text-[10px] font-semibold flex flex-col items-center justify-center leading-none"
                       >
                         <span>{sym}</span>
                       </button>
@@ -418,7 +421,7 @@ export function PaletteSidebar({
 
             {/* Mode durasi & Kunci Durasi */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-[#526075] dark:text-[#AEA598]">
+              <div className="flex items-center justify-between text-[11px] text-[#526075] dark:text-[#9eb0ce]">
                 <span>Durasi</span>
                 <button
                   type="button"
@@ -429,7 +432,7 @@ export function PaletteSidebar({
                         : 'durasiSebelumNada'
                     )
                   }
-                  className="font-medium text-[#0F172A] dark:text-[#E2A875] hover:underline"
+                  className="font-medium text-[#0F172A] dark:text-[#f3d06b] hover:underline"
                 >
                   {modeInputDurasi === 'durasiSebelumNada' ? 'Durasi → Nada' : 'Nada → Durasi'}
                 </button>
@@ -449,8 +452,8 @@ export function PaletteSidebar({
                     onClick={() => onChangeLockedDuration(code)}
                     className={`min-h-[34px] rounded-lg border text-[11px] font-medium transition-colors ${
                       lockedDuration === code
-                        ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#11100E] dark:border-[#E2A875] font-semibold'
-                        : 'border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875]'
+                        ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14] dark:border-[#d4af37] font-semibold'
+                        : 'border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37]'
                     }`}
                   >
                     {lbl}
@@ -461,7 +464,7 @@ export function PaletteSidebar({
 
             {/* Lapisan Suara */}
             <div className="flex items-center gap-1">
-              <span className="text-[11px] text-[#526075] dark:text-[#AEA598] mr-1">Lapisan:</span>
+              <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] mr-1">Lapisan:</span>
               {([1, 2, 3, 4] as LayerNumber[]).map((ly) => (
                 <button
                   key={ly}
@@ -469,8 +472,8 @@ export function PaletteSidebar({
                   onClick={() => onChangeLayer(ly)}
                   className={`flex-1 min-h-[32px] rounded-lg border text-[11px] font-semibold transition-colors ${
                     activeLayer === ly
-                      ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#E2A875] dark:text-[#11100E] dark:border-[#E2A875]'
-                      : 'border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875]'
+                      ? 'bg-[#18181B] text-white border-[#18181B] dark:bg-[#d4af37] dark:text-[#050a14] dark:border-[#d4af37]'
+                      : 'border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37]'
                   }`}
                 >
                   L{ly}
@@ -487,7 +490,7 @@ export function PaletteSidebar({
               ] as Array<[string, -1 | 0 | 1]>
             ).map(([label, oct]) => (
               <div key={oct} className="space-y-1">
-                <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">
+                <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] block">
                   {label}
                 </span>
                 <div className="grid grid-cols-7 gap-1">
@@ -507,7 +510,7 @@ export function PaletteSidebar({
                         }
                         className={`${
                           isDrawer ? 'h-10' : 'h-9'
-                        } rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA]/60 dark:bg-[#25211D]/70 font-bold hover:border-[#18181B] dark:hover:border-[#E2A875] disabled:opacity-30 flex items-center justify-center transition-colors`}
+                        } rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA]/60 dark:bg-[#0f1c36]/70 font-bold hover:border-[#18181B] dark:hover:border-[#d4af37] disabled:opacity-30 flex items-center justify-center transition-colors`}
                       >
                         {!isAngkaMode && useNativeFont ? (
                           <span className="font-kridhamardawa text-lg leading-none">
@@ -528,14 +531,14 @@ export function PaletteSidebar({
               <button
                 type="button"
                 onClick={onInsertSela}
-                className="min-h-[36px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold"
+                className="min-h-[36px] rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] font-semibold"
               >
                 {isAngkaMode ? '0 Diam' : '. Sela'}
               </button>
               <button
                 type="button"
                 onClick={onInsertPerpanjangan}
-                className="min-h-[36px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold"
+                className="min-h-[36px] rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] font-semibold"
               >
                 - Tarik
               </button>
@@ -544,7 +547,7 @@ export function PaletteSidebar({
                   <button
                     type="button"
                     onClick={onToggleTitik}
-                    className="min-h-[36px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold"
+                    className="min-h-[36px] rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] font-semibold"
                   >
                     . Titik
                   </button>
@@ -555,7 +558,7 @@ export function PaletteSidebar({
                 <button
                   type="button"
                   onClick={onStartKempyung}
-                  className="min-h-[36px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] font-semibold"
+                  className="min-h-[36px] rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] font-semibold"
                 >
                   / Kmpy
                 </button>
@@ -567,21 +570,21 @@ export function PaletteSidebar({
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('naik')}
-                  className="min-h-[34px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[11px] font-semibold"
+                  className="min-h-[34px] rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] text-[11px] font-semibold"
                 >
                   / Naik
                 </button>
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('turun')}
-                  className="min-h-[34px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[11px] font-semibold"
+                  className="min-h-[34px] rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] text-[11px] font-semibold"
                 >
                   \ Turun
                 </button>
                 <button
                   type="button"
                   onClick={() => onToggleKromatik('pugar')}
-                  className="min-h-[34px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[11px] font-semibold"
+                  className="min-h-[34px] rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] text-[11px] font-semibold"
                 >
                   ♮ Pugar
                 </button>
@@ -594,7 +597,7 @@ export function PaletteSidebar({
                   key={m}
                   type="button"
                   onClick={() => onToggleModifier(m)}
-                  className="min-h-[34px] rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[11px] font-medium"
+                  className="min-h-[34px] rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] text-[11px] font-medium"
                 >
                   {m === 'U2' ? 'Ulang×2' : m}
                 </button>
@@ -604,7 +607,7 @@ export function PaletteSidebar({
             {/* Plèsèdan 1-7 hanya di Kepatihan */}
             {!isAngkaMode && (
               <div className="space-y-1">
-                <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">
+                <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] block">
                   Plèsèdan (Shift+Q..U)
                 </span>
                 <div className="grid grid-cols-7 gap-1">
@@ -617,7 +620,7 @@ export function PaletteSidebar({
                         type="button"
                         disabled={disabled}
                         onClick={() => onSetPlesedan(deg)}
-                        className="h-8 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] text-[11px] disabled:opacity-30 hover:border-[#18181B] dark:hover:border-[#E2A875] flex items-center justify-center"
+                        className="h-8 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] text-[11px] disabled:opacity-30 hover:border-[#18181B] dark:hover:border-[#d4af37] flex items-center justify-center"
                       >
                         {useNativeFont && plesedanGlyph ? (
                           <span className="font-kridhamardawa text-base leading-none">
@@ -635,10 +638,10 @@ export function PaletteSidebar({
 
             {/* Palet Dinamik, Artikulasi & Tempo Tengah Partitur */}
             {(onApplyNoteDynamic || onApplyNoteExpression || onSetActiveGatraTempo) && (
-              <div className="space-y-2 pt-2 border-t border-[#E2E6EE] dark:border-[#322D27]">
+              <div className="space-y-2 pt-2 border-t border-[#E2E6EE] dark:border-[#1f355e]">
                 {onApplyNoteDynamic && (
                   <div className="space-y-1">
-                    <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">
+                    <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] block">
                       Dinamika Cepat
                     </span>
                     <div className="grid grid-cols-5 gap-1">
@@ -648,7 +651,7 @@ export function PaletteSidebar({
                             key={dyn}
                             type="button"
                             onClick={() => onApplyNoteDynamic(dyn)}
-                            className="h-7 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[10px] font-serif italic font-bold"
+                            className="h-7 rounded border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] text-[10px] font-serif italic font-bold"
                           >
                             {dyn === 'cresc' ? 'cr.' : dyn === 'decresc' ? 'decr.' : dyn}
                           </button>
@@ -658,7 +661,7 @@ export function PaletteSidebar({
                         type="button"
                         onClick={() => onApplyNoteDynamic(undefined)}
                         title="Hapus dinamika nada aktif"
-                        className="col-span-2 h-7 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#DC2626] text-[10px]"
+                        className="col-span-2 h-7 rounded border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#DC2626] text-[10px]"
                       >
                         Hapus
                       </button>
@@ -668,7 +671,7 @@ export function PaletteSidebar({
 
                 {onApplyNoteExpression && (
                   <div className="space-y-1">
-                    <span className="text-[11px] text-[#526075] dark:text-[#AEA598] block">
+                    <span className="text-[11px] text-[#526075] dark:text-[#9eb0ce] block">
                       Artikulasi
                     </span>
                     <div className="grid grid-cols-3 gap-1">
@@ -686,7 +689,7 @@ export function PaletteSidebar({
                           key={expr}
                           type="button"
                           onClick={() => onApplyNoteExpression(expr)}
-                          className="h-7 rounded border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[10px] font-medium"
+                          className="h-7 rounded border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] text-[10px] font-medium"
                         >
                           {lbl}
                         </button>
@@ -697,7 +700,7 @@ export function PaletteSidebar({
 
                 {onSetActiveGatraTempo && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-[#526075] dark:text-[#AEA598] whitespace-nowrap">
+                    <span className="text-[10px] text-[#526075] dark:text-[#9eb0ce] whitespace-nowrap">
                       Tempo Birama:
                     </span>
                     <input
@@ -712,7 +715,7 @@ export function PaletteSidebar({
                           raw ? Math.max(10, Math.min(240, Number(raw))) : undefined
                         );
                       }}
-                      className="w-16 px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-[11px] font-mono-tabular"
+                      className="w-16 px-1.5 py-1 rounded border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] text-[11px] font-mono-tabular"
                     />
                     {activeGatraTempo !== undefined && (
                       <button
@@ -734,26 +737,29 @@ export function PaletteSidebar({
           <div className="space-y-4">
             {!isAngkaMode && (
               <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-[#0F172A] dark:text-[#E2A875]">
+                <div className="text-[11px] font-semibold text-[#8f6505] dark:text-[#f3d06b]">
                   Kolotomik
                 </div>
                 {KOLOTOMIK_SYMBOLS.map((sym) => {
                   const fav = favoriteSymbols.includes(sym.kode);
+                  const svgKey = mapModifierToSvgGlyphKey(sym.kode);
                   return (
                     <div key={sym.kode} className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => onToggleModifier(sym.kode)}
-                        className="flex-1 min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] flex items-center justify-between gap-2"
+                        className="flex-1 min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb]/70 dark:bg-[#0f1c36]/80 hover:border-[#b48612] dark:hover:border-[#d4af37] flex items-center justify-between gap-2"
                       >
                         <span className="font-medium truncate">{sym.label}</span>
-                        <span className="flex items-center gap-1.5 shrink-0">
-                          {useNativeFont && (
+                        <span className="flex items-center gap-1.5 shrink-0 text-[#8f6505] dark:text-[#f3d06b]">
+                          {useNativeFont ? (
                             <span className="font-kridhamardawa text-base leading-none">
                               {sym.karakterFont}
                             </span>
-                          )}
-                          <span className="font-mono-tabular text-[11px] text-[#526075] dark:text-[#AEA598]">
+                          ) : svgKey ? (
+                            <KridhamardawaSvgGlyph glyph={svgKey} size={14} />
+                          ) : null}
+                          <span className="font-mono-tabular text-[11px] text-[#475569] dark:text-[#9eb0ce]">
                             {sym.tombol}
                           </span>
                         </span>
@@ -762,8 +768,8 @@ export function PaletteSidebar({
                         type="button"
                         onClick={() => onToggleFavoriteSymbol(sym.kode)}
                         aria-label={`Favoritkan ${sym.label}`}
-                        className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#E2E6EE] dark:border-[#322D27] ${
-                          fav ? 'text-[#B45309] dark:text-[#E8C170]' : 'text-[#526075]/50'
+                        className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] ${
+                          fav ? 'text-[#b48612] dark:text-[#f3d06b]' : 'text-[#475569]/50'
                         }`}
                       >
                         <Star className="w-3.5 h-3.5" />
@@ -775,9 +781,44 @@ export function PaletteSidebar({
             )}
 
             {!isAngkaMode && (
-              <div className="space-y-1.5 pt-2 border-t border-[#E2E6EE] dark:border-[#322D27]">
-                <div className="text-[11px] font-semibold text-[#0F172A] dark:text-[#E2A875]">
-                  Kendhang
+              <div className="space-y-1.5 pt-2 border-t border-[#cbd5e6] dark:border-[#1f355e]">
+                <div className="text-[11px] font-semibold text-[#8f6505] dark:text-[#f3d06b]">
+                  Vokal &amp; Rebab
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[...VOKAL_SYMBOLS, ...REBAB_SYMBOLS].map((sym) => {
+                    const svgKey = mapModifierToSvgGlyphKey(sym.kode);
+                    return (
+                      <button
+                        key={sym.kode}
+                        type="button"
+                        onClick={() => onToggleModifier(sym.kode)}
+                        title={sym.label}
+                        className="min-h-[36px] px-2 py-1.5 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb]/70 dark:bg-[#0f1c36]/80 hover:border-[#b48612] dark:hover:border-[#d4af37] flex items-center justify-between gap-1 text-left"
+                      >
+                        <span className="truncate text-[11px] font-medium">{sym.label}</span>
+                        <span className="text-[#8f6505] dark:text-[#f3d06b] shrink-0">
+                          {useNativeFont ? (
+                            <span className="font-kridhamardawa text-base leading-none">
+                              {sym.karakterFont}
+                            </span>
+                          ) : svgKey ? (
+                            <KridhamardawaSvgGlyph glyph={svgKey} size={14} />
+                          ) : (
+                            <span className="font-mono-tabular text-[11px]">{sym.karakterFont}</span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {!isAngkaMode && (
+              <div className="space-y-1.5 pt-2 border-t border-[#cbd5e6] dark:border-[#1f355e]">
+                <div className="text-[11px] font-semibold text-[#8f6505] dark:text-[#f3d06b]">
+                  Kendhang (28 Pukulan)
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {KENDHANG_STROKES.map((k) => (
@@ -785,16 +826,16 @@ export function PaletteSidebar({
                       key={k.kode}
                       type="button"
                       onClick={() => onInsertKendhang(k.kode)}
-                      title={k.keterangan ?? k.label}
-                      className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-left flex items-center justify-between gap-1"
+                      title={`${k.label} (${k.tombol})`}
+                      className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb]/70 dark:bg-[#0f1c36]/80 hover:border-[#b48612] dark:hover:border-[#d4af37] text-left flex items-center justify-between gap-1"
                     >
                       <span className="font-semibold text-[11px] truncate">{k.kode}</span>
                       {useNativeFont ? (
-                        <span className="font-kridhamardawa text-base leading-none shrink-0">
+                        <span className="font-kridhamardawa text-base leading-none text-[#8f6505] dark:text-[#f3d06b] shrink-0">
                           {k.karakterFont}
                         </span>
                       ) : (
-                        <span className="text-[10px] text-[#526075] dark:text-[#AEA598] truncate max-w-[60px]">
+                        <span className="text-[10px] text-[#475569] dark:text-[#9eb0ce] truncate max-w-[60px]">
                           {k.label}
                         </span>
                       )}
@@ -804,29 +845,34 @@ export function PaletteSidebar({
               </div>
             )}
 
-            <div className={`space-y-1.5 ${!isAngkaMode ? 'pt-2 border-t border-[#E2E6EE] dark:border-[#322D27]' : ''}`}>
-              <div className="text-[11px] font-semibold text-[#0F172A] dark:text-[#E2A875]">
+            <div className={`space-y-1.5 ${!isAngkaMode ? 'pt-2 border-t border-[#cbd5e6] dark:border-[#1f355e]' : ''}`}>
+              <div className="text-[11px] font-semibold text-[#8f6505] dark:text-[#f3d06b]">
                 Penanda &amp; Tanda Ulang
               </div>
-              {PENANDA_SYMBOLS.map((p) => (
-                <button
-                  key={p.kode}
-                  type="button"
-                  onClick={() => onInsertPenanda(p.kode)}
-                  className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] flex items-center justify-between text-left"
-                >
-                  <span className="font-medium truncate">{p.label}</span>
-                  <span
-                    className={
-                      !isAngkaMode && useNativeFont
-                        ? 'font-kridhamardawa text-base leading-none'
-                        : 'font-mono-tabular text-xs'
-                    }
+              {PENANDA_SYMBOLS.map((p) => {
+                const svgKey = mapModifierToSvgGlyphKey(p.kode);
+                return (
+                  <button
+                    key={p.kode}
+                    type="button"
+                    onClick={() => onInsertPenanda(p.kode)}
+                    className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#cbd5e6] dark:border-[#1f355e] bg-[#f3f6fb]/70 dark:bg-[#0f1c36]/80 hover:border-[#b48612] dark:hover:border-[#d4af37] flex items-center justify-between text-left"
                   >
-                    {p.karakterFont}
-                  </span>
-                </button>
-              ))}
+                    <span className="font-medium truncate">{p.label}</span>
+                    <span className="text-[#8f6505] dark:text-[#f3d06b] shrink-0">
+                      {!isAngkaMode && useNativeFont ? (
+                        <span className="font-kridhamardawa text-base leading-none">
+                          {p.karakterFont}
+                        </span>
+                      ) : svgKey ? (
+                        <KridhamardawaSvgGlyph glyph={svgKey} size={14} />
+                      ) : (
+                        <span className="font-mono-tabular text-xs">{p.karakterFont}</span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -837,20 +883,20 @@ export function PaletteSidebar({
               <button
                 type="button"
                 onClick={onOpenCustomStudio}
-                className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#11100E] font-semibold inline-flex items-center justify-center gap-1.5"
+                className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold inline-flex items-center justify-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Studio Notasi (.npack)</span>
               </button>
             )}
             {customPacks.length === 0 && (
-              <p className="text-[11px] text-[#526075] dark:text-[#AEA598] leading-relaxed">
+              <p className="text-[11px] text-[#526075] dark:text-[#9eb0ce] leading-relaxed">
                 Belum ada paket simbol kustom. Gunakan tombol di atas untuk membuat atau mengimpor simbol sendiri.
               </p>
             )}
             {customPacks.map((pack) => (
               <div key={pack.id} className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-[#526075] dark:text-[#AEA598] truncate">
+                <div className="text-[11px] font-semibold text-[#526075] dark:text-[#9eb0ce] truncate">
                   {pack.nama}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -861,11 +907,11 @@ export function PaletteSidebar({
                       disabled={!onInsertCustomGlyph}
                       onClick={() => onInsertCustomGlyph?.(pack, g.id, g.kode)}
                       title={`${g.nama}${g.shortcutKey ? ` (${g.shortcutKey})` : ''}`}
-                      className="min-h-[36px] px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] flex items-center gap-1.5 text-left"
+                      className="min-h-[36px] px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] flex items-center gap-1.5 text-left"
                     >
                       <svg
                         viewBox="0 0 1000 1000"
-                        className="w-4 h-4 shrink-0 text-[#18181B] dark:text-[#E2A875]"
+                        className="w-4 h-4 shrink-0 text-[#18181B] dark:text-[#d4af37]"
                       >
                         <path
                           d={g.svgPath}
@@ -887,9 +933,9 @@ export function PaletteSidebar({
       </div>
 
       {/* Tambah Instrumen / Bagian */}
-      <div className="p-3 border-t border-[#E2E6EE] dark:border-[#322D27] space-y-2">
+      <div className="p-3 border-t border-[#E2E6EE] dark:border-[#1f355e] space-y-2">
         <div className="flex items-center justify-between gap-1">
-          <span className="text-[11px] font-semibold text-[#0F172A] dark:text-[#F3EFE8]">
+          <span className="text-[11px] font-semibold text-[#0F172A] dark:text-[#f1f5fb]">
             Instrumen &amp; Bagian
           </span>
           {isBlendScore ? (
@@ -897,14 +943,14 @@ export function PaletteSidebar({
               <button
                 type="button"
                 onClick={() => onAddSection('kepatihan')}
-                className="text-[11px] font-medium text-[#18181B] dark:text-[#E2A875] hover:underline"
+                className="text-[11px] font-medium text-[#18181B] dark:text-[#d4af37] hover:underline"
               >
                 +Kep
               </button>
               <button
                 type="button"
                 onClick={() => onAddSection('angka')}
-                className="text-[11px] font-medium text-[#18181B] dark:text-[#E2A875] hover:underline"
+                className="text-[11px] font-medium text-[#18181B] dark:text-[#d4af37] hover:underline"
               >
                 +Angka
               </button>
@@ -913,7 +959,7 @@ export function PaletteSidebar({
             <button
               type="button"
               onClick={() => onAddSection()}
-              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#18181B] dark:text-[#E2A875] hover:underline"
+              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#18181B] dark:text-[#d4af37] hover:underline"
             >
               <Plus className="w-3 h-3" />
               <span>Bagian</span>
@@ -921,7 +967,7 @@ export function PaletteSidebar({
           )}
         </div>
         <label className="space-y-1 block">
-          <span className="text-[10px] text-[#526075] dark:text-[#AEA598] block">
+          <span className="text-[10px] text-[#526075] dark:text-[#9eb0ce] block">
             Tambah Baris Instrumen
           </span>
           <select
@@ -931,7 +977,7 @@ export function PaletteSidebar({
               onAddInstrument(e.target.value as InstrumentType);
               e.target.value = '';
             }}
-            className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] bg-[#F5F7FA] dark:bg-[#25211D] text-xs"
+            className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] text-xs"
           >
             <option value="">Tidak memilih</option>
             {groupedInstruments.map((grp) => (
@@ -950,7 +996,7 @@ export function PaletteSidebar({
           <button
             type="button"
             onClick={onOpenInstrumentSelector}
-            className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#322D27] hover:border-[#18181B] dark:hover:border-[#E2A875] text-[11px] font-medium"
+            className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] dark:hover:border-[#d4af37] text-[11px] font-medium"
           >
             Katalog Lengkap ({FULL_INSTRUMENT_CATALOG.length}+ Instrumen)...
           </button>

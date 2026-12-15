@@ -373,8 +373,8 @@ export function QuickStartModal({
       aria-label="Mulai Cepat Partitur Baru"
       className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-[#E2E6EE] dark:border-[#3A342C] bg-white dark:bg-[#1E1A16] shadow-2xl text-xs overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#E2E6EE] dark:border-[#3A342C] flex items-center justify-between">
+      <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-[#E2E6EE] dark:border-[#1f355e] bg-white dark:bg-[#091224] shadow-2xl text-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E2E6EE] dark:border-[#1f355e] flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">Mulai Cepat — Buat atau Buka Partitur</h2>
           <button type="button" onClick={onClose} aria-label="Tutup mulai cepat">
             <X className="w-4 h-4" />
@@ -384,7 +384,7 @@ export function QuickStartModal({
         <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Kolom Kiri: Buat Kustom + Impor */}
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#E2E6EE] dark:border-[#3A342C] p-4 space-y-3">
+            <div className="rounded-xl border border-[#E2E6EE] dark:border-[#1f355e] p-4 space-y-3">
               <h3 className="font-semibold text-sm">Partitur Kustom Baru</h3>
               <label className="block space-y-1">
                 <span>{notasi === 'kepatihan' ? 'Judul Gending' : 'Judul Lagu / Partitur'}</span>
@@ -392,7 +392,7 @@ export function QuickStartModal({
                   type="text"
                   value={judul}
                   onChange={(e) => setJudul(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                  className="w-full px-3 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                 />
               </label>
 
@@ -407,7 +407,7 @@ export function QuickStartModal({
                         e.target.value as '' | 'kepatihan' | 'angka' | 'gabungan'
                       )
                     }
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                   >
                     <option value="">Tidak memilih</option>
                     <option value="kepatihan">Kepatihan</option>
@@ -429,7 +429,7 @@ export function QuickStartModal({
                     max={64}
                     value={barCount}
                     onChange={(e) => setBarCount(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                   />
                 </label>
 
@@ -447,8 +447,8 @@ export function QuickStartModal({
                             onClick={() => handleToggleLaras(lr)}
                             className={`px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors ${
                               active
-                                ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] border-[#18181B] dark:border-[#E2A875]'
-                                : 'bg-[#F5F7FA] dark:bg-[#27221C] border-[#E2E6EE] dark:border-[#3A342C]'
+                                ? 'bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] border-[#18181B] dark:border-[#d4af37]'
+                                : 'bg-[#F5F7FA] dark:bg-[#0f1c36] border-[#E2E6EE] dark:border-[#1f355e]'
                             }`}
                           >
                             {lr === 'pelog' ? 'Pélog' : 'Sléndro'}
@@ -456,7 +456,7 @@ export function QuickStartModal({
                         );
                       })}
                       {selectedLaras.length === 0 && (
-                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] self-center">
+                        <span className="text-[10px] text-[#526075] dark:text-[#9eb0ce] self-center">
                           (Tidak dipilih)
                         </span>
                       )}
@@ -471,7 +471,7 @@ export function QuickStartModal({
                     <select
                       value={angkaSistem}
                       onChange={(e) => setAngkaSistem(e.target.value as '' | SistemNada)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                     >
                       <option value="">Tidak memilih</option>
                       <option value="diatonis_umum">Diatonik Mayor</option>
@@ -499,8 +499,8 @@ export function QuickStartModal({
                             onClick={() => handleTogglePathet(p.id)}
                             className={`px-2 py-1 rounded-md border text-[11px] font-medium transition-colors ${
                               active
-                                ? 'bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] border-[#18181B] dark:border-[#E2A875]'
-                                : 'bg-[#F5F7FA] dark:bg-[#27221C] border-[#E2E6EE] dark:border-[#3A342C]'
+                                ? 'bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] border-[#18181B] dark:border-[#d4af37]'
+                                : 'bg-[#F5F7FA] dark:bg-[#0f1c36] border-[#E2E6EE] dark:border-[#1f355e]'
                             }`}
                           >
                             {p.label}
@@ -508,7 +508,7 @@ export function QuickStartModal({
                         );
                       })}
                       {selectedPathets.length === 0 && (
-                        <span className="text-[10px] text-[#526075] dark:text-[#B5AB9C] self-center">
+                        <span className="text-[10px] text-[#526075] dark:text-[#9eb0ce] self-center">
                           (Tidak dipilih)
                         </span>
                       )}
@@ -523,7 +523,7 @@ export function QuickStartModal({
                     <select
                       value={kepatihanKeyId}
                       onChange={(e) => setKepatihanKeyId(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                     >
                       <option value="">Tidak memilih</option>
                       {KEPATIHAN_KEY_OPTIONS.map((k) => (
@@ -541,7 +541,7 @@ export function QuickStartModal({
                     <select
                       value={angkaKeyId}
                       onChange={(e) => setAngkaKeyId(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                     >
                       <option value="">Tidak memilih</option>
                       {KEY_SIGNATURES.map((k) => (
@@ -569,7 +569,7 @@ export function QuickStartModal({
                           setKepatihanKeyId(v.slice(4));
                         }
                       }}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                     >
                       <option value="">Tidak memilih</option>
                       <optgroup label="Notasi Angka (Standar)">
@@ -597,7 +597,7 @@ export function QuickStartModal({
                     <select
                       value={kepatihanTempoTerm}
                       onChange={(e) => setKepatihanTempoTerm(e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                     >
                       <option value="">Tidak memilih</option>
                       {KEPATIHAN_TEMPO_TERMS.map((t) => (
@@ -623,7 +623,7 @@ export function QuickStartModal({
                           setAngkaTempoBpm(v);
                         }
                       }}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                     >
                       <option value="">Tidak memilih</option>
                       {TEMPO_TERMS.map((t) => (
@@ -641,7 +641,7 @@ export function QuickStartModal({
                         value={angkaTempoBpm}
                         onChange={(e) => setAngkaTempoBpm(e.target.value)}
                         placeholder="BPM (10-240)"
-                        className="w-full mt-1 px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
+                        className="w-full mt-1 px-2 py-1 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] font-mono-tabular"
                       />
                     )}
                   </div>
@@ -670,7 +670,7 @@ export function QuickStartModal({
                           setAngkaTempoBpm(v.slice(4));
                         }
                       }}
-                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                      className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                     >
                       <option value="">Tidak memilih</option>
                       <optgroup label="Istilah Kepatihan">
@@ -699,7 +699,7 @@ export function QuickStartModal({
                       <select
                         value={kepatihanBentuk}
                         onChange={(e) => setKepatihanBentuk(e.target.value)}
-                        className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                        className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                       >
                         <option value="">Tidak memilih</option>
                         <option value="Lancaran">Lancaran</option>
@@ -715,7 +715,7 @@ export function QuickStartModal({
                       <select
                         value={kepatihanIrama}
                         onChange={(e) => setKepatihanIrama(e.target.value as Irama)}
-                        className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                        className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                       >
                         <option value="">Tidak memilih</option>
                         <option value="I">Irama I (Tanggung / Lancar)</option>
@@ -737,7 +737,7 @@ export function QuickStartModal({
                       <select
                         value={biramaChoice}
                         onChange={(e) => setBiramaChoice(e.target.value)}
-                        className="flex-1 px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                        className="flex-1 px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                       >
                         <option value="">Tidak memilih</option>
                         {DEFAULT_BIRAMA_OPTIONS.map((b) => (
@@ -754,7 +754,7 @@ export function QuickStartModal({
                           onChange={(e) => setCustomBirama(e.target.value)}
                           placeholder="mis. 5/4 atau 7/8"
                           aria-label="Birama kustom"
-                          className="w-32 px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C] font-mono-tabular"
+                          className="w-32 px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36] font-mono-tabular"
                         />
                       )}
                     </div>
@@ -766,7 +766,7 @@ export function QuickStartModal({
                   <select
                     value={kertasChoice}
                     onChange={(e) => setKertasChoice(e.target.value as '' | PaperSize)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                   >
                     <option value="">Tidak memilih</option>
                     {PAPER_OPTIONS.map((p) => (
@@ -782,7 +782,7 @@ export function QuickStartModal({
                   <select
                     value={orientasiChoice}
                     onChange={(e) => setOrientasiChoice(e.target.value as '' | 'portrait' | 'landscape')}
-                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] bg-[#F5F7FA] dark:bg-[#27221C]"
+                    className="w-full px-2 py-1.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] bg-[#F5F7FA] dark:bg-[#0f1c36]"
                   >
                     <option value="">Tidak memilih</option>
                     <option value="portrait">Potret (Tegak)</option>
@@ -792,7 +792,7 @@ export function QuickStartModal({
               </div>
 
               {notasi === 'gabungan' && (
-                <p className="text-[11px] text-[#526075] dark:text-[#B5AB9C] bg-[#F5F7FA] dark:bg-[#27221C] rounded-lg px-2.5 py-1.5">
+                <p className="text-[11px] text-[#526075] dark:text-[#9eb0ce] bg-[#F5F7FA] dark:bg-[#0f1c36] rounded-lg px-2.5 py-1.5">
                   Mode Blend: setiap bagian menentukan notasinya masing-masing (Kepatihan / Angka) dan aturan tampilan pathet mengikuti notasi bagian tersebut.
                 </p>
               )}
@@ -800,7 +800,7 @@ export function QuickStartModal({
               <button
                 type="button"
                 onClick={handleCreateCustom}
-                className="w-full py-2 rounded-lg bg-[#18181B] dark:bg-[#E2A875] text-white dark:text-[#15120F] font-semibold"
+                className="w-full py-2 rounded-lg bg-[#18181B] dark:bg-[#d4af37] text-white dark:text-[#050a14] font-semibold"
               >
                 Buat &amp; Mulai Menulis
               </button>
@@ -813,7 +813,7 @@ export function QuickStartModal({
                   onClose();
                   onOpenLocalFile();
                 }}
-                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <FolderOpen className="w-4 h-4" />
                 <span>Buka Komputer</span>
@@ -821,7 +821,7 @@ export function QuickStartModal({
               <button
                 type="button"
                 onClick={() => jsonRef.current?.click()}
-                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <FilePlus2 className="w-4 h-4" />
                 <span>Impor JSON</span>
@@ -829,7 +829,7 @@ export function QuickStartModal({
               <button
                 type="button"
                 onClick={() => midiRef.current?.click()}
-                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <Music2 className="w-4 h-4" />
                 <span>Impor MIDI</span>
@@ -840,7 +840,7 @@ export function QuickStartModal({
                   onClose();
                   onOpenClipboardImport();
                 }}
-                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <ClipboardPaste className="w-4 h-4" />
                 <span>Tempel Teks</span>
@@ -851,7 +851,7 @@ export function QuickStartModal({
                   onClose();
                   onOpenWorksheetCreator();
                 }}
-                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <GraduationCap className="w-4 h-4" />
                 <span>Lembar Latihan</span>
@@ -862,7 +862,7 @@ export function QuickStartModal({
                   onClose();
                   onOpenDownloadCenter();
                 }}
-                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#3A342C] hover:border-[#18181B] flex items-center gap-1.5"
+                className="p-2.5 rounded-lg border border-[#E2E6EE] dark:border-[#1f355e] hover:border-[#18181B] flex items-center gap-1.5"
               >
                 <Download className="w-4 h-4" />
                 <span>Unduh Offline</span>
@@ -903,8 +903,8 @@ export function QuickStartModal({
             <div className="space-y-2">
               <h3 className="font-semibold text-sm">Terakhir Dibuka</h3>
               {uniqueRecentScores.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#E2E6EE] dark:border-[#3A342C] p-5 text-center text-[#526075] dark:text-[#B5AB9C] space-y-1.5">
-                  <p className="font-medium text-[#0F172A] dark:text-[#F3EFE8]">
+                <div className="rounded-xl border border-dashed border-[#E2E6EE] dark:border-[#1f355e] p-5 text-center text-[#526075] dark:text-[#9eb0ce] space-y-1.5">
+                  <p className="font-medium text-[#0F172A] dark:text-[#f1f5fb]">
                     Belum ada riwayat partitur
                   </p>
                   <p className="text-[11px] leading-relaxed">
@@ -921,14 +921,14 @@ export function QuickStartModal({
                         onOpenScore(score);
                         onClose();
                       }}
-                      className="w-full text-left rounded-lg bg-[#EEF1F6] dark:bg-[#27221C] hover:ring-1 hover:ring-[#18181B] px-3 py-2 flex items-center justify-between gap-2"
+                      className="w-full text-left rounded-lg bg-[#EEF1F6] dark:bg-[#0f1c36] hover:ring-1 hover:ring-[#18181B] px-3 py-2 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="font-medium truncate">{score.judul}</div>
-                        <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] truncate">
+                        <div className="text-[10px] text-[#526075] dark:text-[#9eb0ce] truncate">
                           {formatScoreSummaryMeta(score)}
                         </div>
-                        <div className="text-[10px] text-[#526075] dark:text-[#B5AB9C] font-mono-tabular">
+                        <div className="text-[10px] text-[#526075] dark:text-[#9eb0ce] font-mono-tabular">
                           ID: {score.id.slice(-6)} · {new Date(score.diperbarui).toLocaleDateString('id-ID')}
                         </div>
                       </div>

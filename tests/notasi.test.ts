@@ -10,6 +10,11 @@ import {
   transposeScoreByStep,
 } from '../src/notasi/conversion';
 import { getNoteFrequency } from '../src/notasi/tuning';
+import {
+  KRIDHAMARDAWA_SYMBOLS,
+  getKridhamardawaSymbolsByCategory,
+  findKridhamardawaSymbol,
+} from '../src/notasi/kridhamardawa';
 import { createEmptyCell, createEmptyGatra, genId, migrateScoreToCurrentVersion } from '../src/model/migration';
 import { BUILTIN_PRESETS, createBlankScore } from '../src/model/presets';
 import {
@@ -1349,3 +1354,85 @@ test('editorReducer supports SELECT_GATRA, SET_CELL_RANGE_SELECTION, SET_GATRA_O
   assert.equal(g1.larasOverride, 'slendro');
   assert.equal(g1.pathetOverride, 'manyura');
 });
+
+test('KRIDHAMARDAWA_SYMBOLS includes all 9 categories, 28 kendhang strokes, and expected characters', () => {
+  const categories = new Set(KRIDHAMARDAWA_SYMBOLS.map((s) => s.category));
+  assert.deepEqual(
+    [...categories].sort(),
+    [
+      'kendhang',
+      'kolotomik',
+      'lain_lain',
+      'nada_rendah',
+      'nada_tengah',
+      'nada_tinggi',
+      'plesedan',
+      'rebab',
+      'vokal_harga',
+    ].sort()
+  );
+  assert.equal(getKridhamardawaSymbolsByCategory('kendhang').length, 28);
+  assert.equal(findKridhamardawaSymbol('nada_oktaf_rendah_1')?.char, 'q');
+  assert.equal(findKridhamardawaSymbol('nada_oktaf_tengah_5')?.char, '5');
+  assert.equal(findKridhamardawaSymbol('nada_oktaf_tinggi_7')?.char, '&');
+  assert.equal(findKridhamardawaSymbol('kempul_kenong')?.char, 'np');
+  assert.equal(findKridhamardawaSymbol('gong_hageng')?.char, 'g');
+});
+
+test('REMOVE_GATRA deletes gatra when > 1 remain and clears single remaining gatra with toast feedback', () => {
+  const score = makeKepatihanTestScore();
+  let state = createInitialEditorState(score);
+  const initialCount = state.score.bagian[0].instrumen[0].gatra.length;
+  assert.equal(initialCount, 4);
+
+  // Select and populate notes first
+  state = editorReducer(state, { type: 'INSERT_NOTE', derajat: 6, oktaf: 0 });
+  state = editorReducer(state, {
+    type: 'SELECT_GATRA',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    gatraIdx: 1,
+  });
+
+  // Delete second gatra
+  state = editorReducer(state, {
+    type: 'REMOVE_GATRA',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    gatraIdx: 1,
+  });
+  assert.equal(state.score.bagian[0].instrumen[0].gatra.length, initialCount - 1);
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[0].nomor, 1);
+  assert.equal(state.explicitSelection.length, 0);
+  assert.ok(state.toast?.message.includes('dihapus'));
+
+  // Delete remaining extra gatras until only 1 remains
+  while (state.score.bagian[0].instrumen[0].gatra.length > 1) {
+    state = editorReducer(state, {
+      type: 'REMOVE_GATRA',
+      bagianIdx: 0,
+      instrumenIdx: 0,
+      gatraIdx: state.score.bagian[0].instrumen[0].gatra.length - 1,
+    });
+  }
+  assert.equal(state.score.bagian[0].instrumen[0].gatra.length, 1);
+
+  // Put a note in the remaining gatra and delete it -> should empty cells and notify user
+  state = editorReducer(state, {
+    type: 'SET_ACTIVE_CELL',
+    address: { bagianIdx: 0, instrumenIdx: 0, gatraIdx: 0, selIdx: 0, barisTangan: 'kanan' },
+  });
+  state = editorReducer(state, { type: 'INSERT_NOTE', derajat: 3, oktaf: 0 });
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1]?.tipe, 'nada');
+
+  state = editorReducer(state, {
+    type: 'REMOVE_GATRA',
+    bagianIdx: 0,
+    instrumenIdx: 0,
+    gatraIdx: 0,
+  });
+  assert.equal(state.score.bagian[0].instrumen[0].gatra.length, 1);
+  assert.equal(state.score.bagian[0].instrumen[0].gatra[0].sel[0].lapisan[1], null);
+  assert.ok(state.toast?.message.includes('dikosongkan'));
+});
+
